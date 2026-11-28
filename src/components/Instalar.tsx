@@ -18,7 +18,7 @@ function Passo({ n, children }: { n: number; children: ReactNode }) {
 }
 const icone = "inline-block align-[-3px] mx-0.5";
 
-export function ComoInstalar({ fechar }: { fechar: () => void }) {
+export function ComoInstalar({ fechar, rotuloFechar = "Entendi" }: { fechar: () => void; rotuloFechar?: string }) {
   const [copiado, setCopiado] = useState(false);
   const { umToque } = useInstalacao();
   const ap = aparelho();
@@ -84,7 +84,7 @@ export function ComoInstalar({ fechar }: { fechar: () => void }) {
             <Passo n={3}>No celular é ainda melhor: abra <strong>{ENDERECO}</strong> nele.</Passo>
           </ol>
         )}
-        <button type="button" onClick={fechar} className="flex items-center justify-center min-h-[48px] px-4 rounded-[14px] bg-white border-[1.5px] border-sol-borda text-[15px] font-bold">Entendi</button>
+        <button type="button" onClick={fechar} className="flex items-center justify-center min-h-[48px] px-4 rounded-[14px] bg-white border-[1.5px] border-sol-borda text-[15px] font-bold">{rotuloFechar}</button>
       </div>
     </div>
   );

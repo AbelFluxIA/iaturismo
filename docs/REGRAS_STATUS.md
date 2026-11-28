@@ -560,3 +560,14 @@ Respostas completas em `docs/RESPOSTAS_DA_FLUX_2026-11-26.md`.
 - **Páginas 1.1:** montadas em `docs/paginas-legais-v1.1/` (não publicadas; aguardam a liberação do David e do advogado). Para publicar: copiar para `public/sol/`.
 - **Conta do revisor:** cadastro, termos, Guia ligada e roteiro de 5 dias (gerar outro na semana do envio).
 - Teste: `pw/legais.mjs`.
+
+## Site novo e medição de visitas (28/11)
+
+O site (página de vendas) é outro repositório: `AbelFluxIA/sol-jp-ai`, publicado em www.tripsol.com.br.
+
+- **Site refeito:** produto real na tela (prints do app), preços oficiais com "comece grátis", botões "Abrir o app" e WhatsApp, aviso de que os apps de Android e iPhone estão em fase de testes, um só WhatsApp e os links oficiais (`/sol/termos`, `/sol/privacidade`, `/sol/suporte`, `/sol/excluir-conta`, que o site repassa para as páginas do app).
+- **Busca e IAs:** cada página sai com o texto pronto no HTML (pré-renderização em `scripts/prerender.mjs`), endereço oficial corrigido (antes apontava para `sol-ia.lovable.app`), `sitemap.xml`, `llms.txt` e `llms-full.txt` gerados na publicação, dados estruturados (app, preços, perguntas, artigos) e 18 artigos em `/blog` (`src/content/artigos/`).
+- **Abrir o app pelo site:** os botões levam a `/app/entrar?de=site-<botão>`; "Instalar o app" manda também `?instalar=1`, e o passo a passo da instalação abre sozinho, com "Usar no navegador agora". Quem vem do site vê o aviso dos apps em teste.
+- **Medição própria** (sem cookie, sem serviço de terceiros, sem guardar IP: RA-DIA-01): o site manda visitas e cliques (`data-medir`) para `/api/app/publico/site/evento`; o app manda a chegada vinda do site. Tabela `sol_site_eventos` (script `0012`), guardada 13 meses. Painel: Administração, aba **Site** (`admin/Site.tsx`, rota `/api/app/admin/site`).
+- A Política de Privacidade 1.0 não cita essa contagem anônima do site: avisar o David para incluir na 1.1.
+- Testes: `pw/lp3.mjs` (site no celular e no computador), `pw/site-medicao.mjs`, `pw/app-site.mjs`.

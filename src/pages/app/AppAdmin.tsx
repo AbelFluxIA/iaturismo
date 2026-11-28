@@ -4,6 +4,7 @@ import { TopBar } from "@/components/app/ui";
 import type { AbaAdmin } from "./admin/comum";
 import VisaoGeral from "./admin/VisaoGeral";
 import Saude from "./admin/Saude";
+import Site from "./admin/Site";
 import Usuarios from "./admin/Usuarios";
 import Conversas from "./admin/Conversas";
 import Roteiros from "./admin/Roteiros";
@@ -15,7 +16,7 @@ import Liberar from "./admin/Liberar";
 // Clientes nunca chegam aqui: o servidor recusa (403) e esta tela volta para o perfil.
 // A aba e o que está aberto ficam no endereço (?aba=usuarios&phone=...), então o
 // botão voltar do aparelho funciona e dá para mandar o link para outro admin.
-const ABAS: [AbaAdmin, string][] = [["geral", "Visão geral"], ["saude", "Saúde"], ["usuarios", "Usuários"], ["conversas", "Conversas"], ["roteiros", "Roteiros"], ["comunicados", "Comunicados"], ["logs", "Logs"], ["liberar", "Liberar"]];
+const ABAS: [AbaAdmin, string][] = [["geral", "Visão geral"], ["site", "Site"], ["saude", "Saúde"], ["usuarios", "Usuários"], ["conversas", "Conversas"], ["roteiros", "Roteiros"], ["comunicados", "Comunicados"], ["logs", "Logs"], ["liberar", "Liberar"]];
 
 export default function AppAdmin() {
   const { profile } = useClientAuth();
@@ -46,6 +47,7 @@ export default function AppAdmin() {
       <div className="w-full max-w-5xl mx-auto px-5 pt-3">
         {!profile ? null
           : aba === "geral" ? <VisaoGeral ir={ir} />
+          : aba === "site" ? <Site />
           : aba === "saude" ? <Saude />
           : aba === "usuarios" ? <Usuarios phone={v("phone")} q={v("q")} ir={ir} />
           : aba === "conversas" ? <Conversas phone={v("phone")} q={v("q")} ir={ir} />

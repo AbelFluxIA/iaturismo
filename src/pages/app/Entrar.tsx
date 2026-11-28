@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { ChevronLeft, ClipboardPaste, Download, MessageCircle } from "lucide-react";
-import { Instalar } from "@/components/Instalar";
-import { aparelho } from "@/lib/instalar";
+import { ComoInstalar, Instalar } from "@/components/Instalar";
+import { aparelho, useInstalacao } from "@/lib/instalar";
 import { conviteGuardado } from "@/lib/convite";
 import { paginaSol } from "@/lib/paginas";
 import { useClientAuth, API_URL } from "@/contexts/ClientAuthContext";
@@ -43,6 +43,24 @@ export default function Entrar() {
   const destino = de && de.startsWith("/app") ? de : "/app";
 
   const digitos = phone.replace(/\D/g, "");
+
+  // Quem chega pelo site (tripsol.com.br) vem com ?de=site-<botão>; o botão "Instalar o app" do site manda
+  // também ?instalar=1, e aí o passo a passo da instalação já abre sozinho (dá para fechar e usar no navegador).
+  const [busca] = useSearchParams();
+  const veioDoSite = (busca.get("de") ?? "").startsWith("site-");
+  const { instalado } = useInstalacao();
+  const podeInstalarAqui = !instalado && !(conviteGuardado() && aparelho() === "iphone");
+  const [instalacaoAberta, setInstalacaoAberta] = useState(() => busca.get("instalar") === "1" && podeInstalarAqui && !pedidoGuardado());
+  useEffect(() => {
+    const de = busca.get("de") ?? "";
+    if (!de.startsWith("site-")) return;
+    try {
+      if (sessionStorage.getItem("sol_chegada_site") === "1") return;
+      sessionStorage.setItem("sol_chegada_site", "1");
+      const corpo = JSON.stringify({ tipo: "chegada_app", pagina: "/app/entrar", alvo: de.slice(0, 60), largura: window.innerWidth });
+      navigator.sendBeacon?.(`${API_URL}/api/app/publico/site/evento`, new Blob([corpo], { type: "text/plain" }));
+    } catch { /* medir nunca atrapalha a entrada */ }
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Primeiro login: pede um "pedido" ao bot e abre o WhatsApp com a mensagem pronta.
   // A Sol responde só com o código; a pessoa cola aqui.
@@ -190,6 +208,12 @@ export default function Entrar() {
                   )}
                 </Instalar>
               )}
+              {veioDoSite && !instalado && (
+                <p className="m-0 text-center text-xs leading-snug text-sol-texto2">
+                  Os aplicativos das lojas (Android e iPhone) estão em fase de testes. Por enquanto, use a Sol aqui mesmo no navegador ou instale pelo botão acima.
+                </p>
+              )}
+              {instalacaoAberta && <ComoInstalar fechar={() => setInstalacaoAberta(false)} rotuloFechar="Usar no navegador agora" />}
             </div>
           </>
         )}
