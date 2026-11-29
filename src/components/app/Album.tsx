@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Reportar } from "@/components/app/Reportar";
 import { Camera, ChevronLeft, ChevronRight, Lock, Trash2, X } from "lucide-react";
 import { useClientAuth, API_URL } from "@/contexts/ClientAuthContext";
 import { supabase } from "@/integrations/supabase/client";
@@ -138,7 +139,7 @@ function EnviarFotosLiberado({ aoTerminar, token, isDemo }: { aoTerminar?: () =>
         const foto = await reduzirFoto(arquivo);
         const r = await fetch(`${API_URL}/api/app/chat/foto`, {
           method: "POST",
-          headers: { "Content-Type": foto.type || "image/jpeg", Authorization: `Bearer ${token}` },
+          headers: { "Content-Type": foto.type || "image/jpeg", Authorization: `Bearer ${token}`, "X-Sol-IA": "1" },
           body: foto,
         });
         if (r.status === 404) { setAviso("O envio de fotos pelo app ainda não foi ligado. Mande pelo WhatsApp da Sol."); break; }
@@ -207,6 +208,7 @@ export function GradeFotos({ fotos, aoApagar }: { fotos: Foto[]; aoApagar?: (fot
 function Visualizador({ fotos, inicial, fechar, aoApagar }: { fotos: Foto[]; inicial: number; fechar: () => void; aoApagar?: (foto: Foto) => Promise<boolean> }) {
   const [i, setI] = useState(inicial);
   const [apagando, setApagando] = useState(false);
+  const [reportando, setReportando] = useState(false);
   const foto = fotos[i];
   if (!foto) { fechar(); return null; }
   async function apagar() {
@@ -228,6 +230,7 @@ function Visualizador({ fotos, inicial, fechar, aoApagar }: { fotos: Foto[]; ini
 
   return (
     <div role="dialog" aria-modal="true" aria-label="Foto" className="fixed inset-0 z-[80] flex flex-col bg-black text-white font-corpo">
+      {reportando && <Reportar alvo="foto" referencia={{ foto: foto.url, texto: foto.legenda ?? undefined, onde: "álbum" }} fechar={() => setReportando(false)} rotuloVoltar="Voltar para a foto" />}
       <div className="flex-none flex items-center justify-between px-2 pt-[max(8px,env(safe-area-inset-top))]">
         <span className="px-3 text-sm text-white/80">{i + 1} de {fotos.length} · {formatarData(foto.data, { day: "2-digit", month: "2-digit", year: "numeric" })}</span>
         <button type="button" aria-label="Fechar" onClick={fechar} className="w-12 h-12 flex items-center justify-center">
@@ -241,8 +244,10 @@ function Visualizador({ fotos, inicial, fechar, aoApagar }: { fotos: Foto[]; ini
         {foto.legenda && (
           <p className="m-0 text-[15px] leading-snug">
             <span className="font-extrabold text-sol-sun">Sol: </span>{foto.legenda}
+            <span className="block mt-1 text-xs text-white/70">Gerado por IA, pode conter erros.</span>
           </p>
         )}
+        <button type="button" onClick={() => setReportando(true)} className="self-start min-h-[36px] text-xs font-bold text-white/80 underline">Reportar este comentário ou esta foto</button>
         <div className="flex items-center justify-between">
           <button type="button" aria-label="Foto anterior" disabled={i === 0} onClick={() => setI(i - 1)} className="w-12 h-12 flex items-center justify-center disabled:opacity-30">
             <ChevronLeft size={28} />

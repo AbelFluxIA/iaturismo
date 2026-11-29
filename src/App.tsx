@@ -13,6 +13,7 @@ import ItineraryPage from "./pages/ItineraryPage";
 import StatsPage from "./pages/StatsPage";
 import Login from "./pages/Login";
 import { InstallPWAButton } from "@/components/InstallPWAButton";
+import AppIA from "@/pages/app/AppIA";
 import { AvisoAtualizacao } from "@/components/AvisoAtualizacao";
 import { ClientAuthProvider, useClientAuth } from "@/contexts/ClientAuthContext";
 import AppLayout from "@/components/app/AppLayout";
@@ -207,6 +208,7 @@ const router = createBrowserRouter([
           { path: "seguranca", element: <AppSeguranca /> },
           { path: "perfil", element: <AppPerfil /> },
           { path: "perfil/excluir", element: <AppExcluirConta /> },
+          { path: "ia", element: <AppIA /> },
           { path: "admin", element: <Suspense fallback={<Carregando />}><AppAdmin /></Suspense> },
           { path: "pagar/:ref", element: <AppPagar /> },
         ],

@@ -571,3 +571,16 @@ O site (página de vendas) é outro repositório: `AbelFluxIA/sol-jp-ai`, public
 - **Medição própria** (sem cookie, sem serviço de terceiros, sem guardar IP: RA-DIA-01): o site manda visitas e cliques (`data-medir`) para `/api/app/publico/site/evento`; o app manda a chegada vinda do site. Tabela `sol_site_eventos` (script `0012`), guardada 13 meses. Painel: Administração, aba **Site** (`admin/Site.tsx`, rota `/api/app/admin/site`).
 - A Política de Privacidade 1.0 não cita essa contagem anônima do site: avisar o David para incluir na 1.1.
 - Testes: `pw/lp3.mjs` (site no celular e no computador), `pw/site-medicao.mjs`, `pw/app-site.mjs`.
+
+## Protótipo de 28/11: o que entrou e o que falta
+
+Pacote `Sol_Prototipo_v1_2026-11-28` (grupo "Alterações de 26/11 (noite)"). Feito em 28/11:
+
+- **Reportar** (`ReportarConteudo`, `ReportarEnviado`): componente `Reportar.tsx`, aberto na conversa (em cada resposta da Sol), na foto do álbum e na página pública de uma viagem. Servidor: `sol_reportes` (script `0013`), `/api/app/reportar`, `/api/app/publico/reportar` (só com link ativo), painel na aba **Reportes** (listar e marcar como resolvido). Prazo dito a quem reporta: 2 dias úteis.
+- **Aviso de IA**: "Resposta gerada por IA, pode conter erros." em cada resposta; "Gerado por IA" no comentário das fotos.
+- **Aceite de IA de terceiros** (`ConsentimentoIA`): consentimento `ia_terceiros`. Sem ele, a conversa do app (texto, áudio e foto) é recusada pelo servidor (403, código `ia_terceiros`) e a tela mostra o pedido de aceite; ver e desligar em Perfil, "IA de terceiros" (`/app/ia`). O WhatsApp não muda.
+- **Texto diferente do protótipo, de propósito**: o protótipo diz "A Sol não envia seu nome"; hoje o servidor envia o nome à IA (para tratar a pessoa pelo nome). O app diz a verdade. **David decide**: manter o envio do nome (e ajustar o texto oficial) ou parar de enviar.
+- **Dúvida para o David**: a tela de aceite diz que sem o aceite "a conversa e os comentários de foto ficam desligados"; a tela Privacidade diz que "conversa, roteiros e comentários" param. Hoje criar roteiro continua funcionando sem o aceite.
+- Já estava feito: menor de 13 anos e limite de tentativas (`N_Menor13`, `N_Tentativas`), login só por WhatsApp, contatos de emergência só no aparelho, SOS com mensagem pronta.
+
+**Falta (não feito):** vínculo entre menor e responsável (30 telas, conferência de documentos e Backoffice; depende de TODO-497, 498 e 75); idade confirmada pela loja (`E_SinalIdadeLoja`, tem item "a definir"); pagamento pelo Google Play e pela Apple (depende das contas de comerciante e do TODO-488); estatísticas de turismo como opção separada e desligada por padrão; "Baixar meus dados" e "Anonimizar meus dados"; formulário de atendimento com anexos (`AjudaContato`); resumo novo dos Termos (junto com as páginas 1.1). Teste: `pw/reportar.mjs`.

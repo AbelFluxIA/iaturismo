@@ -129,6 +129,7 @@ export default function AppPerfil() {
           <LinhaMenu to="/app/roteiro" titulo="Minhas viagens e álbuns" detalhe={viagens ? `${viagens.length} ${viagens.length === 1 ? "viagem" : "viagens"}` : undefined} />
           <LinhaMenu to="/app/seguranca" titulo="Segurança e contatos de emergência" />
           <LinhaMenu to="/app/localizacao" titulo="Localização durante a viagem" detalhe={profile?.consentimentos?.localizacao_viagem?.aceito ? "Ligada" : "Desligada"} />
+          <LinhaMenu to="/app/ia" titulo="IA de terceiros (OpenAI e Google)" detalhe={profile?.consentimentos?.ia_terceiros?.aceito ? "Aceita" : "Desligada"} />
           <LinhaMenu titulo="Configurações e notificações" emBreve />
           <LinhaMenu href={paginaSol("privacidade")} titulo="Política de Privacidade" />
           <LinhaMenu href={paginaSol("termos")} titulo="Termos de Uso" />

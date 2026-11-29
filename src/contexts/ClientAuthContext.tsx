@@ -28,7 +28,7 @@ export interface ClientProfile {
     fotoUrl?: string | null;
     instagram?: string | null;
   };
-  consentimentos?: Record<"termos" | "sos" | "localizacao_viagem", { versao: string; aceito: boolean; em: string } | null>;
+  consentimentos?: Record<"termos" | "sos" | "localizacao_viagem" | "ia_terceiros", { versao: string; aceito: boolean; em: string } | null>;
   // Parâmetros das regras, vindos do servidor (o app só mostra)
   regras?: {
     roteirosGratisSemana: number;

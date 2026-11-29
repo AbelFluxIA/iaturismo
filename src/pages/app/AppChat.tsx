@@ -3,6 +3,8 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowRight, Camera, CreditCard, ExternalLink, FileText, Gift, Image as ImageIcon, Map as MapIcon, MapPin, Mic, Share2, Trash2 } from "lucide-react";
 import { useClientAuth, API_URL } from "@/contexts/ClientAuthContext";
 import { Carregando } from "@/components/app/ui";
+import { AceiteDeIA } from "@/components/app/AceiteDeIA";
+import { AVISO_DE_IA, Reportar } from "@/components/app/Reportar";
 import { posicaoAtual, posicaoSePermitida } from "@/lib/geo";
 import { DEMO_RESPOSTA_CHAT } from "@/lib/demo";
 
@@ -239,7 +241,7 @@ function Imagens({ urls, local }: { urls: string[]; local?: string }) {
   );
 }
 
-function Balao({ msg }: { msg: Message }) {
+function Balao({ msg, aoReportar }: { msg: Message; aoReportar?: (texto: string) => void }) {
   const conteudo = msg.content.replace(/\[LOCALIZAÇÃO:[^\]]*\]\n?/g, "📍 Minha localização\n");
   const { texto, imagens, botoes } = separar(conteudo);
   const temImagem = imagens.length > 0 || !!msg.fotoLocal;
@@ -258,6 +260,12 @@ function Balao({ msg }: { msg: Message }) {
       {texto && <div className={temImagem ? "mb-2" : ""} dangerouslySetInnerHTML={{ __html: formatar(texto) }} />}
       <Imagens urls={imagens} />
       <Botoes botoes={botoes} />
+      {aoReportar && texto && (
+        <p className="m-0 mt-2 pt-1.5 border-t border-sol-linha text-[11px] leading-snug text-sol-texto2">
+          {AVISO_DE_IA}{" "}
+          <button type="button" onClick={() => aoReportar(texto)} className="inline-block py-2 -my-2 font-bold text-sol-mar underline">Reportar</button>
+        </p>
+      )}
     </div>
   );
 }
@@ -320,6 +328,10 @@ export default function AppChat({ modo = "sol" }: { modo?: "sol" | "guia" }) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState(() => busca.get("texto") ?? "");
   const navegar = useNavigate();
+  // Aceite de IA de terceiros: sem ele, a conversa fica desligada e esta tela mostra o pedido de aceite
+  const iaAceita = !!profile?.consentimentos?.ia_terceiros?.aceito;
+  const precisaAceite = !!profile && !isDemo && !iaAceita;
+  const [reportando, setReportando] = useState<string | null>(null);
   useEffect(() => {
     if (busca.has("texto")) setBusca({}, { replace: true }); // texto já foi para o campo
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -413,7 +425,7 @@ export default function AppChat({ modo = "sol" }: { modo?: "sol" | "guia" }) {
       }
       const res = await fetch(`${API_URL}/api/app/chat/foto`, {
         method: "POST",
-        headers: { "Content-Type": foto.type || "image/jpeg", Authorization: `Bearer ${token}` },
+        headers: { "Content-Type": foto.type || "image/jpeg", Authorization: `Bearer ${token}`, "X-Sol-IA": "1" },
         body: foto,
       });
       if (res.status === 404) { avisoNoChat("O envio de fotos pelo app ainda não foi ligado. Por enquanto, mande a foto pelo WhatsApp da Sol."); return; }
@@ -444,7 +456,7 @@ export default function AppChat({ modo = "sol" }: { modo?: "sol" | "guia" }) {
       }
       const res = await fetch(`${API_URL}/api/app/chat/audio`, {
         method: "POST",
-        headers: { "Content-Type": audio.type || "audio/webm", Authorization: `Bearer ${token}` },
+        headers: { "Content-Type": audio.type || "audio/webm", Authorization: `Bearer ${token}`, "X-Sol-IA": "1" },
         body: audio,
       });
       if (res.status === 404) { avisoNoChat("O envio de áudio pelo app ainda não foi ligado. Por enquanto, escreva a mensagem ou mande o áudio pelo WhatsApp da Sol."); return; }
@@ -553,7 +565,7 @@ export default function AppChat({ modo = "sol" }: { modo?: "sol" | "guia" }) {
         // A posição do celular vai junto (sem aparecer na conversa), só se a pessoa já liberou a localização:
         // a Sol responde sobre onde a pessoa ESTÁ, não sobre a cidade do último roteiro
         const posicao = /^\[LOCALIZAÇÃO:/.test(text) ? null : await Promise.race([posicaoSePermitida().catch(() => null), new Promise<null>((ok) => setTimeout(() => ok(null), 2500))]);
-        res = await fetch(`${API_URL}/api/app/chat`, { method: "POST", headers, body: JSON.stringify({ message: text, ...(posicao ? { posicao } : {}) }) });
+        res = await fetch(`${API_URL}/api/app/chat`, { method: "POST", headers: { ...headers, "X-Sol-IA": "1" }, body: JSON.stringify({ message: text, ...(posicao ? { posicao } : {}) }) });
       }
       const data = await res.json();
       await mostrarResposta(res, data.reply ?? "Tive um problema. Tenta de novo?");
@@ -598,6 +610,7 @@ export default function AppChat({ modo = "sol" }: { modo?: "sol" | "guia" }) {
           ) : (
             <span className="text-[13px] font-semibold text-sol-texto2">A mesma conversa do seu WhatsApp · grátis</span>
           )}
+          {iaAceita && <button type="button" onClick={() => navegar("/app/ia")} className="self-start py-1 text-[11px] text-sol-texto2 underline">IA de terceiros: aceita · ver ou mudar</button>}
         </div>
       </header>
       {!guiaAtiva && (
@@ -620,9 +633,10 @@ export default function AppChat({ modo = "sol" }: { modo?: "sol" | "guia" }) {
         </nav>
       )}
 
+      {precisaAceite ? <AceiteDeIA aoRecusar={() => navegar("/app")} /> : <>
       <div ref={logRef} role="log" aria-label="Conversa com a Sol" className="flex-1 min-h-0 overflow-y-auto overscroll-contain flex flex-col gap-3.5 px-4 py-4">
         <RolarAoCarregar.Provider value={scrollToBottom}>
-          {messages.map((msg, i) => <Balao key={i} msg={msg} />)}
+          {messages.map((msg, i) => <Balao key={i} msg={msg} aoReportar={msg === BOAS_VINDAS ? undefined : setReportando} />)}
         </RolarAoCarregar.Provider>
         {sending && <Digitando />}
         {rapidas.length > 0 && (
@@ -734,6 +748,8 @@ export default function AppChat({ modo = "sol" }: { modo?: "sol" | "guia" }) {
           )}
         </form>
       )}
+      </>}
+      {reportando !== null && <Reportar alvo="resposta" referencia={{ texto: reportando, onde: guiaAtiva ? "conversa com a Guia Sol" : "conversa com a Sol" }} fechar={() => setReportando(null)} rotuloVoltar="Voltar para a conversa" />}
     </div>
   );
 }

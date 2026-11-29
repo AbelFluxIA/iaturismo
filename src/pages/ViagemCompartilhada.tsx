@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { ChevronLeft, ChevronRight, Share2, X } from "lucide-react";
 import { API_URL } from "@/contexts/ClientAuthContext";
 import { btnPrimario, btnSecundario, Carregando } from "@/components/app/ui";
+import { Reportar } from "@/components/app/Reportar";
 
 // Página pública de UMA viagem (RA-FOT-05): abre por link secreto, que vale 7 dias e
 // o dono pode desligar. Mostra a imagem da viagem e as fotos dela, nunca o mural inteiro.
@@ -21,6 +22,7 @@ export default function ViagemCompartilhada() {
   const [viagem, setViagem] = useState<Viagem | null>(null);
   const [estado, setEstado] = useState<"carregando" | "ok" | "encerrado" | "nao_achou" | "erro">("carregando");
   const [aberta, setAberta] = useState<number | null>(null);
+  const [reportando, setReportando] = useState(false);
   const [copiado, setCopiado] = useState(false);
 
   useEffect(() => {
@@ -124,6 +126,7 @@ export default function ViagemCompartilhada() {
 
       {foto && aberta !== null && (
         <div role="dialog" aria-modal="true" aria-label="Foto" className="fixed inset-0 z-[80] flex flex-col bg-black text-white">
+          {reportando && <Reportar alvo="foto_compartilhada" referencia={{ foto: foto.url, texto: foto.legenda ?? undefined, viagem: codigo, onde: "viagem compartilhada" }} fechar={() => setReportando(false)} rotuloVoltar="Voltar para a foto" />}
           <div className="flex-none flex items-center justify-between px-2 pt-[max(8px,env(safe-area-inset-top))]">
             <span className="px-3 text-sm text-white/80">{aberta + 1} de {total} · {dia(foto.data)}</span>
             <button type="button" aria-label="Fechar" onClick={() => setAberta(null)} className="w-12 h-12 flex items-center justify-center"><X size={24} /></button>
@@ -133,6 +136,10 @@ export default function ViagemCompartilhada() {
           </div>
           <div className="flex-none flex flex-col gap-2 px-4 pt-3 pb-[max(16px,env(safe-area-inset-bottom))]">
             {foto.legenda && <p className="m-0 text-[15px] leading-snug"><span className="font-extrabold text-sol-sun">Sol: </span>{foto.legenda}</p>}
+            <p className="m-0 text-xs text-white/70">
+              {foto.legenda ? "Comentário gerado por IA, pode conter erros. " : ""}
+              <button type="button" onClick={() => setReportando(true)} className="inline-block py-2 -my-2 font-bold text-white/90 underline">Reportar esta foto ou este comentário</button>
+            </p>
             <div className="flex items-center justify-between">
               <button type="button" aria-label="Foto anterior" disabled={aberta === 0} onClick={() => setAberta(aberta - 1)} className="w-12 h-12 flex items-center justify-center disabled:opacity-30"><ChevronLeft size={28} /></button>
               <button type="button" aria-label="Próxima foto" disabled={aberta === total - 1} onClick={() => setAberta(aberta + 1)} className="w-12 h-12 flex items-center justify-center disabled:opacity-30"><ChevronRight size={28} /></button>
