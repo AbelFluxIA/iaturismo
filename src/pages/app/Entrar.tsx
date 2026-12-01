@@ -53,7 +53,7 @@ export default function Entrar() {
   const [instalacaoAberta, setInstalacaoAberta] = useState(() => busca.get("instalar") === "1" && podeInstalarAqui && !pedidoGuardado());
   useEffect(() => {
     const de = busca.get("de") ?? "";
-    if (!de.startsWith("site-")) return;
+    if (!de.startsWith("site-") || busca.get("equipe") === "1") return; // aparelho da equipe não entra na contagem
     try {
       if (sessionStorage.getItem("sol_chegada_site") === "1") return;
       sessionStorage.setItem("sol_chegada_site", "1");
