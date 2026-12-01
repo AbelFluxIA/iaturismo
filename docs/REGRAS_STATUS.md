@@ -584,3 +584,11 @@ Pacote `Sol_Prototipo_v1_2026-11-28` (grupo "Alterações de 26/11 (noite)"). Fe
 - Já estava feito: menor de 13 anos e limite de tentativas (`N_Menor13`, `N_Tentativas`), login só por WhatsApp, contatos de emergência só no aparelho, SOS com mensagem pronta.
 
 **Falta (não feito):** vínculo entre menor e responsável (30 telas, conferência de documentos e Backoffice; depende de TODO-497, 498 e 75); idade confirmada pela loja (`E_SinalIdadeLoja`, tem item "a definir"); pagamento pelo Google Play e pela Apple (depende das contas de comerciante e do TODO-488); estatísticas de turismo como opção separada e desligada por padrão; "Baixar meus dados" e "Anonimizar meus dados"; formulário de atendimento com anexos (`AjudaContato`); resumo novo dos Termos (junto com as páginas 1.1). Teste: `pw/reportar.mjs`.
+
+## Pedidos de 02/12: faixa do topo, Google e site em inglês
+
+- **Faixa do topo das páginas oficiais retirada** (pedido do Abel): `public/sol/*.html` e `docs/paginas-legais-v1.1/*.html` sem o `<header>`. O nome do app e do desenvolvedor continuam no primeiro parágrafo de cada página (RA-WEB-03).
+- **Verificação do Google** (`google-site-verification`) no app e no site.
+- **Google Analytics no site** (`G-C75D9ED559`): cookies só depois do aceite no aviso; aparelhos da equipe fora. As quatro páginas oficiais não levam a tag (RA-WEB-10).
+- **Google Analytics no app web** (`G-76Z0822Y46`): **não colocado**. A Política de Privacidade publicada diz "não usamos ferramentas de análise ou de publicidade de terceiros" e a RA-DIA-01 proíbe na v1. Depende de decisão do David e da mudança do texto. Se entrar: só na web (nunca no pacote do Android), sem mandar ao Google os endereços com código secreto (`/viagem/…`, `/r/…`, `/convite/…`).
+- **Site em inglês** em `/en` (repositório `sol-jp-ai`): início, como funciona, assistente, blog e 18 guias. O app continua só em português, e o texto em inglês avisa.
