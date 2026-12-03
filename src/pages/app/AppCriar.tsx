@@ -187,6 +187,7 @@ export default function AppCriar() {
       return;
     }
     const pedido = {
+      modelo: params.get("modelo") || undefined, // V2: roteiro público usado como ponto de partida
       destino: r.destino,
       chegada: r.chegada,
       saida: r.saida,

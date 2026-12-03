@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { ModoEquipe } from "@/components/app/ModoEquipe";
 import { useNavigate } from "react-router-dom";
 import { Camera, Instagram, LogOut, RefreshCw } from "lucide-react";
 import { procurarAtualizacao, versaoDoApp } from "@/lib/atualizacao";
@@ -118,6 +119,8 @@ export default function AppPerfil() {
           </section>
         )}
 
+        <ModoEquipe />
+
         <nav aria-label="Conta" className="flex flex-col rounded-[18px] bg-white border border-sol-linha overflow-hidden">
           <LinhaMenu to="/app/config" titulo="Minha conta e viagem" detalhe={profile?.destination ?? undefined} />
           <LinhaMenu titulo="WhatsApp associado" detalhe={mascararTelefone(profile?.phone || phone)} emBreve />
@@ -138,6 +141,7 @@ export default function AppPerfil() {
           <Instalar>{(instalar, rotulo) => <LinhaMenu onClick={instalar} titulo={rotulo} detalhe="Abre direto pelo ícone" />}</Instalar>
           <LinhaMenu to="/app/chat" titulo="Ajuda e suporte" detalhe="Pergunte à Sol" />
           {profile?.admin && <LinhaMenu to="/app/admin" titulo="Administração" selo="interno" />}
+          {profile?.equipe?.v2 && <LinhaMenu to="/app/v2" titulo="Recursos da V2" selo="em testes" />}
           <LinhaMenu to="/app/perfil/excluir" titulo="Excluir minha conta" tom="perigo" />
         </nav>
 

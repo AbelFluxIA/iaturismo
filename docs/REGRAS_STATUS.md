@@ -592,3 +592,10 @@ Pacote `Sol_Prototipo_v1_2026-11-28` (grupo "Alterações de 26/11 (noite)"). Fe
 - **Google Analytics no site** (`G-C75D9ED559`): cookies só depois do aceite no aviso; aparelhos da equipe fora. As quatro páginas oficiais não levam a tag (RA-WEB-10).
 - **Google Analytics no app web** (`G-76Z0822Y46`): **não colocado**. A Política de Privacidade publicada diz "não usamos ferramentas de análise ou de publicidade de terceiros" e a RA-DIA-01 proíbe na v1. Depende de decisão do David e da mudança do texto. Se entrar: só na web (nunca no pacote do Android), sem mandar ao Google os endereços com código secreto (`/viagem/…`, `/r/…`, `/convite/…`).
 - **Site em inglês** em `/en` (repositório `sol-jp-ai`): início, como funciona, assistente, blog e 18 guias. O app continua só em português, e o texto em inglês avisa.
+
+## Modo da equipe e início da V2 (03/12)
+
+- **Desbloquear recursos** (pedido do Abel): as contas de ADMIN_PHONES têm um botão no Perfil. Ligado: roteiros sem cobrança e sem espera entre pedidos, Guia Sol ativa sem pagamento, conversa e limites diários sem teto, e os recursos da V2 visíveis. Desligado: a conta volta a ser de usuário comum (a Guia só fica se houver prazo pago). Servidor: `sol_equipe` (script `0014`), `equipe.service.ts`, `POST /api/app/equipe/desbloqueio`; `perfil.equipe = { desbloqueado, v2 }`. O limite de dias por roteiro continua o da Guia (7).
+- **V2 só para a equipe**: toda rota da V2 passa por `exigirV2` (equipe + desbloqueado) e toda tela da V2 fica em `/app/v2`. Nada da V1 mudou de lugar.
+- **V2 · RPU, roteiro público compartilhável** (seção 5 da especificação): publicar e despublicar em `/app/v2`; página pública `/roteiro/<código>` (sem hospedagem, nome completo nem contato; não indexada); aberturas e usos para o dono; "Usar este roteiro" guarda o convite do dono e abre Criar roteiro com o destino. Para quem tem a V2, as paradas do roteiro público entram como lugares desejados e a conferência é refeita. Falta do RPU: página em inglês, espanhol, árabe e chinês (RPU-02.2), alerta Severo no topo (RPU-02.4), contagem de cadastros pelo link.
+- Teste: `pw/equipe-v2.mjs`.
