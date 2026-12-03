@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Navigate } from "react-router-dom";
+import { Link, Navigate } from "react-router-dom";
 import { Copy, ExternalLink, Share2 } from "lucide-react";
 import { API_URL, useClientAuth } from "@/contexts/ClientAuthContext";
 import { Aviso, Carregando, TopBar, btnPrimario, btnSecundario, cartao, formatarData } from "@/components/app/ui";
@@ -11,12 +11,12 @@ import { nomeCurto } from "@/lib/roteiro";
 interface Publicado { codigo: string; url: string; itineraryId: string; destino: string | null; chegada: string | null; publicadoEm: string; despublicadoEm: string | null; aberturas: number; usos: number; apagado: boolean }
 
 const AREAS: [string, string, string][] = [
-  ["Diário da viagem", "O álbum vira página pública opcional e PDF", "a fazer"],
   ["Roteiros de criadores e influencers", "Roteiros publicados por criadores, com vitrine e venda", "a fazer"],
   ["Importar de vídeo ou link", "Um link vira roteiro conferido", "a fazer"],
   ["Roteiro em grupo", "Convidar pessoas, votar paradas, ver quem confirmou", "a fazer"],
   ["Dicas por lugar", "Dicas curtas dos viajantes, com aprovação", "a fazer"],
-  ["Instagram, widget, vídeos do YouTube, câmera direta", "Pedidos do David, junto com o diário e o roteiro público", "a fazer"],
+  ["Diário: PDF e livro impresso", "Exportar o diário em PDF; o livro depende de decisão", "a fazer"],
+  ["Instagram, widget e vídeos do YouTube", "Pedidos do David, junto com o diário e o roteiro público", "a fazer"],
   ["Bairros (segurança e serviços)", "Selo por bairro com dado oficial; condição para liberar o Rio", "a fazer"],
 ];
 
@@ -105,6 +105,19 @@ export default function AppV2() {
               </div>
             );
           })}
+        </section>
+
+        <section className="flex flex-col gap-2.5">
+          <h2 className="m-0 text-base font-extrabold">Diário da viagem</h2>
+          <p className="m-0 text-sm leading-snug text-sol-texto2">Junta o roteiro com as fotos do álbum e uma nota por parada. Fica privado até você pedir para publicar; a equipe aprova antes de o link funcionar.</p>
+          {prontos.length === 0 && <p className={`${cartao} m-0 p-4 text-sm text-sol-texto2`}>Você ainda não tem roteiro pronto para montar o diário.</p>}
+          {prontos.map((v) => (
+            <Link key={v.id} to={`/app/v2/diario/${v.id}`} className={`${cartao} flex items-center justify-between gap-3 p-4 no-underline text-sol-fundo`}>
+              <span className="flex flex-col"><strong className="text-[15px]">{nomeCurto(v.destination) || "Roteiro"}</strong><span className="text-xs text-sol-texto2">{v.arrivalDate ? formatarData(v.arrivalDate) : ""}</span></span>
+              <span className="text-sm font-bold text-sol-mar">Montar diário</span>
+            </Link>
+          ))}
+          <p className="m-0 text-xs text-sol-texto2">Também da V2: no Álbum, o botão “Tirar foto para a Sol” abre a câmera direto.</p>
         </section>
 
         <section className="flex flex-col gap-2">

@@ -599,3 +599,12 @@ Pacote `Sol_Prototipo_v1_2026-11-28` (grupo "Alterações de 26/11 (noite)"). Fe
 - **V2 só para a equipe**: toda rota da V2 passa por `exigirV2` (equipe + desbloqueado) e toda tela da V2 fica em `/app/v2`. Nada da V1 mudou de lugar.
 - **V2 · RPU, roteiro público compartilhável** (seção 5 da especificação): publicar e despublicar em `/app/v2`; página pública `/roteiro/<código>` (sem hospedagem, nome completo nem contato; não indexada); aberturas e usos para o dono; "Usar este roteiro" guarda o convite do dono e abre Criar roteiro com o destino. Para quem tem a V2, as paradas do roteiro público entram como lugares desejados e a conferência é refeita. Falta do RPU: página em inglês, espanhol, árabe e chinês (RPU-02.2), alerta Severo no topo (RPU-02.4), contagem de cadastros pelo link.
 - Teste: `pw/equipe-v2.mjs`.
+
+## V2, segunda rodada (03/12): roteiro público completo, câmera direta e diário
+
+Tudo continua só para a equipe com "Desbloquear recursos" ligado.
+
+- **RPU completo no essencial:** a página pública segue o idioma do aparelho (português, inglês, espanhol, árabe com leitura da direita para a esquerda, chinês); só a moldura é traduzida, o conteúdo das paradas fica em português. Alerta urgente da cidade (comunicado da equipe) aparece no topo. Falta só a contagem de cadastros pelo link.
+- **CAM, câmera direta:** no Álbum, "Tirar foto para a Sol" abre a câmera, mostra a prévia com "Usar foto" e "Tirar de novo" e envia pelo mesmo caminho das outras fotos. Falta a fila sem internet.
+- **DIA, diário da viagem:** `/app/v2/diario/<id>` monta dias e paradas do roteiro e encaixa cada foto do álbum no dia e na parada pela hora; nota por parada; fotos podem ser ocultadas. Publicar pede aprovação: o link (`/diario/<código>`) mostra "Em análise" até a equipe aprovar na aba **Diários** do painel; mudar um diário público devolve para a análise; recusa mostra o motivo ao dono. Servidor: `sol_diarios` (script `0015`), `diario.service.ts`. Falta: PDF (DIA-03), rascunho de nota sugerido pela Sol (RA-DIA-06) e livro impresso (TODO-116).
+- Testes: `pw/rpu-extra.mjs`, `pw/diario.mjs`.

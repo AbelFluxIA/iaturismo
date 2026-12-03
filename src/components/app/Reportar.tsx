@@ -18,7 +18,7 @@ const MOTIVOS = [
 
 export interface AlvoDoReporte {
   alvo: "resposta" | "foto" | "foto_compartilhada";
-  referencia: { texto?: string; foto?: string; viagem?: string; onde?: string };
+  referencia: { texto?: string; foto?: string; viagem?: string; diario?: string; onde?: string };
 }
 
 export function Reportar({ alvo, referencia, fechar, rotuloVoltar = "Voltar" }: AlvoDoReporte & { fechar: () => void; rotuloVoltar?: string }) {

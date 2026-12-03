@@ -16,6 +16,8 @@ import { InstallPWAButton } from "@/components/InstallPWAButton";
 import AppIA from "@/pages/app/AppIA";
 import AppV2 from "@/pages/app/AppV2";
 import RoteiroPublico from "./pages/RoteiroPublico";
+import DiarioPublico from "./pages/DiarioPublico";
+import AppDiario from "@/pages/app/AppDiario";
 import { AvisoAtualizacao } from "@/components/AvisoAtualizacao";
 import { ClientAuthProvider, useClientAuth } from "@/contexts/ClientAuthContext";
 import AppLayout from "@/components/app/AppLayout";
@@ -146,6 +148,10 @@ const router = createBrowserRouter([
         element: <RoteiroPublico />,
       },
       {
+        path: "/diario/:codigo",
+        element: <DiarioPublico />,
+      },
+      {
         path: "/r/:shareCode",
         element: <RoteiroCompartilhado />,
       },
@@ -216,6 +222,7 @@ const router = createBrowserRouter([
           { path: "perfil/excluir", element: <AppExcluirConta /> },
           { path: "ia", element: <AppIA /> },
           { path: "v2", element: <AppV2 /> },
+          { path: "v2/diario/:id", element: <AppDiario /> },
           { path: "admin", element: <Suspense fallback={<Carregando />}><AppAdmin /></Suspense> },
           { path: "pagar/:ref", element: <AppPagar /> },
         ],
