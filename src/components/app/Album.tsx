@@ -125,6 +125,12 @@ export function EnviarFotos({ aoTerminar, envio }: { aoTerminar?: () => void; en
 
 function EnviarFotosLiberado({ aoTerminar, token, isDemo }: { aoTerminar?: () => void; token: string | null; isDemo: boolean }) {
   const entrada = useRef<HTMLInputElement>(null);
+  // V2 · câmera direta (RA-CAM-01 a 05): o botão abre a câmera do aparelho, mostra a prévia e manda a foto
+  // para o álbum sem passar pela galeria. Por enquanto só para a equipe.
+  const camera = useRef<HTMLInputElement>(null);
+  const { profile } = useClientAuth();
+  const [previa, setPrevia] = useState<{ arquivo: File; url: string } | null>(null);
+  const fecharPrevia = () => { if (previa) URL.revokeObjectURL(previa.url); setPrevia(null); };
   const [progresso, setProgresso] = useState<{ feitas: number; total: number } | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
 
@@ -169,6 +175,27 @@ function EnviarFotosLiberado({ aoTerminar, token, isDemo }: { aoTerminar?: () =>
         <Camera size={18} />
         {progresso ? `Enviando ${Math.min(progresso.feitas + 1, progresso.total)} de ${progresso.total}...` : "Enviar fotos"}
       </button>
+      {profile?.equipe?.v2 && (
+        <>
+          <input ref={camera} type="file" accept="image/*" capture="environment" className="hidden"
+            onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) setPrevia({ arquivo: f, url: URL.createObjectURL(f) }); }} />
+          <button type="button" disabled={!!progresso} onClick={() => camera.current?.click()} className={btnSecundario}>
+            <Camera size={18} /> Tirar foto para a Sol
+          </button>
+          <p className="m-0 text-xs text-sol-texto2">Recurso da V2, em testes. A foto vai direto para o álbum, sem ficar na galeria. Se a câmera não abrir, use "Enviar fotos".</p>
+        </>
+      )}
+      {previa && (
+        <div role="dialog" aria-modal="true" aria-label="Prévia da foto" className="fixed inset-0 z-[85] flex flex-col bg-black text-white font-corpo">
+          <div className="flex-1 min-h-0 flex items-center justify-center p-3">
+            <img src={previa.url} alt="Foto que você acabou de tirar" className="max-w-full max-h-full object-contain rounded-lg" />
+          </div>
+          <div className="flex-none grid grid-cols-2 gap-2.5 px-4 pt-3 pb-[max(16px,env(safe-area-inset-bottom))]">
+            <button type="button" onClick={() => { fecharPrevia(); camera.current?.click(); }} className={btnSecundario}>Tirar de novo</button>
+            <button type="button" onClick={() => { const f = previa.arquivo; fecharPrevia(); void enviar([f]); }} className={btnPrimario}>Usar foto</button>
+          </div>
+        </div>
+      )}
       {progresso && (
         <div className="h-1.5 rounded-full bg-[#E8DFD0] overflow-hidden" aria-hidden>
           <div className="h-full bg-sol-mar transition-all" style={{ width: `${(progresso.feitas / progresso.total) * 100}%` }} />
