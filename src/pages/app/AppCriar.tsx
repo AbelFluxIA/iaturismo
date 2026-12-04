@@ -175,6 +175,14 @@ export default function AppCriar() {
   const [tentou, setTentou] = useState(false);
   useEffect(() => () => { cancelado.current = true; }, []);
 
+  // V2 · "Usar este roteiro": o roteiro público só serve de base enquanto o destino for o mesmo dele
+  const modeloPedido = params.get("modelo") || undefined;
+  const destinoDoModelo = params.get("destino") || "";
+  const modeloAtivo = modeloPedido && destinoDoModelo && r.destino.trim() === destinoDoModelo.trim() ? modeloPedido : undefined;
+  const avisoDoModelo = !modeloPedido ? null : modeloAtivo
+    ? <Aviso>Este pedido parte de um roteiro público de {destinoDoModelo}: as paradas dele entram como sugestão, e a Sol confere tudo de novo para as suas datas.</Aviso>
+    : <Aviso>Você trocou o destino, então o roteiro público de {destinoDoModelo} não será usado como base.</Aviso>;
+
   async function gerar() {
     setEtapa("gerando");
     setGerando({ estado: "enviando" });
@@ -187,7 +195,7 @@ export default function AppCriar() {
       return;
     }
     const pedido = {
-      modelo: params.get("modelo") || undefined, // V2: roteiro público usado como ponto de partida
+      modelo: modeloAtivo, // V2: roteiro público usado como ponto de partida (só vale para o mesmo destino)
       destino: r.destino,
       chegada: r.chegada,
       saida: r.saida,
@@ -322,6 +330,7 @@ export default function AppCriar() {
           <label className="flex flex-col gap-1.5"><span className={rotuloCampo}>Destino</span>
             <BuscaCidade className={campo} value={r.destino} onChange={(destino) => set({ destino })} />
           </label>
+          {avisoDoModelo}
           <div className="grid grid-cols-[minmax(0,1fr)_104px] gap-2">
             <label className="flex flex-col gap-1.5 min-w-0"><span className={rotuloCampo}>Chegada</span>
               <input type="date" className={campoData} value={r.chegada} min={hojeISO()} onChange={(e) => set({ chegada: e.target.value, saida: r.saida < e.target.value ? e.target.value : r.saida })} />
@@ -469,6 +478,7 @@ export default function AppCriar() {
           <input type="checkbox" checked={r.salvarPreferencia} onChange={(e) => set({ salvarPreferencia: e.target.checked })} className="w-5 h-5 accent-[#0B5F8A]" />
           <span className="text-sm font-semibold">Salvar tipos, custos e quem vai como preferência</span>
         </label>
+        {avisoDoModelo}
         {cota && <Aviso>{cota}</Aviso>}
         <button type="button" disabled={r.destino.trim().length < 2 || r.saida < r.chegada || diasEntre(r.chegada, r.saida) > maxDias} onClick={gerar} className={btnPrimario}>
           <Sparkles size={18} /> {diasPagos > 0 ? `Pagar ${valorTexto} e gerar` : "Gerar roteiro"}

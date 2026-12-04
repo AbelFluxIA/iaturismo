@@ -7,6 +7,7 @@ import Saude from "./admin/Saude";
 import Site from "./admin/Site";
 import Reportes from "./admin/Reportes";
 import Diarios from "./admin/Diarios";
+import Criadores from "./admin/Criadores";
 import Usuarios from "./admin/Usuarios";
 import Conversas from "./admin/Conversas";
 import Roteiros from "./admin/Roteiros";
@@ -18,7 +19,7 @@ import Liberar from "./admin/Liberar";
 // Clientes nunca chegam aqui: o servidor recusa (403) e esta tela volta para o perfil.
 // A aba e o que está aberto ficam no endereço (?aba=usuarios&phone=...), então o
 // botão voltar do aparelho funciona e dá para mandar o link para outro admin.
-const ABAS: [AbaAdmin, string][] = [["geral", "Visão geral"], ["site", "Site"], ["saude", "Saúde"], ["usuarios", "Usuários"], ["conversas", "Conversas"], ["roteiros", "Roteiros"], ["reportes", "Reportes"], ["diarios", "Diários"], ["comunicados", "Comunicados"], ["logs", "Logs"], ["liberar", "Liberar"]];
+const ABAS: [AbaAdmin, string][] = [["geral", "Visão geral"], ["site", "Site"], ["saude", "Saúde"], ["usuarios", "Usuários"], ["conversas", "Conversas"], ["roteiros", "Roteiros"], ["reportes", "Reportes"], ["diarios", "Diários"], ["criadores", "Criadores"], ["comunicados", "Comunicados"], ["logs", "Logs"], ["liberar", "Liberar"]];
 
 export default function AppAdmin() {
   const { profile } = useClientAuth();
@@ -56,6 +57,7 @@ export default function AppAdmin() {
           : aba === "roteiros" ? <Roteiros id={v("id")} q={v("q")} ir={ir} />
           : aba === "reportes" ? <Reportes ir={ir} />
           : aba === "diarios" ? <Diarios />
+          : aba === "criadores" ? <Criadores />
           : aba === "comunicados" ? <Comunicados />
           : aba === "logs" ? <Logs key={busca.toString()} inicial={{ nivel: v("nivel"), phone: v("phone"), etapa: v("etapa"), q: v("q") }} ir={ir} />
           : <Liberar inicial={v("phone")} />}

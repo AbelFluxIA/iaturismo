@@ -8,7 +8,7 @@ import { Aviso, Carregando, TopBar, btnPrimario, btnSecundario, cartao } from "@
 // Nasce privado; publicar é escolha do dono e a equipe aprova antes de o link funcionar. Só para a equipe por enquanto.
 interface Foto { url: string; legenda: string | null; oculta: boolean }
 interface Parada { chave: string; hora: string; nome: string; nota: string; fotos: Foto[] }
-interface Diario { itineraryId: string; destino: string | null; estado: "privado" | "analise" | "publico" | "recusado"; url: string | null; motivo: string | null; totalFotos: number; dias: { numero: number; data: string | null; paradas: Parada[] }[] }
+interface Diario { itineraryId: string; destino: string | null; estado: "privado" | "analise" | "publico" | "recusado"; url: string | null; motivo: string | null; desatualizado?: boolean; noAr?: boolean; totalFotos: number; dias: { numero: number; data: string | null; paradas: Parada[] }[] }
 
 const ESTADO: Record<Diario["estado"], string> = { privado: "Privado: só você vê", analise: "Em análise pela equipe", publico: "Publicado", recusado: "A equipe não aprovou" };
 
@@ -52,7 +52,11 @@ export default function AppDiario() {
     await carregar(); setOcupado(false); return true;
   }
   const salvar = () => chamar("salvar", { notas, ocultas: [...ocultas] });
-  async function publicar() { setConfirmar(false); if (mudou && !(await salvar())) return; if (await chamar("publicar", {})) setAviso("Pedido enviado. O link passa a funcionar quando a equipe aprovar."); }
+  async function publicar() {
+    const jaNoAr = !!d?.noAr;
+    setConfirmar(false); if (mudou && !(await salvar())) return;
+    if (await chamar("publicar", {})) setAviso(jaNoAr ? "Nova versão enviada. A versão anterior segue no ar até a equipe aprovar a nova." : "Pedido enviado. O link passa a funcionar quando a equipe aprovar.");
+  }
   const alternar = (url: string) => { setOcultas((s) => { const n = new Set(s); if (n.has(url)) n.delete(url); else n.add(url); return n; }); setMudou(true); };
   async function copiar() { if (!d?.url) return; try { await navigator.clipboard.writeText(d.url); setAviso("Link copiado."); } catch { setAviso(d.url); } }
 
@@ -61,14 +65,21 @@ export default function AppDiario() {
       <TopBar title="Diário da viagem" step={d.destino ?? undefined} back="/app/v2" />
       <div className="flex flex-col gap-4 px-5 pb-28">
         <div className={`${cartao} flex flex-col gap-2 p-4`}>
-          <strong className="text-[15px]">{ESTADO[d.estado]}</strong>
+          <strong className="text-[15px]">{d.estado === "analise" && d.noAr ? "Nova versão em análise (a anterior segue no ar)" : ESTADO[d.estado]}</strong>
           {d.estado === "recusado" && d.motivo && <span className="text-sm text-sol-texto2">Motivo: {d.motivo}</span>}
+          {d.estado === "publico" && d.motivo && <span className="text-sm text-sol-texto2">A última atualização não foi aprovada: {d.motivo}. A versão anterior segue no ar.</span>}
+          {(d.desatualizado || (mudou && d.estado !== "privado" && d.estado !== "recusado")) && (
+            <span className="p-2.5 rounded-xl bg-sol-areia text-[13px] leading-snug">Você mudou o diário depois de enviar. A página pública continua com a versão enviada; para atualizar, envie de novo. Foto que você oculta ou apaga sai da página na hora.</span>
+          )}
           {d.url && d.estado !== "privado" && <span className="text-xs break-all text-sol-texto2">{d.url}</span>}
           <span className="text-xs text-sol-texto2">{d.totalFotos} {d.totalFotos === 1 ? "foto" : "fotos"} desta viagem no álbum. Quando o álbum expira, o diário continua, sem as fotos.</span>
           <div className="flex flex-wrap gap-2 pt-1">
             {d.estado === "privado" || d.estado === "recusado"
               ? <button type="button" disabled={ocupado} onClick={() => setConfirmar(true)} className={`${btnPrimario} !text-sm`}>Publicar</button>
-              : <button type="button" disabled={ocupado} onClick={() => { if (window.confirm("Despublicar o diário? O link sai do ar na hora.")) void chamar("despublicar", {}); }} className={`${btnSecundario} !text-sm`}>Despublicar</button>}
+              : <>
+                  {(d.desatualizado || mudou) && <button type="button" disabled={ocupado} onClick={() => setConfirmar(true)} className={`${btnPrimario} !text-sm`}>Enviar nova versão</button>}
+                  <button type="button" disabled={ocupado} onClick={() => { if (window.confirm("Despublicar o diário? O link sai do ar na hora.")) void chamar("despublicar", {}); }} className={`${btnSecundario} !text-sm`}>Despublicar</button>
+                </>}
             {d.url && d.estado !== "privado" && <button type="button" onClick={copiar} className={`${btnSecundario} !text-sm`}>Copiar link</button>}
           </div>
           {confirmar && (
@@ -76,7 +87,8 @@ export default function AppDiario() {
               <strong>Publicar o diário na internet?</strong>
               <span><strong>Aparece:</strong> destino, as paradas com foto ou nota, as fotos que você deixou visíveis, as suas notas e o seu primeiro nome.</span>
               <span><strong>Não aparece:</strong> localização exata, hospedagem, nome completo e telefone. As fotos ocultas ficam de fora.</span>
-              <span>A equipe Sol confere antes: até lá o link mostra "Em análise".</span>
+              <span>{d.noAr ? "A equipe Sol confere antes: até lá a versão anterior segue no ar." : 'A equipe Sol confere antes: até lá o link mostra "Em análise".'}</span>
+              <span>Vai a público exatamente o que está aqui agora. O que você mudar depois só aparece quando enviar de novo.</span>
               <div className="grid grid-cols-2 gap-2 pt-1">
                 <button type="button" onClick={() => setConfirmar(false)} className={`${btnSecundario} !text-sm`}>Agora não</button>
                 <button type="button" disabled={ocupado} onClick={publicar} className={`${btnPrimario} !text-sm`}>Pedir publicação</button>

@@ -26,7 +26,7 @@ export function InstallPWAButton() {
   }
 
   // A tela de entrada já tem o botão "Instalar o app": o cartão por cima só atrapalharia
-  if (fechado || instalado || instalouAgora || /^\/(app\/entrar|roteiro\/|diario\/)/.test(pathname)) return null;
+  if (fechado || instalado || instalouAgora || /^\/(app\/entrar|roteiro\/|diario\/|c\/)/.test(pathname)) return null;
 
   return (
     <div className="fixed top-[max(12px,env(safe-area-inset-top))] left-4 right-4 z-[60] mx-auto max-w-md flex items-center gap-3 rounded-2xl border border-sol-linha bg-white p-3 shadow-lg font-corpo text-sol-fundo">

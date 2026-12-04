@@ -17,6 +17,8 @@ import AppIA from "@/pages/app/AppIA";
 import AppV2 from "@/pages/app/AppV2";
 import RoteiroPublico from "./pages/RoteiroPublico";
 import DiarioPublico from "./pages/DiarioPublico";
+import VitrinePublica from "./pages/VitrinePublica";
+import AppCriador from "@/pages/app/AppCriador";
 import AppDiario from "@/pages/app/AppDiario";
 import { AvisoAtualizacao } from "@/components/AvisoAtualizacao";
 import { ClientAuthProvider, useClientAuth } from "@/contexts/ClientAuthContext";
@@ -152,6 +154,10 @@ const router = createBrowserRouter([
         element: <DiarioPublico />,
       },
       {
+        path: "/c/:slug",
+        element: <VitrinePublica />,
+      },
+      {
         path: "/r/:shareCode",
         element: <RoteiroCompartilhado />,
       },
@@ -223,6 +229,7 @@ const router = createBrowserRouter([
           { path: "ia", element: <AppIA /> },
           { path: "v2", element: <AppV2 /> },
           { path: "v2/diario/:id", element: <AppDiario /> },
+          { path: "v2/criador", element: <AppCriador /> },
           { path: "admin", element: <Suspense fallback={<Carregando />}><AppAdmin /></Suspense> },
           { path: "pagar/:ref", element: <AppPagar /> },
         ],

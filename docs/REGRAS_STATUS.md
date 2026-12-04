@@ -608,3 +608,40 @@ Tudo continua só para a equipe com "Desbloquear recursos" ligado.
 - **CAM, câmera direta:** no Álbum, "Tirar foto para a Sol" abre a câmera, mostra a prévia com "Usar foto" e "Tirar de novo" e envia pelo mesmo caminho das outras fotos. Falta a fila sem internet.
 - **DIA, diário da viagem:** `/app/v2/diario/<id>` monta dias e paradas do roteiro e encaixa cada foto do álbum no dia e na parada pela hora; nota por parada; fotos podem ser ocultadas. Publicar pede aprovação: o link (`/diario/<código>`) mostra "Em análise" até a equipe aprovar na aba **Diários** do painel; mudar um diário público devolve para a análise; recusa mostra o motivo ao dono. Servidor: `sol_diarios` (script `0015`), `diario.service.ts`. Falta: PDF (DIA-03), rascunho de nota sugerido pela Sol (RA-DIA-06) e livro impresso (TODO-116).
 - Testes: `pw/rpu-extra.mjs`, `pw/diario.mjs`.
+
+## Rodada de testes de 03 e 04/12 (três testadores: V2 e modo equipe, site, V1) e o que foi corrigido
+
+**V1:** nenhuma regressão causada por modo equipe, V2, aceite de IA, Reportar ou medição do site. **Site:** 47 páginas no ar, nenhum link quebrado.
+
+Corrigido no servidor e no app:
+
+- **Telefone no endereço das fotos** (viagem compartilhada da V1 e diário da V2): as fotos antigas ficam numa pasta com o número da pessoa. Em página pública elas agora saem por um endereço da Sol (`/api/app/publico/foto/<tipo>/<código>/<id>`), que busca a foto e entrega sem mostrar o telefone; desligar o link ou despublicar faz a foto parar de ser entregue na hora. As fotos novas (e a imagem personalizada do roteiro) passam a ser guardadas numa pasta sem o telefone. **As fotos antigas não foram movidas** (seria mexer nos arquivos dos clientes).
+- **Hospedagem no roteiro público e no diário** (RA-RPU-08): a leitura passou a usar o mesmo leitor de roteiro do app. Sai a parada inteira quando é check-in, volta ou descanso, lugar de moradia (apartamento, casa de temporada, flat), a hospedagem cadastrada (com ou sem acento, inteira ou abreviada) ou qualquer hotel/pousada quando a pessoa não cadastrou hospedagem. Da linha de deslocamento sai só tempo, meio e distância ("~15 min de carro"), nunca a origem. Conferido nos roteiros reais: nenhum vaza.
+- **Diário: a página pública mostra exatamente a versão que a equipe aprovou.** Nota mudada, foto nova ou roteiro alterado depois só aparecem quando o dono envia de novo e a equipe aprova; enquanto a nova versão é analisada, a anterior segue no ar. Foto que o dono oculta ou apaga sai na hora. A decisão da equipe vale só para a versão que ela viu, e recusar exige motivo (o dono vê).
+- **Excluir a conta** agora apaga também roteiros públicos, diários, modo equipe e vitrine de criador, e tira o telefone dos reportes.
+- **Contadores do roteiro público:** uma abertura e um uso por pessoa por dia; o dono não conta; link apagado não conta; uma rajada de aberturas não derruba mais respostas (a página fica alguns segundos na memória e a contagem é gravada em lote).
+- **Emoji no ponto de corte do texto** dava erro 500 em nota do diário, Reportar, nome do cadastro e outros campos: o corte não parte mais o emoji.
+- **"Usar este roteiro":** o modelo só vale para o mesmo destino; trocar o destino avisa e começa do zero.
+- **Reportes:** a foto reportada só é guardada se for da Sol; reporte de diário mostra o link do diário no painel.
+- **Nome público:** só o primeiro nome de verdade (sem "Dra.", telefone ou e-mail).
+
+Corrigido no site (`sol-jp-ai`): Google Analytics só é carregado depois do aceite (quem recusa não manda nada ao Google), com link para a política e "Preferências de cookies" no rodapé; atalho da mesma página não conta visita de novo; menu no celular; endereço inexistente responde 404; textos de Noronha, Jericoacoara e Chapada (sem promessa de reserva; aeroporto FOR); revisão do inglês.
+
+**Ficou para decidir ou para depois (não é defeito novo):**
+
+- A Política de Privacidade publicada diz "não usamos ferramentas de análise", e o site usa Google Analytics (com aceite) e a medição própria: o texto da política precisa citar isso (David).
+- Termos de Uso falam em "assinatura renovada" e pagamento pelo Google Play; o site diz que a Guia não renova e que o pagamento é por Pix (David).
+- A página de Suporte dá como primeiro contato o mesmo WhatsApp da IA.
+- Antigos e de gravidade baixa na V1: o tradutor não confere a Guia no servidor (RA-TRA-01 vale só na tela); a posição pode ser gravada fora da viagem; no modo de teste a Guia liga sem roteiro.
+- Dúvidas de regra do diário: onde caem as fotos da véspera e da madrugada; se a equipe com os recursos bloqueados continua vendo as abas Diários e Reportes.
+
+Testes: `pw/v2-rodada2.mjs` (48 conferências), `pw/site-rodada2.mjs` (80), `unit-rpu.cjs` (26).
+
+## V2 · CRI, criadores e influencers (04/12)
+
+Só para a equipe com "Desbloquear recursos" ligado.
+
+- Pedido para ser criador (com aprovação da equipe), vitrine pública em `/c/<endereço>`, roteiros públicos na vitrine com selo do criador e aviso "Publicidade" quando há parceria paga, links de produtos (só https, sem encurtador, com aprovação da equipe), aviso de saída "Você vai sair da Sol" antes de abrir o link, contagem de cliques e painel do criador. Menor de idade não vê produtos.
+- Aba "Criadores" na Administração para aprovar criadores e produtos.
+- **Falta:** comissão por indicação (RA-CRI-17), venda de roteiros (7.1), produto ligado a uma parada e aviso por WhatsApp ao criador.
+- Teste: `pw/criadores.mjs`.

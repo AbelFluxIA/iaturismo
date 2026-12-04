@@ -8,11 +8,18 @@ import { btnPrimario, Carregando } from "@/components/app/ui";
 // V2 · Roteiro público compartilhável (RPU-02 e RPU-03): quem recebe o link vê o roteiro sem instalar nada
 // e pode levá-lo para as próprias datas. Não mostra hospedagem, nome completo nem contato do dono.
 // A moldura da página segue o idioma do aparelho (RPU-02.2); o conteúdo do roteiro fica como foi escrito.
+// Se a pessoa estiver logada, o servidor sabe quando é o próprio dono abrindo o link (e não conta como abertura)
+function quemSou(): Record<string, string> {
+  try { const t = localStorage.getItem("sol_client_token"); return t ? { Authorization: `Bearer ${t}` } : {}; } catch { return {}; }
+}
+
 interface Parada { periodo: string; hora: string; nome: string; deslocamento: string | null; custo: string | null; conferido: boolean }
 interface Dados {
   codigo: string; destino: string; dias: number; apelido: string | null; conferidoEm: string; convite: string | null
   roteiro: { numero: number; paradas: Parada[] }[]
   alertas?: { titulo: string; texto: string; link: string | null }[]
+  criador?: { nomePublico: string; slug: string } | null
+  parceriaPaga?: boolean
 }
 
 type Idioma = "pt" | "en" | "es" | "ar" | "zh";
@@ -102,7 +109,7 @@ export default function RoteiroPublico() {
     const meta = document.createElement("meta"); meta.name = "robots"; meta.content = "noindex, nofollow"; document.head.appendChild(meta);
     (async () => {
       try {
-        const res = await fetch(`${API_URL}/api/app/publico/roteiro/${encodeURIComponent(codigo ?? "")}`);
+        const res = await fetch(`${API_URL}/api/app/publico/roteiro/${encodeURIComponent(codigo ?? "")}`, { headers: quemSou() });
         if (!vivo) return;
         if (res.status === 410) { setEstado("fora"); return; }
         if (!res.ok) { setEstado(res.status === 404 ? "nao" : "erro"); return; }
@@ -117,7 +124,7 @@ export default function RoteiroPublico() {
   function usar() {
     if (!r) return;
     if (r.convite) guardarConvite(r.convite); // quem se cadastra por aqui fica ligado ao dono do roteiro (RA-RPU-04)
-    void fetch(`${API_URL}/api/app/publico/roteiro/${encodeURIComponent(r.codigo)}/usar`, { method: "POST" }).catch(() => {});
+    void fetch(`${API_URL}/api/app/publico/roteiro/${encodeURIComponent(r.codigo)}/usar`, { method: "POST", headers: quemSou() }).catch(() => {});
     navegar(`/app/criar?destino=${encodeURIComponent(r.destino)}&modelo=${encodeURIComponent(r.codigo)}`);
   }
 
@@ -153,10 +160,11 @@ export default function RoteiroPublico() {
         <header className="flex items-center gap-3">
           <img src="/sol-mark.png" alt="Sol" className="flex-none w-11 h-11 object-contain" />
           <div className="flex flex-col min-w-0">
-            <span className="text-xs font-bold text-sol-texto2">{t.feitoNaSol(r.apelido)}</span>
+            <span className="text-xs font-bold text-sol-texto2">{r.criador ? <Link to={`/c/${r.criador.slug}`} className="text-sol-mar underline">{t.feitoNaSol(r.criador.nomePublico)}</Link> : t.feitoNaSol(r.apelido)}</span>
             <h1 className="m-0 font-display font-extrabold text-[24px] leading-tight">{t.titulo(r.destino, r.dias)}</h1>
           </div>
         </header>
+        {r.parceriaPaga && <p className="m-0 self-start px-2.5 py-1 rounded-full bg-[#FFF1D6] text-xs font-extrabold text-[#7A4B00]" lang="pt-BR">Publicidade: este roteiro tem parceria paga</p>}
         <p className="m-0 flex items-center gap-1.5 text-[13px] font-bold text-sol-ok"><BadgeCheck size={16} aria-hidden /> {t.conferidoEm(conferido)}</p>
         <p className="m-0 text-[13px] leading-snug text-sol-texto2">{t.mudam} {t.emPortugues}</p>
 
@@ -169,8 +177,8 @@ export default function RoteiroPublico() {
                   <span className="flex-none w-12 pt-0.5 text-sm font-extrabold" dir="ltr">{p.hora}</span>
                   <span className="flex-1 min-w-0 flex flex-col gap-0.5">
                     <strong className="text-[15px] leading-snug [overflow-wrap:anywhere]" lang="pt-BR" dir="auto">{p.nome}</strong>
-                    {p.deslocamento && <span className="flex items-start gap-1.5 text-xs text-sol-texto2" lang="pt-BR" dir="auto"><Car size={13} className="flex-none mt-0.5" aria-hidden />{p.deslocamento}</span>}
-                    <span className="text-xs text-sol-texto2">{p.conferido && <span className="font-bold text-sol-ok">{t.conferido}</span>}{p.conferido && p.custo ? " · " : ""}<span lang="pt-BR" dir="auto">{p.custo}</span></span>
+                    {p.deslocamento && <span className="flex items-start gap-1.5 text-xs text-sol-texto2 [overflow-wrap:anywhere]" lang="pt-BR" dir="auto"><Car size={13} className="flex-none mt-0.5" aria-hidden />{p.deslocamento}</span>}
+                    <span className="text-xs text-sol-texto2">{p.conferido && <span className="font-bold text-sol-ok">{t.conferido}</span>}{p.conferido && p.custo ? " · " : ""}<span className="[overflow-wrap:anywhere]" lang="pt-BR" dir="auto">{p.custo}</span></span>
                   </span>
                 </li>
               ))}
