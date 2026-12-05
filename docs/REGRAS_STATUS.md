@@ -669,3 +669,14 @@ Pedido do dono do produto em 05/12: em dezembro todos usam a Guia sem pagar, par
 - **Fora da liberação:** a conta de teste das lojas (continua como foi descrita para os avaliadores).
 - **Atenção:** com a Guia, os limites são os da Guia (mais roteiros por semana, mais mensagens por dia, roteiros mais longos, lugares por perto), então o gasto com IA e Google Maps sobe com o uso. O "modo de teste" (`DEMO_FREE_MODE`) é outra coisa e continua ligado: depois de janeiro, enquanto ele estiver ligado, o botão "Ativar grátis" segue funcionando.
 - Testes: `guia-liberada.cjs` (28 conferências, só contas falsas) e `pw/guia-liberada-ui.mjs` (12, iPhone e Android).
+
+## Convite para ligar os avisos no celular, mais evidente (05/12)
+
+Pedido do dono do produto: quase ninguém ligava os avisos (1 pessoa em 05/12). Vale para quem tem a Guia Sol, no app pela web (no app das lojas os avisos com o app fechado dependem do Firebase, ainda não feito).
+
+- **Início:** o convite virou um cartão escuro em destaque, com botão grande "Ligar avisos". "Agora não" esconde por 7 dias neste aparelho (antes escondia para sempre); quem tinha fechado na versão antiga vê de novo.
+- **Sino no topo do Início:** com ponto vermelho enquanto os avisos estão desligados; abre a tela de Notificações.
+- **Tela "Notificações"** (`/app/notificacoes`, também no Perfil, no lugar de "Configurações e notificações · em breve"): liga, desliga e mostra o que a Sol avisa.
+- **Roteiro pronto:** o convite aparece também na tela "Seu roteiro está pronto".
+- No iPhone fora da tela inicial, o cartão explica como adicionar o app à tela inicial; com a permissão bloqueada, explica como liberar.
+- Teste: `pw/avisos-convite.mjs` (34 conferências, Android, iPhone 13 e iPhone SE).

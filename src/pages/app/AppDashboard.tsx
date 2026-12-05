@@ -11,7 +11,7 @@ import { explicarSemPosicao } from "@/lib/gps";
 import AvisosDaSol from "@/components/app/AvisosDaSol";
 import PrazoDaGuia from "@/components/app/PrazoDaGuia";
 import PertoDeVoce from "@/components/app/PertoDeVoce";
-import AvisosNoCelular from "@/components/app/AvisosNoCelular";
+import AvisosNoCelular, { SinoDosAvisos } from "@/components/app/AvisosNoCelular";
 import { useLocalizacaoEmUso } from "@/lib/localizacao";
 import { geocode, previsao, tempoAgora, type PrevisaoDia, type TempoAgora } from "@/lib/geo";
 import { useSugestoes } from "@/lib/sugestoes";
@@ -179,6 +179,7 @@ export default function AppDashboard() {
       <header className="flex flex-col gap-1.5">
         <div className="flex items-center gap-2">
           <h1 className="flex-1 min-w-0 m-0 font-display font-extrabold text-[24px] leading-tight tracking-tight truncate">Olá, {primeiroNome}</h1>
+          <SinoDosAvisos />
           <BotaoSOS />
           <Link to="/app/perfil" aria-label="Perfil" className="flex-none w-11 h-11 rounded-full bg-sol-sun flex items-center justify-center font-display font-extrabold text-lg text-sol-fundo no-underline">
             {primeiroNome.charAt(0).toUpperCase()}

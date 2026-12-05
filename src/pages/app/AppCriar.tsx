@@ -1,4 +1,5 @@
 import { useMemo, useEffect, useRef, useState } from "react";
+import AvisosNoCelular from "@/components/app/AvisosNoCelular";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Check, ChevronRight, MessageCircle, Minus, Pencil, Plus, Sparkles, SlidersHorizontal } from "lucide-react";
 import { useClientAuth, API_URL } from "@/contexts/ClientAuthContext";
@@ -293,6 +294,8 @@ export default function AppCriar() {
               <div className="w-20 h-20 rounded-full bg-sol-ok-claro text-sol-ok flex items-center justify-center"><Check size={40} strokeWidth={3} /></div>
               <h2 className="m-0 font-display font-extrabold text-2xl">Seu roteiro está pronto</h2>
               <button type="button" onClick={() => navigate(`/app/roteiro?id=${encodeURIComponent(gerando.id ?? "")}`)} className={`${btnPrimario} w-full`}>Abrir roteiro</button>
+              {/* Roteiro pronto é a melhor hora de convidar para os avisos da viagem */}
+              <div className="w-full text-left"><AvisosNoCelular /></div>
               {!profile?.hasCompanion && <Link to="/app/guia" className={`${btnSecundario} w-full no-underline`}>Conhecer a Guia Sol</Link>}
               <Link to="/app" className="min-h-[44px] flex items-center text-sm font-bold text-sol-mar no-underline">Voltar ao início</Link>
             </>
