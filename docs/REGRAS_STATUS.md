@@ -680,3 +680,13 @@ Pedido do dono do produto: quase ninguém ligava os avisos (1 pessoa em 05/12). 
 - **Roteiro pronto:** o convite aparece também na tela "Seu roteiro está pronto".
 - No iPhone fora da tela inicial, o cartão explica como adicionar o app à tela inicial; com a permissão bloqueada, explica como liberar.
 - Teste: `pw/avisos-convite.mjs` (34 conferências, Android, iPhone 13 e iPhone SE).
+
+## Botão do artigo do site abre a criação com o destino (05/12)
+
+Pedido do dono do produto: ninguém clicava dos artigos do site para o app. Os artigos passaram a ter o botão "Montar meu roteiro de <destino>", que abre `/app/entrar?destino=<destino>`.
+
+- **Quem já tem a conta aberta no aparelho** não vê mais a tela de entrada: cai direto em Criar roteiro, com o destino preenchido (sem destino, vai para o Início).
+- **Quem ainda vai entrar:** o destino fica guardado no aparelho por 2 horas (`src/lib/destinoDoSite.ts`), porque a pessoa sai para o WhatsApp para pegar o código. Depois de entrar, abre Criar roteiro com ele.
+- **Conta nova:** passa pelo cadastro normalmente; o passo "já tem uma viagem em mente?" vem respondido com o destino do artigo, e o botão final leva a Criar roteiro.
+- O destino guardado é esquecido quando a tela de criar abre com o cadastro concluído. Link protegido (`/r/código` etc.) continua tendo prioridade.
+- Teste: `pw/destino-do-site.mjs` (12 conferências); regressão em `entrar`, `onboarding`, `criar-fluxo` e `jornada-ui`.

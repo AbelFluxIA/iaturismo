@@ -12,6 +12,7 @@ import { DESTINOS } from "@/lib/destinos";
 import { TIPOS_PASSEIO, hojeISO } from "@/lib/roteiro";
 import { BuscaCidade } from "@/components/app/BuscaCidade";
 import { paginaSol, VERSAO_DOS_TEXTOS } from "@/lib/paginas";
+import { lerDestinoDoSite } from "@/lib/destinoDoSite";
 
 // Cadastro em etapas depois do código (RA-CAD-04 e RA-CAD-05):
 // WhatsApp e dados → Termos → Data de nascimento → Localização → Gostos →
@@ -58,8 +59,10 @@ export default function AppCadastro() {
   const [erro, setErro] = useState<string | null>(null);
   const [semGps, setSemGps] = useState(false); // já avisou que a localização não veio: o próximo toque segue adiante
   const [gostos, setGostos] = useState<string[]>([]);
-  const [temViagem, setTemViagem] = useState<boolean | null>(null);
-  const [viagem, setViagem] = useState({ destino: "", chegada: "", saida: "" });
+  // Quem chegou por um artigo do site ("Montar meu roteiro de X") já encontra o destino preenchido
+  const [doSite] = useState(() => lerDestinoDoSite());
+  const [temViagem, setTemViagem] = useState<boolean | null>(doSite ? true : null);
+  const [viagem, setViagem] = useState({ destino: doSite ?? "", chegada: "", saida: "" });
   const [lugares, setLugares] = useState<string[]>([]);
   const [outroLugar, setOutroLugar] = useState("");
   const camposData = useRef<(HTMLInputElement | null)[]>([]);

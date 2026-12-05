@@ -7,6 +7,7 @@ import { conviteGuardado } from "@/lib/convite";
 import { paginaSol } from "@/lib/paginas";
 import { useClientAuth, API_URL } from "@/contexts/ClientAuthContext";
 import { Aviso, btnPrimario, btnSecundario } from "@/components/app/ui";
+import { guardarDestinoDoSite, lerDestinoDoSite } from "@/lib/destinoDoSite";
 
 type Step = "inicio" | "whatsapp" | "phone" | "otp";
 
@@ -32,7 +33,7 @@ export default function Entrar() {
   const [otp, setOtp] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const { login } = useClientAuth();
+  const { login, token } = useClientAuth();
   const navigate = useNavigate();
   // Veio de um link protegido (ex.: /r/código)? Volta para lá depois de entrar
   const estadoRota = useLocation().state as { de?: string; aviso?: string } | null;
@@ -40,7 +41,17 @@ export default function Entrar() {
   // Sessão que venceu sozinha: explica, em vez de só jogar a pessoa na tela de entrada
   const [sessaoExpirou] = useState(() => { try { const v = sessionStorage.getItem("sol_sessao_expirou") === "1"; if (v) sessionStorage.removeItem("sol_sessao_expirou"); return v; } catch { return false; } });
   const avisoEntrada = estadoRota?.aviso ?? (sessaoExpirou ? "Sua sessão expirou. Entre de novo com o seu WhatsApp: seus roteiros e seus contatos de emergência continuam guardados." : undefined);
+  // Veio de um artigo do site com um destino (?destino=Cidade): depois de entrar, a criação do roteiro abre já com ele
+  const [buscaInicial] = useSearchParams();
+  useState(() => { guardarDestinoDoSite(buscaInicial.get("destino")); return null; });
   const destino = de && de.startsWith("/app") ? de : "/app";
+  const paraOnde = () => {
+    if (destino !== "/app") return destino;
+    const doSite = lerDestinoDoSite();
+    return doSite ? `/app/criar?destino=${encodeURIComponent(doSite)}` : "/app";
+  };
+  // Quem já está com a conta aberta neste aparelho não precisa ver a tela de entrada de novo
+  useEffect(() => { if (token) navigate(paraOnde(), { replace: true }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const digitos = phone.replace(/\D/g, "");
 
@@ -108,7 +119,7 @@ export default function Entrar() {
       login(data.token, data.phone, data.name);
       // Entrar durante os 7 dias de espera cancela o pedido de exclusão da conta: o Início avisa
       if (data.exclusaoCancelada) { try { sessionStorage.setItem("sol_exclusao_cancelada", "1"); } catch { /* sem armazenamento */ } }
-      navigate(destino, { replace: true });
+      navigate(paraOnde(), { replace: true });
     } catch {
       setError("Sem conexão. Tente de novo.");
     } finally {
@@ -153,7 +164,7 @@ export default function Entrar() {
       login(data.token, data.phone, data.name);
       // Entrar durante os 7 dias de espera cancela o pedido de exclusão da conta: o Início avisa
       if (data.exclusaoCancelada) { try { sessionStorage.setItem("sol_exclusao_cancelada", "1"); } catch { /* sem armazenamento */ } }
-      navigate(destino, { replace: true });
+      navigate(paraOnde(), { replace: true });
     } catch {
       setError("Sem conexão. Tente de novo.");
     } finally {

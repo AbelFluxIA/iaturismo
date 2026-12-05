@@ -10,6 +10,7 @@ import { useSugestoes } from "@/lib/sugestoes";
 import { BuscaCidade } from "@/components/app/BuscaCidade";
 import { posicaoSePermitida } from "@/lib/geo";
 import { diasDaViagem, hojeISO, TIPOS_PASSEIO } from "@/lib/roteiro";
+import { esquecerDestinoDoSite } from "@/lib/destinoDoSite";
 
 // Criar roteiro pelo app: destino → dados → hospedagem → revisão → gerando.
 // O pedido vai para o bot (/api/app/roteiros/criar), que gera em segundo plano.
@@ -134,6 +135,9 @@ export default function AppCriar() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const [etapa, setEtapa] = useState<Etapa>("inicio");
+  // O destino trazido do site já cumpriu o papel quando esta tela abre de verdade.
+  // Conta nova ainda vai ser levada ao cadastro (que usa o destino guardado), então só esquece com o cadastro concluído.
+  useEffect(() => { if (isDemo || (profile && (!profile.cadastro || profile.cadastro.concluidoEm))) esquecerDestinoDoSite(); }, [isDemo, profile]);
   const [r, setR] = useState<Rascunho>(() => {
     const vindo = params.get("destino");
     try {
