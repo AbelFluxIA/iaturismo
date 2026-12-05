@@ -234,6 +234,7 @@ function RoteiroDetalhe() {
         </div>
         <span className="text-[13px] text-sol-azul-suave pl-1 pb-2">
           {periodo || "Datas a confirmar"} · {diasDaViagem(chegada, saida, days.length)} {diasDaViagem(chegada, saida, days.length) === 1 ? "dia" : "dias"}
+          {dados?.importadoDe ? ` · A partir de ${dados.importadoDe}` : ""}
         </span>
         <nav aria-label="Seções do roteiro" className="grid grid-cols-4 -mx-4 px-1">
           {([["dia", "Dia a dia"], ["mapa", "Mapa"], ["album", "Álbum"], ["info", "Info"]] as [Aba, string][]).map(([id, label]) => (

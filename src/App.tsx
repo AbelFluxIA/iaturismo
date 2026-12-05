@@ -19,6 +19,7 @@ import RoteiroPublico from "./pages/RoteiroPublico";
 import DiarioPublico from "./pages/DiarioPublico";
 import VitrinePublica from "./pages/VitrinePublica";
 import AppCriador from "@/pages/app/AppCriador";
+import AppImportar from "@/pages/app/AppImportar";
 import AppDiario from "@/pages/app/AppDiario";
 import { AvisoAtualizacao } from "@/components/AvisoAtualizacao";
 import { ClientAuthProvider, useClientAuth } from "@/contexts/ClientAuthContext";
@@ -230,6 +231,7 @@ const router = createBrowserRouter([
           { path: "v2", element: <AppV2 /> },
           { path: "v2/diario/:id", element: <AppDiario /> },
           { path: "v2/criador", element: <AppCriador /> },
+          { path: "v2/importar", element: <AppImportar /> },
           { path: "admin", element: <Suspense fallback={<Carregando />}><AppAdmin /></Suspense> },
           { path: "pagar/:ref", element: <AppPagar /> },
         ],

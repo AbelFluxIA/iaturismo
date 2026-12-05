@@ -50,7 +50,8 @@ export interface ClientProfile {
   hasPaid: boolean;
   hasCompanion: boolean;
   // Prazo da Guia comprada: ativa até quando, dias que faltam e, se acabou, quando acabou
-  guia?: { ativa: boolean; ate: string | null; diasRestantes: number | null; terminouEm: string | null };
+  // liberadaAte: Guia liberada para todo mundo até esse dia (sem compra nem renovação enquanto vale)
+  guia?: { ativa: boolean; ate: string | null; diasRestantes: number | null; terminouEm: string | null; liberadaAte?: string | null };
   freeCredits: number;
   referralCode: string | null;
   referralStats: {

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useMemo, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Check, ChevronRight, MessageCircle, Minus, Pencil, Plus, Sparkles, SlidersHorizontal } from "lucide-react";
 import { useClientAuth, API_URL } from "@/contexts/ClientAuthContext";
@@ -183,6 +183,19 @@ export default function AppCriar() {
     ? <Aviso>Este pedido parte de um roteiro público de {destinoDoModelo}: as paradas dele entram como sugestão, e a Sol confere tudo de novo para as suas datas.</Aviso>
     : <Aviso>Você trocou o destino, então o roteiro público de {destinoDoModelo} não será usado como base.</Aviso>;
 
+  // V2 · Importar de vídeo ou link: os lugares que a pessoa confirmou entram no pedido enquanto o destino for o mesmo
+  const importacao = useMemo(() => {
+    if (params.get("importado") !== "1") return null;
+    try {
+      const g = JSON.parse(sessionStorage.getItem("sol_importacao") || "null") as { origem?: string; destino?: string; lugares?: string[] } | null;
+      return g && Array.isArray(g.lugares) && g.lugares.length ? { origem: String(g.origem || ""), destino: String(g.destino || ""), lugares: g.lugares.map(String) } : null;
+    } catch { return null; }
+  }, [params]);
+  const importacaoAtiva = importacao && profile?.equipe?.v2 && r.destino.trim() === importacao.destino.trim() ? importacao : null;
+  const avisoDaImportacao = !importacao ? null : importacaoAtiva
+    ? <Aviso>A partir de {importacao.origem}: {importacao.lugares.length === 1 ? "1 lugar confirmado entra" : `${importacao.lugares.length} lugares confirmados entram`} no pedido. A Sol organiza e confere cada um para as suas datas.</Aviso>
+    : <Aviso>Você trocou o destino, então os lugares importados de {importacao.origem} não entram neste roteiro.</Aviso>;
+
   async function gerar() {
     setEtapa("gerando");
     setGerando({ estado: "enviando" });
@@ -196,6 +209,7 @@ export default function AppCriar() {
     }
     const pedido = {
       modelo: modeloAtivo, // V2: roteiro público usado como ponto de partida (só vale para o mesmo destino)
+      importacao: importacaoAtiva ? { origem: importacaoAtiva.origem, lugares: importacaoAtiva.lugares } : undefined, // V2: lugares importados e confirmados
       destino: r.destino,
       chegada: r.chegada,
       saida: r.saida,
@@ -246,6 +260,7 @@ export default function AppCriar() {
         const lista = await recarregar();
         if (lista.length > antes) {
           try { sessionStorage.removeItem(CHAVE); } catch { /* ok */ }
+          try { sessionStorage.removeItem("sol_importacao"); } catch { /* ok */ }
           setGerando({ estado: "pronto", id: lista[0].id });
           return;
         }
@@ -310,7 +325,7 @@ export default function AppCriar() {
     );
   }
 
-  if (etapa === "inicio") return <Inicio r={r} set={set} cota={cota} irPara={setEtapa} rapido={() => { set({ ...padrao(r.destino, profile?.touristProfile), destino: r.destino, tipos: r.tipos, custos: r.custos, quemVai: r.quemVai }); setEtapa("revisao"); }} />;
+  if (etapa === "inicio") return <Inicio r={r} set={set} cota={cota} importar={!!profile?.equipe?.v2} irPara={setEtapa} rapido={() => { set({ ...padrao(r.destino, profile?.touristProfile), destino: r.destino, tipos: r.tipos, custos: r.custos, quemVai: r.quemVai }); setEtapa("revisao"); }} />;
 
   if (etapa === "dados") {
     const dias = r.chegada && r.saida ? diasEntre(r.chegada, r.saida) : 0;
@@ -331,6 +346,7 @@ export default function AppCriar() {
             <BuscaCidade className={campo} value={r.destino} onChange={(destino) => set({ destino })} />
           </label>
           {avisoDoModelo}
+          {avisoDaImportacao}
           <div className="grid grid-cols-[minmax(0,1fr)_104px] gap-2">
             <label className="flex flex-col gap-1.5 min-w-0"><span className={rotuloCampo}>Chegada</span>
               <input type="date" className={campoData} value={r.chegada} min={hojeISO()} onChange={(e) => set({ chegada: e.target.value, saida: r.saida < e.target.value ? e.target.value : r.saida })} />
@@ -479,6 +495,7 @@ export default function AppCriar() {
           <span className="text-sm font-semibold">Salvar tipos, custos e quem vai como preferência</span>
         </label>
         {avisoDoModelo}
+        {avisoDaImportacao}
         {cota && <Aviso>{cota}</Aviso>}
         <button type="button" disabled={r.destino.trim().length < 2 || r.saida < r.chegada || diasEntre(r.chegada, r.saida) > maxDias} onClick={gerar} className={btnPrimario}>
           <Sparkles size={18} /> {diasPagos > 0 ? `Pagar ${valorTexto} e gerar` : "Gerar roteiro"}
@@ -489,10 +506,12 @@ export default function AppCriar() {
   );
 }
 
-function Inicio({ r, set, cota, irPara, rapido }: {
+function Inicio({ r, set, cota, irPara, rapido, importar }: {
   r: Rascunho;
   set: (p: Partial<Rascunho>) => void;
   cota: string;
+  /** V2: mostra o atalho "Importar de vídeo ou link" (só a equipe, por enquanto) */
+  importar?: boolean;
   irPara: (e: Etapa) => void;
   rapido: () => void;
 }) {
@@ -568,6 +587,7 @@ function Inicio({ r, set, cota, irPara, rapido }: {
           <span className="flex-1 flex flex-col gap-0.5"><span className="text-base font-extrabold">Pedir conversando</span><span className="text-[13px] leading-snug text-sol-texto2">Escreva ou mande um áudio no chat e a Sol pergunta o que faltar.</span></span>
           <ChevronRight size={20} className="flex-none self-center text-sol-texto2" />
         </Link>
+        {importar && <Link to="/app/v2/importar" className="self-start min-h-[44px] flex items-center text-sm font-bold text-sol-mar underline">Importar de vídeo ou link</Link>}
         {cota && <p className="m-0 text-xs text-sol-texto2">{cota}</p>}
       </div>
     </div>

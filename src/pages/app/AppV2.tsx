@@ -12,7 +12,6 @@ interface Publicado { codigo: string; url: string; itineraryId: string; destino:
 
 const AREAS: [string, string, string][] = [
   ["Criadores: venda de roteiros e comissões", "Venda de roteiro com comissão e 5% por indicação da Guia", "a fazer"],
-  ["Importar de vídeo ou link", "Um link vira roteiro conferido", "a fazer"],
   ["Roteiro em grupo", "Convidar pessoas, votar paradas, ver quem confirmou", "a fazer"],
   ["Dicas por lugar", "Dicas curtas dos viajantes, com aprovação", "a fazer"],
   ["Diário: PDF e livro impresso", "Exportar o diário em PDF; o livro depende de decisão", "a fazer"],
@@ -124,6 +123,12 @@ export default function AppV2() {
           <h2 className="m-0 text-base font-extrabold">Criadores e influencers</h2>
           <p className="m-0 text-sm leading-snug text-sol-texto2">Peça para ser criador, monte a sua vitrine pública com roteiros e produtos indicados e acompanhe os cliques. A equipe aprova cada item em Administração, aba Criadores.</p>
           <Link to="/app/v2/criador" className={`${btnSecundario} no-underline`}>Abrir a área do criador</Link>
+        </section>
+
+        <section className="flex flex-col gap-2.5">
+          <h2 className="m-0 text-base font-extrabold">Importar de vídeo ou link</h2>
+          <p className="m-0 text-sm leading-snug text-sol-texto2">Cole o link de uma página de viagem ou envie um vídeo seu. A Sol lista os lugares citados, você confirma, e eles viram um roteiro conferido para as suas datas.</p>
+          <Link to="/app/v2/importar" className={`${btnSecundario} no-underline`}>Importar agora</Link>
         </section>
 
         <section className="flex flex-col gap-2">

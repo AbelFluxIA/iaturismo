@@ -15,7 +15,7 @@ export default function PrazoDaGuia() {
   const { profile, isDemo } = useClientAuth();
   const [visto, setVisto] = useState(lerVisto);
   const g = profile?.guia;
-  if (!g || isDemo) return null;
+  if (!g || isDemo || g.liberadaAte) return null; // com a Guia liberada para todos, ninguém é chamado a renovar
 
   const acabando = g.ativa && g.ate && g.diasRestantes !== null && g.diasRestantes <= 3;
   const acabou = !g.ativa && !!g.terminouEm;

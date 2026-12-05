@@ -645,3 +645,27 @@ Só para a equipe com "Desbloquear recursos" ligado.
 - Aba "Criadores" na Administração para aprovar criadores e produtos.
 - **Falta:** comissão por indicação (RA-CRI-17), venda de roteiros (7.1), produto ligado a uma parada e aviso por WhatsApp ao criador.
 - Teste: `pw/criadores.mjs`.
+
+## V2 · IMP, importar de vídeo ou link (05/12)
+
+Só para a equipe com "Desbloquear recursos" ligado. Entrada pela tela da V2 e pelo atalho "Importar de vídeo ou link" em Criar roteiro.
+
+- **Origens aceitas** (RA-IMP-01 e 07, decisão D-321): link de página com texto público (blog, site de viagem, notícia) e vídeo enviado pela própria pessoa (até 40 MB; a Sol usa só a fala dos primeiros 10 minutos). Redes sociais, sites de vídeo e encurtadores recebem "Ainda não lemos esse tipo de link", com a opção de criar do zero: os termos de uso dessas plataformas ainda não foram analisados (RA-V2-09).
+- **Lista para conferir** (RA-IMP-02 a 04): cada lugar citado é procurado no Google Maps na região da cidade. O que é achado aparece com "Está certo?" (confirmar ou remover); o que não é achado com segurança aparece como "Não identificado", e a pessoa corrige o nome e confere de novo, ou descarta. "Montar roteiro" só liga com pelo menos um lugar confirmado.
+- **Roteiro** (IMP-03): os lugares confirmados entram no pedido como lugares desejados; a Sol organiza e refaz a conferência para as datas. O roteiro mostra "A partir de <origem>". Conta na cota como qualquer roteiro (RA-IMP-06); quando não há lugares, nada é consumido. Trocar o destino na tela de criar tira os lugares importados do pedido, com aviso.
+- **O que fica guardado** (RA-IMP-05): só a origem (o endereço do site ou "seu vídeo") nas configurações do roteiro. O texto da página, o vídeo e a transcrição não são guardados nem mostrados.
+- **Segurança:** o servidor só busca páginas da internet aberta (https, sem endereço interno, sem porta diferente, sem login), com limite de tamanho e de tempo; o texto lido é tratado como material de leitura e não como instrução; nome com marcação ou endereço de internet é descartado.
+- **Limite:** 10 importações por dia por pessoa (a equipe desbloqueada não tem limite). O parâmetro IMPORT_WEEKLY_LIMIT da especificação segue vazio.
+- **Falta:** vídeo sem fala (só texto na tela ou música) não rende lugares; links de redes sociais dependem da análise dos termos de cada plataforma.
+- Teste: `pw/importar.mjs` (91 conferências, iPhone e Android), mais uma leitura real de um artigo do site (13 lugares, todos conferidos no mapa).
+
+## Guia Sol liberada para todo mundo até 31/12/2026 (05/12)
+
+Pedido do dono do produto em 05/12: em dezembro todos usam a Guia sem pagar, para testar; em janeiro desliga.
+
+- **Como liga:** a linha `GUIA_LIBERADA_ATE=2026-12-31` no `.env` do bot. Enquanto vale, toda conta fica com a Guia ligada: as que já existiam (rotina de 10 em 10 minutos), as novas (já nascem com ela) e quem abre o app. Cada conta que ganhou fica anotada na tabela `sol_guia_cortesia` (SQL 0018) e recebe um aviso dentro do app (sem mensagem no celular).
+- **Como desliga:** sozinha, na primeira rotina depois da data (madrugada de 01/01). Só as contas anotadas são desligadas, e só se não tiverem prazo pago valendo nem forem da equipe com recursos desbloqueados. Quem já tinha a Guia antes continua como estava. A pessoa recebe um aviso dentro do app. Para prorrogar, trocar a data e reiniciar o bot; para encerrar antes, apagar a linha e reiniciar.
+- **Durante a liberação:** o app mostra "Liberada para todos até 31/12" e não oferece compra nem renovação; não saem avisos de "sua Guia termina"; prazo pago que acaba no meio continua ligado pela liberação; compra feita nesse período só começa a contar em 01/01; crédito de indicação não é gasto em dia que já é grátis.
+- **Fora da liberação:** a conta de teste das lojas (continua como foi descrita para os avaliadores).
+- **Atenção:** com a Guia, os limites são os da Guia (mais roteiros por semana, mais mensagens por dia, roteiros mais longos, lugares por perto), então o gasto com IA e Google Maps sobe com o uso. O "modo de teste" (`DEMO_FREE_MODE`) é outra coisa e continua ligado: depois de janeiro, enquanto ele estiver ligado, o botão "Ativar grátis" segue funcionando.
+- Testes: `guia-liberada.cjs` (28 conferências, só contas falsas) e `pw/guia-liberada-ui.mjs` (12, iPhone e Android).

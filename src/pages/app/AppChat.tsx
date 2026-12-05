@@ -605,7 +605,7 @@ export default function AppChat({ modo = "sol" }: { modo?: "sol" | "guia" }) {
           <h1 className="m-0 font-display font-extrabold text-[22px]">{guiaAtiva ? "Guia Sol" : "Sol"}</h1>
           {guiaAtiva ? (
             <span className="flex items-center gap-1.5 text-[13px] font-bold text-sol-ok">
-              <span className="w-2 h-2 rounded-full bg-sol-ok" />{profile?.guia?.ate ? `Ativa até ${profile.guia.ate.slice(8, 10)}/${profile.guia.ate.slice(5, 7)}` : "Ativa na sua viagem"}
+              <span className="w-2 h-2 rounded-full bg-sol-ok" />{profile?.guia?.liberadaAte && !(profile.guia.ate && profile.guia.ate > profile.guia.liberadaAte) ? `Liberada para todos até ${profile.guia.liberadaAte.slice(8, 10)}/${profile.guia.liberadaAte.slice(5, 7)}` : profile?.guia?.ate ? `Ativa até ${profile.guia.ate.slice(8, 10)}/${profile.guia.ate.slice(5, 7)}` : "Ativa na sua viagem"}
             </span>
           ) : (
             <span className="text-[13px] font-semibold text-sol-texto2">A mesma conversa do seu WhatsApp · grátis</span>

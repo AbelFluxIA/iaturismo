@@ -67,6 +67,8 @@ export interface DadosRoteiro {
   chegada: string | null;
   saida: string | null;
   pdfUrl: string | null;
+  /** V2 (IMP): de onde vieram os lugares, quando o roteiro nasceu de um link ou vídeo importado */
+  importadoDe?: string | null;
   avaliacoes?: Record<string, number>; // atividade → 1 (gostei) ou -1 (não gostei)
 }
 
@@ -115,7 +117,7 @@ export function useRoteiro(id: string | null, codigo: string | null = null) {
       const r = await fetch(`${API_URL}/api/app/roteiro?id=${encodeURIComponent(id ?? "")}`, { headers: { Authorization: `Bearer ${token}` } });
       const d = r.ok ? await r.json() : null;
       return d?.rawItinerary
-        ? { texto: d.rawItinerary, destino: d.destination ?? null, chegada: d.arrivalDate ?? null, saida: d.departureDate ?? null, pdfUrl: d.pdfUrl ?? null, avaliacoes: d.avaliacoes && typeof d.avaliacoes === "object" ? d.avaliacoes : {} }
+        ? { texto: d.rawItinerary, destino: d.destination ?? null, chegada: d.arrivalDate ?? null, saida: d.departureDate ?? null, pdfUrl: d.pdfUrl ?? null, importadoDe: typeof d.importadoDe === "string" ? d.importadoDe : null, avaliacoes: d.avaliacoes && typeof d.avaliacoes === "object" ? d.avaliacoes : {} }
         : null;
     })()
       .then((d) => {

@@ -254,7 +254,7 @@ export default function AppDashboard() {
           <MessageCircle size={22} className="flex-none" />
           <span className="flex-1 flex flex-col">
             <span className="text-[16px] font-extrabold leading-tight">{guiaAtiva ? "Guia Sol ativa" : "Contratar Guia Sol"}</span>
-            <span className="text-[13px] font-semibold">{guiaAtiva ? (profile?.guia?.ate ? `Até ${formatarData(profile.guia.ate)} · Falar com a Guia` : "Falar com a Guia") : profile?.guia?.terminouEm ? `Terminou em ${formatarData(profile.guia.terminouEm)} · Assinar de novo` : profile?.ofertas?.guiaPreco ?? "Uma guia em tempo real na viagem"}</span>
+            <span className="text-[13px] font-semibold">{guiaAtiva ? (profile?.guia?.liberadaAte && !(profile.guia.ate && profile.guia.ate > profile.guia.liberadaAte) ? `Liberada para todos até ${formatarData(profile.guia.liberadaAte)}, sem pagar` : profile?.guia?.ate ? `Até ${formatarData(profile.guia.ate)} · Falar com a Guia` : "Falar com a Guia") : profile?.guia?.terminouEm ? `Terminou em ${formatarData(profile.guia.terminouEm)} · Assinar de novo` : profile?.ofertas?.guiaPreco ?? "Uma guia em tempo real na viagem"}</span>
           </span>
           <ChevronRight size={20} className="flex-none" />
         </Link>
