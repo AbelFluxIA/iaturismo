@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { ChevronLeft, ClipboardPaste, Download, MessageCircle } from "lucide-react";
 import { ComoInstalar, Instalar } from "@/components/Instalar";
 import { aparelho, useInstalacao } from "@/lib/instalar";
@@ -208,7 +208,8 @@ export default function Entrar() {
                 Ao entrar, você concorda com os{" "}
                 <a href={paginaSol("termos")} target="_blank" rel="noopener noreferrer" className="font-bold text-sol-mar underline">Termos de Uso</a> e a{" "}
                 <a href={paginaSol("privacidade")} target="_blank" rel="noopener noreferrer" className="font-bold text-sol-mar underline">Política de Privacidade</a>.{" "}
-                <a href={paginaSol("suporte")} target="_blank" rel="noopener noreferrer" className="font-bold text-sol-mar underline">Suporte</a>
+                <a href={paginaSol("suporte")} target="_blank" rel="noopener noreferrer" className="font-bold text-sol-mar underline">Suporte</a>{" · "}
+                <Link to="/fontes-oficiais" className="font-bold text-sol-mar underline">Fontes oficiais</Link>
               </p>
               {/* No iPhone o app instalado não enxerga o que ficou guardado no Safari: quem chegou
                   por convite entra primeiro (para o convite valer) e instala depois, pelo Perfil. */}

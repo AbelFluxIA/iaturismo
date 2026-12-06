@@ -1,11 +1,12 @@
 import { useEffect, useState, lazy, Suspense } from "react";
-import { Link, Navigate, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import {
-  Camera, Check, ChevronLeft, ChevronRight, ClipboardCheck, Download, LocateFixed, Lock, Map as MapIcon, MessageCircle, Pencil, Phone, Plus, Route, Share2, CloudSun,
+  Camera, Check, ChevronLeft, ChevronRight, ClipboardCheck, Download, LocateFixed, Lock, Map as MapIcon, MessageCircle, Pencil, Phone, Plus, Route, Share2, CloudSun, Star, Trash2, X,
 } from "lucide-react";
 import { useClientAuth } from "@/contexts/ClientAuthContext";
 import { useFeitas, useRoteiro, useViagens } from "@/contexts/ViagensContext";
-import { Carregando, Segmentos, TituloSecao, Vazio, btnPrimario, btnSecundario, cartao, formatarData } from "@/components/app/ui";
+import { Aviso, Carregando, Segmentos, TituloSecao, Vazio, btnPrimario, btnSecundario, cartao, formatarData } from "@/components/app/ui";
+import { ViagemFotos } from "@/components/app/ViagemFotos";
 import { EnviarFotos, GradeFotos, type GrupoAlbum, useAlbum } from "@/components/app/Album";
 import { AbrirRota } from "@/components/app/AbrirRota";
 import { MiniFotoParada, localDaParada, useFotosLocaisLigadas } from "@/components/app/FotoParada";
@@ -13,7 +14,7 @@ import type { PontoMapa, TrechoMapa } from "@/components/app/MapaRoteiro";
 import { descreverTempo, distanciaKm, geocode, previsao, queryDoMapa, rotaPorTrechos, type Coord, type PrevisaoDia } from "@/lib/geo";
 import { urlSegura } from "@/lib/utils";
 import {
-  itensChecklist, chaveAtividade, diaDaViagem, horaInicio, indiceDoDia, lerChecklist, nomeCurto, parseItinerary, rotuloDia, situacao, type Viagem,
+  itensChecklist, chaveAtividade, diaDaViagem, horaInicio, indiceDoDia, lerChecklist, nomeCurto, parseItinerary, rotuloDia, situacao, type Viagem, type ViagemReal,
   diasDaViagem,
 } from "@/lib/roteiro";
 
@@ -47,12 +48,21 @@ type AbaLista = "proximos" | "feitos" | "albuns";
 
 function MeusRoteiros() {
   const { profile } = useClientAuth();
-  const { viagens } = useViagens();
+  const { viagens, viagensReais } = useViagens();
   const [params, setParams] = useSearchParams();
   const aba: AbaLista = params.get("aba") === "feitos" ? "feitos" : params.get("aba") === "albuns" ? "albuns" : "proximos";
+  // Viagens sem roteiro (RA-VIA-01): criadas em "Nova viagem" ou que ficaram depois de excluir o roteiro
+  const semRoteiro = viagensReais.filter((v) => v.roteiros.length === 0);
+  const sit = (v: ViagemReal) => (v.jaAconteceu ? "passada" : situacao({ arrivalDate: v.chegada, departureDate: v.saida }));
+  const semRoteiroAbertas = semRoteiro.filter((v) => sit(v) !== "passada").sort((a, b) => a.chegada.localeCompare(b.chegada));
+  const semRoteiroPassadas = semRoteiro.filter((v) => sit(v) === "passada");
+  // Viagem com mais de um roteiro: a pessoa escolhe o principal (RA-VIA-03)
+  const comVarios = viagensReais.filter((v) => v.roteiros.length > 1);
+  const papel = (id: string): "principal" | "opcao" | undefined => { const v = comVarios.find((x) => x.roteiros.includes(id)); return v ? (v.principal === id ? "principal" : "opcao") : undefined; };
   const trocar = (a: AbaLista) => setParams(a === "proximos" ? {} : { aba: a }, { replace: true });
 
   if (viagens === null) return <Carregando />;
+  const excluido = (useLocation().state as { excluido?: string; viagemFicou?: boolean } | null) ?? null;
   const agora = viagens.filter((v) => situacao(v) === "agora");
   const futuras = viagens.filter((v) => situacao(v) === "proxima").sort((a, b) => (a.arrivalDate ?? "").localeCompare(b.arrivalDate ?? ""));
   const passadas = viagens.filter((v) => situacao(v) === "passada");
@@ -64,6 +74,7 @@ function MeusRoteiros() {
         <h1 className="flex-1 m-0 font-display font-extrabold text-[28px] tracking-tight">Meus roteiros</h1>
       </header>
       <Segmentos rotulo="Meus roteiros" valor={aba} aoMudar={trocar} opcoes={[["proximos", "Próximos"], ["feitos", "Já feitos"], ["albuns", "Álbuns"]]} />
+      {excluido?.excluido && <Aviso tom="ok">Roteiro de {excluido.excluido} excluído.{excluido.viagemFicou ? " A viagem e as fotos do álbum continuam aqui." : ""}</Aviso>}
 
       {aba === "proximos" && (
         <>
@@ -72,29 +83,42 @@ function MeusRoteiros() {
               {gratis ? "Roteiros grátis durante o teste" : `${profile?.freeCredits ?? 0} roteiros grátis para usar`}
             </span>
             <Link to="/app/criar" className={`${btnPrimario} no-underline`}><Plus size={18} strokeWidth={2.4} /> Criar roteiro</Link>
+            <Link to="/app/viagem/nova" className="self-center min-h-[40px] flex items-center text-sm font-bold text-sol-mar underline">Nova viagem, sem roteiro</Link>
           </section>
+          {comVarios.filter((v) => v.escolherPrincipal).map((v) => <EscolherPrincipal key={v.id} viagem={v} roteiros={viagens} />)}
           {agora.length > 0 && <TituloSecao>Em andamento</TituloSecao>}
           {agora.map((v) => <CartaoAndamento key={v.id} v={v} guiaAtiva={!!profile?.hasCompanion} />)}
           {futuras.length > 0 && <TituloSecao>Futuros</TituloSecao>}
-          {futuras.map((v) => <CartaoData key={v.id} v={v} />)}
-          {agora.length + futuras.length === 0 && (
+          {futuras.map((v) => <CartaoData key={v.id} v={v} papel={papel(v.id)} />)}
+          {semRoteiroAbertas.length > 0 && <TituloSecao>Viagens sem roteiro</TituloSecao>}
+          {semRoteiroAbertas.map((v) => <CartaoViagemSemRoteiro key={v.id} v={v} />)}
+          {agora.length + futuras.length + semRoteiroAbertas.length === 0 && (
             <p className="m-0 text-sm text-sol-texto2 text-center py-4">Nenhuma viagem marcada. Crie um roteiro para a próxima.</p>
           )}
         </>
       )}
 
       {aba === "feitos" && (
-        passadas.length === 0 ? (
-          <Vazio icone={<MapIcon size={32} />} titulo="Nenhuma viagem concluída" texto="Quando uma viagem terminar, ela aparece aqui com o roteiro e o que você marcou como feito." />
+        passadas.length + semRoteiroPassadas.length === 0 ? (
+          <Vazio icone={<MapIcon size={32} />} titulo="Nenhuma viagem concluída" texto="Quando uma viagem terminar, ela aparece aqui com o roteiro e o que você marcou como feito.">
+            <Link to="/app/viagem/nova?passada=1" className={`${btnSecundario} w-full mt-4 no-underline`}><Camera size={18} /> Adicionar uma viagem que já aconteceu</Link>
+          </Vazio>
         ) : (
           <>
             <p className="m-0 text-sm text-sol-texto2">Viagens já concluídas. Toque para rever o roteiro e o que você marcou como feito.</p>
-            {passadas.map((v) => <CartaoData key={v.id} v={v} passada />)}
+            {passadas.map((v) => <CartaoData key={v.id} v={v} passada papel={papel(v.id)} />)}
+            {semRoteiroPassadas.map((v) => <CartaoViagemSemRoteiro key={v.id} v={v} passada />)}
+            <Link to="/app/viagem/nova?passada=1" className={`${btnSecundario} no-underline`}><Camera size={18} /> Adicionar uma viagem que já aconteceu</Link>
           </>
         )
       )}
 
-      {aba === "albuns" && <ListaAlbuns />}
+      {aba === "albuns" && (
+        <>
+          <ListaAlbuns />
+          <Link to="/app/viagem/nova?passada=1" className={`${btnSecundario} no-underline`}><Camera size={18} /> Álbum de uma viagem que já aconteceu</Link>
+        </>
+      )}
     </div>
   );
 }
@@ -122,7 +146,65 @@ function CartaoAndamento({ v, guiaAtiva }: { v: Viagem; guiaAtiva: boolean }) {
   );
 }
 
-function CartaoData({ v, passada = false }: { v: Viagem; passada?: boolean }) {
+// Viagem sem roteiro: existe por si só (RA-VIA-01 e 04). Dá para criar um roteiro para ela, abrir o álbum ou tirar da lista.
+function CartaoViagemSemRoteiro({ v, passada = false }: { v: ViagemReal; passada?: boolean }) {
+  const { removerViagem } = useViagens();
+  const [ocupado, setOcupado] = useState(false);
+  const [erro, setErro] = useState(false);
+  const periodo = v.chegada === v.saida ? formatarData(v.chegada, { day: "2-digit", month: "2-digit", year: "numeric" }) : `${formatarData(v.chegada)} a ${formatarData(v.saida, { day: "2-digit", month: "2-digit", year: "numeric" })}`;
+  async function remover() {
+    if (!window.confirm(`Tirar a viagem para ${nomeCurto(v.destino)} da sua lista? As fotos dela continuam no álbum.`)) return;
+    setOcupado(true); setErro(false);
+    if (!(await removerViagem(v.id))) { setErro(true); setOcupado(false); }
+  }
+  return (
+    <section aria-label={`Viagem para ${v.destino}`} data-viagem-sem-roteiro={v.id} className={`${cartao} flex flex-col gap-2.5 p-3.5 ${passada ? "opacity-95" : ""}`}>
+      <div className="flex items-start gap-2">
+        <span className="flex-1 min-w-0 flex flex-col gap-0.5">
+          <span className="text-base font-extrabold break-words">{nomeCurto(v.destino)}</span>
+          <span className="text-[13px] text-sol-texto2">{periodo} · {v.jaAconteceu ? "viagem que já aconteceu" : "sem roteiro"}</span>
+        </span>
+        <button type="button" disabled={ocupado} onClick={remover} aria-label={`Tirar a viagem para ${nomeCurto(v.destino)} da lista`} className="flex-none w-11 h-11 -mr-2 -mt-2 flex items-center justify-center text-sol-texto2"><X size={18} /></button>
+      </div>
+      {v.jaAconteceu ? (
+        <>
+          <ViagemFotos viagemId={v.id} discreto />
+          <Link to="/app/mural" className="self-start min-h-[36px] flex items-center text-sm font-bold text-sol-mar underline">Abrir o álbum</Link>
+        </>
+      ) : passada ? (
+        <Link to="/app/mural" className="self-start min-h-[36px] flex items-center text-sm font-bold text-sol-mar underline">Abrir o álbum</Link>
+      ) : (
+        <Link to={`/app/criar?destino=${encodeURIComponent(v.destino)}&chegada=${v.chegada}&saida=${v.saida}`} className={`${btnSecundario} !text-sm no-underline`}><Plus size={16} /> Criar roteiro para esta viagem</Link>
+      )}
+      {erro && <p role="status" className="m-0 text-xs text-sol-sos">Não consegui tirar da lista agora. Tente de novo.</p>}
+    </section>
+  );
+}
+
+// Mais de um roteiro para a mesma viagem: a pessoa diz qual é o principal (RA-VIA-03). Só organiza a exibição.
+function EscolherPrincipal({ viagem, roteiros }: { viagem: ViagemReal; roteiros: Viagem[] }) {
+  const { definirPrincipal } = useViagens();
+  const [ocupado, setOcupado] = useState<string | null>(null);
+  const [erro, setErro] = useState(false);
+  const opcoes = viagem.roteiros.map((id) => roteiros.find((r) => r.id === id)).filter((r): r is Viagem => !!r);
+  if (opcoes.length < 2) return null;
+  return (
+    <section aria-label="Escolher o roteiro principal" data-escolher-principal={viagem.id} className="flex flex-col gap-2 p-3.5 rounded-2xl border-[1.5px] border-sol-atencao-borda bg-sol-atencao text-sol-atencao-texto">
+      <strong className="text-[15px] leading-tight">Você tem {opcoes.length} roteiros para {nomeCurto(viagem.destino)} nas mesmas datas. Qual é o principal?</strong>
+      <span className="text-[13px] leading-snug">O principal é o que aparece primeiro no Início. Os outros continuam guardados, e você não precisa seguir nenhum.</span>
+      {opcoes.map((r, i) => (
+        <button key={r.id} type="button" disabled={!!ocupado} onClick={async () => { setOcupado(r.id); setErro(false); if (!(await definirPrincipal(viagem.id, r.id))) setErro(true); setOcupado(null); }}
+          className="flex items-center gap-2 min-h-[48px] px-3 rounded-xl bg-white border border-sol-linha text-sol-fundo text-left text-sm font-bold">
+          <Star size={16} className="flex-none text-sol-mar" />
+          <span className="flex-1">{ocupado === r.id ? "Salvando..." : `Roteiro ${opcoes.length - i}: ${formatarData(r.arrivalDate)}${r.departureDate && r.departureDate !== r.arrivalDate ? ` a ${formatarData(r.departureDate)}` : ""} · ${diasDaViagem(r.arrivalDate, r.departureDate, r.days)} ${diasDaViagem(r.arrivalDate, r.departureDate, r.days) === 1 ? "dia" : "dias"}${r.createdAt ? ` · criado em ${formatarData(r.createdAt.slice(0, 10))}` : ""}`}</span>
+        </button>
+      ))}
+      {erro && <span role="status" className="text-xs">Não consegui salvar agora. Tente de novo.</span>}
+    </section>
+  );
+}
+
+function CartaoData({ v, passada = false, papel }: { v: Viagem; passada?: boolean; papel?: "principal" | "opcao" }) {
   const { mes, dia } = dataCurta(v.arrivalDate);
   return (
     <Link to={`/app/roteiro?id=${encodeURIComponent(v.id)}`} className={`${cartao} flex items-center gap-3 p-3.5 text-sol-fundo no-underline ${passada ? "opacity-90" : ""}`}>
@@ -132,7 +214,7 @@ function CartaoData({ v, passada = false }: { v: Viagem; passada?: boolean }) {
       </span>
       <span className="flex-1 min-w-0 flex flex-col gap-0.5">
         <span className="text-base font-extrabold truncate">{nomeCurto(v.destination) || "Roteiro"}</span>
-        <span className="text-[13px] text-sol-texto2">{diasDaViagem(v.arrivalDate, v.departureDate, v.days)} {diasDaViagem(v.arrivalDate, v.departureDate, v.days) === 1 ? "dia" : "dias"}{passada ? " · já passou" : ""}</span>
+        <span className="text-[13px] text-sol-texto2">{diasDaViagem(v.arrivalDate, v.departureDate, v.days)} {diasDaViagem(v.arrivalDate, v.departureDate, v.days) === 1 ? "dia" : "dias"}{passada ? " · já passou" : ""}{papel === "principal" ? " · roteiro principal" : papel === "opcao" ? " · outra opção" : ""}</span>
       </span>
       <ChevronRight size={20} className="flex-none text-sol-texto2" />
     </Link>
@@ -367,7 +449,7 @@ function RoteiroDetalhe() {
 
         {aba === "album" && <AbaAlbum chegada={chegada} saida={saida} />}
 
-        {aba === "info" && <AbaInfo destino={destino} chegada={chegada} saida={saida} pdfUrl={dados?.pdfUrl ?? null} chave={chave} />}
+        {aba === "info" && <AbaInfo destino={destino} chegada={chegada} saida={saida} pdfUrl={dados?.pdfUrl ?? null} chave={chave} roteiroId={idParam} />}
       </div>
     </div>
   );
@@ -591,9 +673,52 @@ const TELEFONES = [
   ["190", "Polícia"], ["192", "SAMU"], ["193", "Bombeiros"], ["199", "Defesa Civil"],
 ] as const;
 
-function AbaInfo({ destino, chegada, saida, pdfUrl, chave }: { destino: string | null; chegada: string | null; saida: string | null; pdfUrl: string | null; chave: string | null }) {
-  const guiaAtiva = !!useClientAuth().profile?.hasCompanion;
-  const { viagens } = useViagens();
+// Confirmação de "Excluir este roteiro": diz o que sai e o que fica antes de a pessoa decidir
+function ExcluirRoteiro({ id, destino, outros, aoFechar }: { id: string; destino: string | null; outros: number; aoFechar: () => void }) {
+  const { excluirRoteiro } = useViagens();
+  const navigate = useNavigate();
+  const [ocupado, setOcupado] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+  async function excluir() {
+    setOcupado(true); setErro(null);
+    const r = await excluirRoteiro(id);
+    if (r.ok) { navigate("/app/roteiro", { replace: true, state: { excluido: nomeCurto(destino) || "viagem", viagemFicou: r.viagemFicou } }); return; }
+    setErro("erro" in r ? r.erro : "Não consegui excluir agora. Tente de novo."); setOcupado(false);
+  }
+  return (
+    <div role="dialog" aria-modal="true" aria-labelledby="excluir-roteiro-titulo" className="fixed inset-0 z-[90] flex items-end justify-center bg-black/50" onClick={(e) => { if (e.target === e.currentTarget && !ocupado) aoFechar(); }}>
+      <div className="w-full max-w-[430px] flex flex-col gap-3 px-5 pt-5 pb-[max(20px,env(safe-area-inset-bottom))] rounded-t-[24px] bg-sol-areia text-sol-fundo font-corpo">
+        <div className="flex items-start justify-between gap-2">
+          <h2 id="excluir-roteiro-titulo" className="m-0 font-display font-extrabold text-[21px] leading-tight">Excluir o roteiro de {nomeCurto(destino) || "viagem"}?</h2>
+          <button type="button" aria-label="Fechar" disabled={ocupado} onClick={aoFechar} className="flex-none w-11 h-11 -mr-2 -mt-2 flex items-center justify-center"><X size={22} /></button>
+        </div>
+        <ul className="m-0 pl-5 flex flex-col gap-1.5 text-[14px] leading-snug">
+          <li><strong>Sai:</strong> o roteiro, o PDF e o link dele. Quem tiver o link não consegue mais abrir.</li>
+          <li><strong>Fica:</strong> a viagem e as fotos do álbum. Elas são da viagem, não do roteiro.</li>
+          {outros > 0 && <li><strong>Fica:</strong> {outros === 1 ? "o outro roteiro" : `os outros ${outros} roteiros`} desta viagem.</li>}
+          <li><strong>Não volta:</strong> o limite de roteiros da semana. Ele conta os roteiros gerados, mesmo os excluídos.</li>
+        </ul>
+        <p className="m-0 text-[13px] text-sol-texto2">Não dá para desfazer.</p>
+        {erro && <Aviso tom="erro">{erro}</Aviso>}
+        <button type="button" disabled={ocupado} onClick={excluir} className="flex items-center justify-center gap-2 min-h-[52px] px-4 rounded-full bg-sol-sos text-white text-base font-extrabold disabled:opacity-60">
+          <Trash2 size={18} /> {ocupado ? "Excluindo..." : "Excluir roteiro"}
+        </button>
+        <button type="button" disabled={ocupado} onClick={aoFechar} className={btnSecundario}>Manter o roteiro</button>
+      </div>
+    </div>
+  );
+}
+
+function AbaInfo({ destino, chegada, saida, pdfUrl, chave, roteiroId }: { destino: string | null; chegada: string | null; saida: string | null; pdfUrl: string | null; chave: string | null; roteiroId: string | null }) {
+  const { profile, isDemo } = useClientAuth();
+  const guiaAtiva = !!profile?.hasCompanion;
+  const { viagens, viagensReais, definirPrincipal } = useViagens();
+  const [excluindo, setExcluindo] = useState(false);
+  const [principalOk, setPrincipalOk] = useState<boolean | null>(null);
+  // Só o dono exclui: roteiro aberto pelo link (/r/código) não tem essa opção
+  const meu = !!roteiroId && !isDemo && !!viagens?.some((v) => v.id === roteiroId);
+  const viagemReal = roteiroId ? viagensReais.find((v) => v.roteiros.includes(roteiroId)) : undefined;
+  const podeSerPrincipal = !!viagemReal && viagemReal.roteiros.length > 1 && viagemReal.principal !== roteiroId;
   const [tempo, setTempo] = useState<PrevisaoDia[] | null>(null);
   const [checklist] = useState(() => lerChecklist(chave).filter(Boolean).length);
   useEffect(() => {
@@ -653,7 +778,24 @@ function AbaInfo({ destino, chegada, saida, pdfUrl, chave }: { destino: string |
             <Lock size={20} /><span className="flex-1 flex flex-col"><span className="text-[15px] font-semibold">Alterar o roteiro</span><span className="text-xs text-sol-texto2">Só com a Guia Sol · ver o que muda</span></span><ChevronRight size={18} className="text-sol-texto2" />
           </Link>
         )}
+        {meu && viagemReal && viagemReal.roteiros.length > 1 && (
+          podeSerPrincipal ? (
+            <button type="button" onClick={async () => setPrincipalOk(await definirPrincipal(viagemReal.id, roteiroId!))} className="flex items-center gap-3 min-h-[52px] px-4 border-t border-[#F0E9DD] bg-white text-sol-fundo text-left">
+              <Star size={20} /><span className="flex-1 flex flex-col"><span className="text-[15px] font-semibold">Tornar este o roteiro principal</span><span className="text-xs text-sol-texto2">Esta viagem tem {viagemReal.roteiros.length} roteiros{principalOk === false ? " · não consegui salvar, tente de novo" : ""}</span></span><ChevronRight size={18} className="text-sol-texto2" />
+            </button>
+          ) : (
+            <span className="flex items-center gap-3 min-h-[52px] px-4 border-t border-[#F0E9DD] text-sol-fundo">
+              <Star size={20} className="text-sol-mar" /><span className="flex-1 flex flex-col"><span className="text-[15px] font-semibold">Este é o roteiro principal</span><span className="text-xs text-sol-texto2">Esta viagem tem {viagemReal.roteiros.length} roteiros</span></span>
+            </span>
+          )
+        )}
+        {meu && (
+          <button type="button" onClick={() => setExcluindo(true)} data-excluir-roteiro className="flex items-center gap-3 min-h-[52px] px-4 border-t border-[#F0E9DD] bg-white text-sol-sos text-left">
+            <Trash2 size={20} /><span className="flex-1 text-[15px] font-semibold">Excluir este roteiro</span><ChevronRight size={18} className="text-sol-texto2" />
+          </button>
+        )}
       </div>
+      {excluindo && roteiroId && <ExcluirRoteiro id={roteiroId} destino={destino} outros={viagemReal ? viagemReal.roteiros.length - 1 : 0} aoFechar={() => setExcluindo(false)} />}
     </>
   );
 }

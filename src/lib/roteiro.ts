@@ -31,10 +31,25 @@ export interface Viagem {
   days: number;
   pdfUrl: string | null;
   groupType?: string | null;
+  createdAt?: string;
 }
 
 // Formato do texto: "DIA N — ...", períodos "Manhã (09:00): Nome", 🚗 deslocamento,
 // 📍 link do mapa, 💬 descrição.
+// A viagem é independente do roteiro (RA-VIA-01): pode ter nenhum, um ou vários roteiros.
+// (O tipo Viagem acima é de antes dessa regra e representa um ROTEIRO da lista.)
+export interface ViagemReal {
+  id: number;
+  destino: string;
+  chegada: string; // AAAA-MM-DD
+  saida: string;
+  origem: "roteiro" | "manual";
+  jaAconteceu: boolean;
+  roteiros: string[];
+  principal: string | null;
+  escolherPrincipal: boolean;
+}
+
 export function parseItinerary(text: string): Day[] {
   const days: Day[] = [];
   let currentDay: Day | null = null;
@@ -165,11 +180,13 @@ export function diaDaViagem(chegada: string | null, saida: string | null) {
 }
 
 // Viagem que o app trata como "a de agora": em andamento; senão a próxima
-export function escolherAtual(viagens: Viagem[]): Viagem | null {
-  const agora = viagens.find((v) => situacao(v) === "agora");
-  if (agora) return agora;
+// Com mais de um roteiro para a mesma viagem, vale o principal que a pessoa escolheu (RA-VIA-03)
+export function escolherAtual(viagens: Viagem[], principais: Set<string> = new Set()): Viagem | null {
+  const agora = viagens.filter((v) => situacao(v) === "agora");
+  if (agora.length) return agora.find((v) => principais.has(v.id)) ?? agora[0];
   const proximas = viagens.filter((v) => situacao(v) === "proxima").sort((a, b) => (a.arrivalDate ?? "").localeCompare(b.arrivalDate ?? ""));
-  return proximas[0] ?? null;
+  const primeiraData = proximas[0]?.arrivalDate;
+  return proximas.find((v) => v.arrivalDate === primeiraData && principais.has(v.id)) ?? proximas[0] ?? null;
 }
 
 // ─── Atividades marcadas como feitas (guardadas neste aparelho) ───────────────

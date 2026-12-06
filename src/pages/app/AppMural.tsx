@@ -1,5 +1,7 @@
 import { useState } from "react";
-import { Image as ImageIcon, Link2, Share2 } from "lucide-react";
+import { Link } from "react-router-dom";
+import { Image as ImageIcon, Link2, Plus, Share2 } from "lucide-react";
+import { ViagemFotos } from "@/components/app/ViagemFotos";
 import { useClientAuth, API_URL } from "@/contexts/ClientAuthContext";
 import { TopBar, Carregando, Vazio, Aviso, btnSecundario, formatarData } from "@/components/app/ui";
 import { EnviarFotos, GradeFotos, useAlbum, type GrupoAlbum, type LinkViagem } from "@/components/app/Album";
@@ -115,10 +117,16 @@ export default function AppMural() {
                 <span className="text-xs text-sol-texto2">{periodo(g)} · {g.fotos.length} {g.fotos.length === 1 ? "foto" : "fotos"}</span>
               </div>
               <GradeFotos fotos={g.fotos} aoApagar={apagar} />
+              {g.viagemId != null && <ViagemFotos viagemId={g.viagemId} aoTerminar={recarregar} discreto rotulo="Adicionar mais fotos desta viagem" />}
               <CompartilharViagem key={`${g.inicio}:${g.link?.codigo ?? ""}`} grupo={g} />
             </section>
           ))
         )}
+
+        <Link to="/app/viagem/nova?passada=1" data-viagem-passada className="flex items-center gap-3 min-h-[56px] px-4 rounded-[14px] border-[1.5px] border-dashed border-sol-mar text-sol-mar no-underline">
+          <Plus size={20} className="flex-none" />
+          <span className="flex-1 flex flex-col"><span className="text-[15px] font-extrabold leading-tight">Guardar uma viagem que já aconteceu</span><span className="text-xs font-semibold">Sem roteiro: só o álbum, com as fotos que você já tem</span></span>
+        </Link>
 
         <Aviso tom="neutro">
           Só você vê o álbum inteiro. O link de cada viagem mostra só as fotos daquela viagem, vale 7 dias e pode ser desligado. Com a Sol Guia ativa, cada foto ganha um comentário da Sol.

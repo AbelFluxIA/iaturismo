@@ -25,6 +25,7 @@ export interface GrupoAlbum {
   fim: string;
   fotos: Foto[];
   link?: LinkViagem | null;
+  viagemId?: number; // viagem que já aconteceu, criada sem roteiro: aceita mais fotos depois
 }
 
 export type MotivoBloqueio = "sem_guia" | "sem_viagem" | "viagem_encerrada";

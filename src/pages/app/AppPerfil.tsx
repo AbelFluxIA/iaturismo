@@ -137,6 +137,7 @@ export default function AppPerfil() {
           <LinhaMenu href={paginaSol("privacidade")} titulo="Política de Privacidade" />
           <LinhaMenu href={paginaSol("termos")} titulo="Termos de Uso" />
           <LinhaMenu href={paginaSol("suporte")} titulo="Suporte e contatos" />
+          <LinhaMenu to="/app/fontes" titulo="Fontes oficiais" detalhe="A Sol não é órgão do governo" />
           {SOL_WHATSAPP && <LinhaMenu href={`https://wa.me/${SOL_WHATSAPP}`} titulo="Falar com a Sol no WhatsApp" />}
           <Instalar>{(instalar, rotulo) => <LinhaMenu onClick={instalar} titulo={rotulo} detalhe="Abre direto pelo ícone" />}</Instalar>
           <LinhaMenu to="/app/chat" titulo="Ajuda e suporte" detalhe="Pergunte à Sol" />

@@ -40,6 +40,30 @@ export function geocode(query: string): Promise<Coord | null> {
   return tarefa;
 }
 
+// Ponto no mapa → nome da cidade ("João Pessoa - PB" no Brasil, "Lisboa, Portugal" fora), pelo Nominatim.
+// Usado para sugerir a cidade de uma viagem passada a partir do lugar das fotos (RA-VIA-06).
+export function cidadeDoPonto(c: Coord): Promise<string | null> {
+  const tarefa = filaGeo.then(async () => {
+    let nome: string | null = null;
+    try {
+      const res = await fetch(
+        `https://nominatim.openstreetmap.org/reverse?lat=${c.lat.toFixed(2)}&lon=${c.lng.toFixed(2)}&format=json&zoom=10&addressdetails=1`,
+        { headers: { "Accept-Language": "pt-BR" } }
+      );
+      if (res.ok) {
+        const a = (await res.json())?.address ?? {};
+        const cidade: string | undefined = a.city ?? a.town ?? a.village ?? a.municipality ?? a.county;
+        const uf = typeof a["ISO3166-2-lvl4"] === "string" && a["ISO3166-2-lvl4"].startsWith("BR-") ? a["ISO3166-2-lvl4"].slice(3) : null;
+        if (cidade) nome = a.country_code === "br" ? (uf ? `${cidade} - ${uf}` : cidade) : a.country ? `${cidade}, ${a.country}` : cidade;
+      }
+    } catch { /* sem sugestão de cidade */ }
+    await new Promise((r) => setTimeout(r, 1100));
+    return nome;
+  });
+  filaGeo = tarefa.catch(() => null);
+  return tarefa;
+}
+
 // ─── Busca de cidades enquanto a pessoa digita (Open-Meteo geocoding, grátis) ──
 // "Curit" → [{ nome: "Curitiba", uf: "PR", rotulo: "Curitiba - PR" }]
 export interface CidadeAchada { nome: string; uf: string | null; rotulo: string; lat: number; lng: number }

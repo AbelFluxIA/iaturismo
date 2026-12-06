@@ -158,7 +158,7 @@ function ParaOndeIr() {
 
 export default function AppDashboard() {
   const { profile, profileLoading, name } = useClientAuth();
-  const { viagens, atual } = useViagens();
+  const { viagens, atual, viagensReais } = useViagens();
   const localizacaoEmUso = useLocalizacaoEmUso();
   const [temAvisoDeClima, setTemAvisoDeClima] = useState(false);
   // Entrar durante a espera cancela o pedido de exclusão: avisa uma vez
@@ -173,6 +173,10 @@ export default function AppDashboard() {
   const gratis = profile?.ofertas?.gratisDuranteTeste;
   const regras = profile?.regras;
   const passada = !atual ? (viagens ?? []).find((v) => situacao(v) === "passada") ?? null : null;
+  // Viagem marcada sem roteiro (RA-VIA-01): aparece no Início enquanto não houver roteiro em andamento
+  const semRoteiro = !atual
+    ? [...viagensReais].filter((v) => !v.roteiros.length && !v.jaAconteceu && v.saida >= hojeISO()).sort((a, b) => a.chegada.localeCompare(b.chegada))[0] ?? null
+    : null;
 
   return (
     <div className="flex flex-col gap-3 px-5 pt-7">
@@ -217,6 +221,16 @@ export default function AppDashboard() {
 
       {atual ? (
         <CartaoViagem viagem={atual} />
+      ) : semRoteiro ? (
+        <section data-inicio-viagem-sem-roteiro className={`${cartao} flex flex-col gap-2.5 p-[18px]`}>
+          <span className="text-[11px] font-bold tracking-[0.08em] uppercase text-sol-texto2">{semRoteiro.chegada <= hojeISO() ? "Viagem em andamento" : "Próxima viagem"} · sem roteiro</span>
+          <span className="font-display font-extrabold text-[22px] leading-tight">{nomeCurto(semRoteiro.destino) || "Sua viagem"}</span>
+          <span className="text-[13px] text-sol-texto2">{semRoteiro.chegada === semRoteiro.saida ? formatarData(semRoteiro.chegada) : `${formatarData(semRoteiro.chegada)} a ${formatarData(semRoteiro.saida)}`}</span>
+          <div className="grid grid-cols-2 gap-2">
+            <Link to={`/app/criar?destino=${encodeURIComponent(semRoteiro.destino)}&chegada=${semRoteiro.chegada}&saida=${semRoteiro.saida}`} className={`${btnSecundario} !min-h-[44px] !text-sm no-underline`}>Criar roteiro</Link>
+            <Link to="/app/mural" className={`${btnSecundario} !min-h-[44px] !text-sm no-underline`}>Ver fotos</Link>
+          </div>
+        </section>
       ) : passada ? (
         <section className={`${cartao} flex flex-col gap-2.5 p-[18px]`}>
           <span className="text-[11px] font-bold tracking-[0.08em] uppercase text-sol-texto2">Última viagem</span>

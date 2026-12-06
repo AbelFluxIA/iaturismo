@@ -170,7 +170,8 @@ Contagem feita por script sobre as linhas abaixo; as 141 regras do documento est
 | Regra | Status | Onde / o que falta |
 |---|---|---|
 | RA-ALE-01 Só fontes oficiais | 🔒 | INMET não responde a partir do servidor; buscar outra forma de acesso. |
-| RA-ALE-02 a RA-ALE-09 | ⬜ | Severo, banner, sino, Avisos, configurações e permissão de notificações. Próxima rodada (push). |
+| RA-ALE-02 a RA-ALE-08 | ⬜ | Severo, banner, sino, Avisos, configurações e permissão de notificações. Próxima rodada (push). |
+| RA-ALE-09 | ✅ | Todo alerta oficial mostra a fonte com link (INMET); tela "Fontes oficiais" no Perfil, na entrada e em `/fontes-oficiais`. |
 | RA-ALE-10 Avisos perdidos | ⬜ | A base de localização com consentimento já existe. |
 
 ## SEG · SOS e segurança
@@ -690,3 +691,22 @@ Pedido do dono do produto: ninguém clicava dos artigos do site para o app. Os a
 - **Conta nova:** passa pelo cadastro normalmente; o passo "já tem uma viagem em mente?" vem respondido com o destino do artigo, e o botão final leva a Criar roteiro.
 - O destino guardado é esquecido quando a tela de criar abre com o cadastro concluído. Link protegido (`/r/código` etc.) continua tendo prioridade.
 - Teste: `pw/destino-do-site.mjs` (12 conferências); regressão em `entrar`, `onboarding`, `criar-fluxo` e `jornada-ui`.
+
+## Fontes oficiais e aviso "não é órgão do governo" (06/12, recusa do Google Play de 04/12)
+
+O Google recusou o app por "declarações enganosas": informação de governo sem link da fonte, e faltava o login do avaliador.
+
+- **Fontes oficiais** (RA-ALE-09, RA-PRI-13): tela `/app/fontes` (Perfil → Fontes oficiais) e página aberta `/fontes-oficiais` (link na tela de entrada), com o aviso "A Sol é um aplicativo privado e não é um órgão do governo" e os links: INMET (alertas de tempo), Anatel (telefones 190, 192, 193, 199), Defesa Civil e Cemaden (para consulta). Textos e links em `src/lib/fontesOficiais.ts`.
+- **A Sol só repassa alerta oficial do INMET.** Defesa Civil, Cemaden e secretarias de segurança não são fontes do app hoje: a descrição da loja não pode prometer isso.
+- Cada alerta oficial no app diz "Alerta oficial repassado pela Sol" e "Fonte oficial: INMET", com o link. A tela de Segurança mostra a fonte dos telefones de emergência.
+- **Login do avaliador** (D-368): na tela de entrada, "Receber o código pelo meu número" → `+55 11 99999-0000` → código `989796`. Não envia WhatsApp nem SMS; abre a conta de demonstração. O par fica só na configuração do servidor.
+
+## Viagem independente do roteiro e excluir roteiro (06/12, RA-VIA-01 a 07, D-362 a 365)
+
+- **Viagem é cidade + datas**, com 0, 1 ou vários roteiros. Roteiros da mesma cidade com datas que se cruzam ficam na mesma viagem. Não existe tela "Minhas viagens": tudo aparece em Roteiros.
+- **Vários roteiros na mesma viagem:** a lista pergunta "Qual é o principal?"; o principal é o que o Início mostra. Dentro do roteiro, em Info: "Tornar este o roteiro principal".
+- **Excluir este roteiro** (Info do roteiro): a confirmação diz o que sai (roteiro, PDF e link público), o que fica (a viagem, as fotos do álbum e os outros roteiros) e que o limite da semana **não volta** (a cobrança é por roteiro gerado, D-364). Viagem criada só por aquele roteiro, sem outro roteiro e sem fotos, sai junto. Não dá para excluir enquanto o roteiro está sendo montado. Na conta de demonstração das lojas, nada é apagado.
+- **Nova viagem, sem roteiro** (`/app/viagem/nova`): aparece em "Viagens sem roteiro" e no Início, com o botão de criar roteiro para ela.
+- **Essa viagem já aconteceu** (RA-VIA-06): cria só o álbum. Pelas fotos escolhidas, o app sugere cidade e datas (lidas no aparelho; o lugar vai arredondado a ~1 km para descobrir a cidade) e a pessoa confere antes de salvar. A marca da foto sai com a data em que ela foi tirada. O grupo no álbum aceita mais fotos depois.
+- **Decisão pendente do dono do produto:** guardar fotos de viagem passada segue a regra atual do álbum (recurso da Guia Sol). Os documentos (RA-FOT-02) falam em álbum grátis por 30 dias; não mudei a regra de cobrança sem confirmação.
+- Testes: `pw/viagens-api.mjs` e `pw/viagens-api2.mjs` (servidor, 56 conferências) e `pw/viagens-ui.mjs` (telas, 68 conferências, iPhone e Android).

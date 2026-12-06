@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 import { useClientAuth, API_URL } from "@/contexts/ClientAuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { DEMO_ROTEIRO, demoViagens } from "@/lib/demo";
-import { escolherAtual, gravarFeitas, lerFeitas, type Viagem } from "@/lib/roteiro";
+import { chaveChecklist, chaveFeitas, escolherAtual, gravarFeitas, lerFeitas, type Viagem, type ViagemReal } from "@/lib/roteiro";
 
 // Viagens da pessoa, compartilhadas entre as telas do app (Início, abas,
 // Roteiros, Hoje). Carrega uma vez e recarrega quando um roteiro novo fica pronto.
@@ -11,6 +11,13 @@ interface ViagensState {
   viagens: Viagem[] | null; // null = carregando
   atual: Viagem | null; // em andamento, senão a próxima
   recarregar: () => Promise<Viagem[]>;
+  /** Viagens de verdade (RA-VIA): independentes do roteiro, com 0, 1 ou vários roteiros cada */
+  viagensReais: ViagemReal[];
+  /** Exclui um roteiro. As fotos e a viagem ficam; o limite da semana não volta. Devolve o erro, se houver. */
+  excluirRoteiro: (id: string) => Promise<{ ok: true; viagemFicou: boolean } | { ok: false; erro: string }>;
+  /** Marca o roteiro principal de uma viagem com mais de um roteiro (RA-VIA-03) */
+  definirPrincipal: (viagemId: number, roteiroId: string) => Promise<boolean>;
+  removerViagem: (viagemId: number) => Promise<boolean>;
 }
 
 const ViagensContext = createContext<ViagensState | null>(null);
@@ -18,6 +25,7 @@ const ViagensContext = createContext<ViagensState | null>(null);
 export function ViagensProvider({ children }: { children: ReactNode }) {
   const { token, isDemo, profile } = useClientAuth();
   const [viagens, setViagens] = useState<Viagem[] | null>(null);
+  const [viagensReais, setViagensReais] = useState<ViagemReal[]>([]);
 
   const recarregar = useCallback(async (): Promise<Viagem[]> => {
     if (!token) { setViagens([]); return []; }
@@ -26,7 +34,9 @@ export function ViagensProvider({ children }: { children: ReactNode }) {
       const r = await fetch(`${API_URL}/api/app/roteiros`, { headers: { Authorization: `Bearer ${token}` } });
       if (r.ok) {
         // Datas só como AAAA-MM-DD (se vierem com hora, as contas de "hoje" quebram)
-        const lista = (((await r.json()).roteiros ?? []) as Viagem[]).map((v) => ({
+        const corpo = await r.json();
+        setViagensReais(Array.isArray(corpo.viagens) ? (corpo.viagens as ViagemReal[]) : []);
+        const lista = ((corpo.roteiros ?? []) as Viagem[]).map((v) => ({
           ...v,
           arrivalDate: v.arrivalDate ? String(v.arrivalDate).slice(0, 10) : v.arrivalDate,
           departureDate: v.departureDate ? String(v.departureDate).slice(0, 10) : v.departureDate,
@@ -41,13 +51,40 @@ export function ViagensProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => { recarregar(); }, [recarregar]);
 
+  const pedir = useCallback((caminho: string, corpo: object) =>
+    fetch(`${API_URL}${caminho}`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify(corpo) }), [token]);
+
+  const excluirRoteiro = useCallback(async (id: string) => {
+    if (!token || isDemo) return { ok: false as const, erro: "No modo demonstração o roteiro não é excluído." };
+    try {
+      const r = await pedir("/api/app/roteiros/excluir", { id });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) return { ok: false as const, erro: typeof d.error === "string" ? d.error : "Não consegui excluir agora. Tente de novo." };
+      // O que o aparelho guardava deste roteiro sai junto (texto, atividades feitas, checklist)
+      cacheRoteiros.delete(`id:${id}`);
+      try { localStorage.removeItem(chaveFeitas(id)); localStorage.removeItem(chaveChecklist(id)); } catch { /* sem armazenamento */ }
+      await recarregar();
+      return { ok: true as const, viagemFicou: d.viagemFicou === true };
+    } catch { return { ok: false as const, erro: "Sem conexão. Confira a internet e tente de novo." }; }
+  }, [token, isDemo, pedir, recarregar]);
+
+  const definirPrincipal = useCallback(async (viagemId: number, roteiroId: string) => {
+    if (!token || isDemo) return false;
+    try { const r = await pedir("/api/app/viagens/principal", { viagemId, itineraryId: roteiroId }); if (r.ok) await recarregar(); return r.ok; } catch { return false; }
+  }, [token, isDemo, pedir, recarregar]);
+
+  const removerViagem = useCallback(async (viagemId: number) => {
+    if (!token || isDemo) return false;
+    try { const r = await pedir("/api/app/viagens/remover", { viagemId }); if (r.ok) await recarregar(); return r.ok; } catch { return false; }
+  }, [token, isDemo, pedir, recarregar]);
+
   // Bot antigo (sem a lista): usa o roteiro mais recente do perfil
   const lista = viagens?.length || !profile?.itinerary
     ? viagens
     : [{ id: profile.itinerary.id, destination: profile.destination, arrivalDate: profile.arrivalDate?.slice(0, 10) ?? null, departureDate: profile.departureDate?.slice(0, 10) ?? null, days: profile.itinerary.days, pdfUrl: profile.itinerary.pdfUrl }];
 
   return (
-    <ViagensContext.Provider value={{ viagens: lista, atual: lista ? escolherAtual(lista) : null, recarregar }}>
+    <ViagensContext.Provider value={{ viagens: lista, atual: lista ? escolherAtual(lista, new Set(viagensReais.map((v) => v.principal).filter((p): p is string => !!p))) : null, recarregar, viagensReais, excluirRoteiro, definirPrincipal, removerViagem }}>
       {children}
     </ViagensContext.Provider>
   );

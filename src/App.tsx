@@ -45,6 +45,8 @@ import AppConfig from "./pages/app/AppConfig";
 import AppSeguranca from "./pages/app/AppSeguranca";
 import AppPerfil from "./pages/app/AppPerfil";
 import AppExcluirConta from "./pages/app/AppExcluirConta";
+import AppFontes, { FontesPublicas } from "./pages/app/AppFontes";
+import AppViagemNova from "./pages/app/AppViagemNova";
 // Painel da equipe: carregado só quando um administrador abre (não pesa para o cliente)
 const AppAdmin = lazy(() => import("./pages/app/AppAdmin"));
 import AppPagar from "./pages/app/AppPagar";
@@ -152,6 +154,11 @@ const router = createBrowserRouter([
         element: <RoteiroPublico />,
       },
       {
+        // Fontes oficiais e aviso de que a Sol não é órgão do governo, sem login (RA-PRI-13)
+        path: "/fontes-oficiais",
+        element: <FontesPublicas />,
+      },
+      {
         path: "/diario/:codigo",
         element: <DiarioPublico />,
       },
@@ -227,6 +234,8 @@ const router = createBrowserRouter([
           { path: "creditos", element: <AppCreditos /> },
           { path: "config", element: <AppConfig /> },
           { path: "seguranca", element: <AppSeguranca /> },
+          { path: "fontes", element: <AppFontes /> },
+          { path: "viagem/nova", element: <AppViagemNova /> },
           { path: "perfil", element: <AppPerfil /> },
           { path: "perfil/excluir", element: <AppExcluirConta /> },
           { path: "ia", element: <AppIA /> },

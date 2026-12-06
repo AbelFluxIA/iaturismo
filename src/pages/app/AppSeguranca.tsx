@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { CloudRain, MapPin, MessageSquare, Pencil, Phone, Plus, Shield, Trash2, X } from "lucide-react";
+import { Link } from "react-router-dom";
 import { paginaSol } from "@/lib/paginas";
+import { FONTE_INMET, FONTE_TELEFONES } from "@/lib/fontesOficiais";
 import { useClientAuth, API_URL } from "@/contexts/ClientAuthContext";
 import { useViagens } from "@/contexts/ViagensContext";
 import { TopBar, TituloSecao, btnPrimario, btnSecundario, cartao } from "@/components/app/ui";
@@ -163,7 +165,11 @@ export default function AppSeguranca() {
         ) : (
           <p className={`${cartao} m-0 p-3.5 text-sm text-sol-texto2`}>{atual ? `Sem previsão de chuva forte em ${atual.destination} nos próximos dias.` : "Os alertas aparecem quando você tem uma viagem marcada."}</p>
         )}
-        <p className="m-0 text-xs text-sol-texto2">Alertas oficiais da Defesa Civil e do INMET chegam em breve.</p>
+        <p className="m-0 text-xs leading-snug text-sol-texto2">
+          Os alertas oficiais de tempo severo vêm do INMET e aparecem no Início, com o link para a fonte:{" "}
+          <a href={FONTE_INMET.url} target="_blank" rel="noopener noreferrer" className="font-bold text-sol-mar underline">{FONTE_INMET.endereco}</a>.
+          A Sol não é um órgão do governo. <Link to="/app/fontes" className="font-bold text-sol-mar underline">Ver as fontes oficiais</Link>
+        </p>
 
         <TituloSecao>Telefones úteis</TituloSecao>
         <div className="grid grid-cols-2 gap-2">
@@ -174,6 +180,10 @@ export default function AppSeguranca() {
             </a>
           ))}
         </div>
+        <p className="m-0 text-xs leading-snug text-sol-texto2">
+          Números nacionais de emergência. Fonte oficial:{" "}
+          <a href={FONTE_TELEFONES.url} target="_blank" rel="noopener noreferrer" className="font-bold text-sol-mar underline">Anatel ({FONTE_TELEFONES.endereco})</a>
+        </p>
         <p className="m-0 text-[13px] leading-snug text-sol-texto2">
           A Sol e a Guia Sol são um apoio informativo. Não prestam atendimento de emergência, não enviam socorro e não substituem a orientação de autoridades.
         </p>
