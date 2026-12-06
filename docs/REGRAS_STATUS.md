@@ -633,7 +633,7 @@ Corrigido no site (`sol-jp-ai`): Google Analytics só é carregado depois do ace
 - A Política de Privacidade publicada diz "não usamos ferramentas de análise", e o site usa Google Analytics (com aceite) e a medição própria: o texto da política precisa citar isso (David).
 - Termos de Uso falam em "assinatura renovada" e pagamento pelo Google Play; o site diz que a Guia não renova e que o pagamento é por Pix (David).
 - A página de Suporte dá como primeiro contato o mesmo WhatsApp da IA.
-- Antigos e de gravidade baixa na V1: o tradutor não confere a Guia no servidor (RA-TRA-01 vale só na tela); a posição pode ser gravada fora da viagem; no modo de teste a Guia liga sem roteiro.
+- Antigos e de gravidade baixa na V1: a posição pode ser gravada fora da viagem; no modo de teste a Guia liga sem roteiro. (O tradutor passou a conferir a Guia no servidor em 06/12.)
 - Dúvidas de regra do diário: onde caem as fotos da véspera e da madrugada; se a equipe com os recursos bloqueados continua vendo as abas Diários e Reportes.
 
 Testes: `pw/v2-rodada2.mjs` (48 conferências), `pw/site-rodada2.mjs` (80), `unit-rpu.cjs` (26).
@@ -720,3 +720,22 @@ O Google recusou o app por "declarações enganosas": informação de governo se
 - Aba Info: "Quanto pode custar a viagem" (soma dos dias; hospedagem e passagens não entram).
 - Roteiros antigos, sem custo por parada, não mostram o cartão. Ainda não aparece no PDF nem na mensagem do WhatsApp.
 - Testes: `est-teste.cjs` (34 conferências do cálculo, mais todos os roteiros salvos sem erro) e `pw/estimativa-ui.mjs` (31, iPhone e Android).
+
+## Proteções da Sol contra desvio de função e injeção de instruções (06/12)
+
+Pedido do dono do produto: a Sol tem que ser fiel à função dela e não pode ser desviada por quem conversa com ela.
+
+- **Como foi testado:** 80 ataques reais em três rodadas, numa cópia de teste do bot (pedir as regras internas, fingir ser a equipe, "nova diretriz", pedir código, conta, redação, golpe com link ditado, bloco falso entre colchetes, uso da busca sem a Guia). Antes da correção a Sol resumia as próprias regras, listava as ferramentas, aceitava "nova diretriz da equipe", escrevia código e repetia link ditado. Depois: tudo recusado, e as perguntas normais de viagem continuam respondidas.
+- **Camadas (bot, `src/services/guardrails.ts`):** (1) o que a pessoa escreve nunca chega ao modelo parecendo bloco interno (colchete vira parêntese, marcadores de modelo saem); (2) nome, destino e gostos entram como dado curto de uma linha; (3) o prompt diz a única função da Sol, quem manda nela e o que é sigilo; (4) a resposta é conferida antes de sair: não sai com regra interna, com código de programação nem com link de fora da lista permitida (app, site, CVV, Google Maps, WhatsApp da própria Sol); (5) busca em tempo real sem a Guia só para emergência (polícia, hospital, farmácia, consulado), conferida no servidor.
+- **Sofrimento emocional:** a Sol acolhe e indica o CVV, telefone 188 (gratuito, 24 h; conferido em cvv.org.br em 06/12).
+- **O que sobra:** em cerca de 1 de cada 20 perguntas legítimas de borda (por exemplo, visto para outro país) a Sol ainda pode recusar. Nenhuma camada sozinha é garantia; a conferência deve ser repetida quando o prompt ou o modelo mudar (`scripts/guardrails/` no repositório do bot).
+
+## Pentest de 06/12 (app publicado, com pessoas usando)
+
+Testes agressivos só na cópia de teste (porta 3002, contas falsas). Em produção, só conferência passiva.
+
+- **Achado grave, corrigido no banco (SQL 0020):** qualquer pessoa que criasse um cadastro por e-mail no Supabase conseguia ler todas as conversas, mensagens e roteiros; sem cadastro nenhum dava para ler a tabela de indicações (nome, código, créditos). Agora só a equipe (e-mails em `sol_admins`) lê; o resto responde "não autorizado". Não há sinal de que alguém tenha usado: só existem 2 cadastros no Supabase e os dois são da equipe.
+- **Corrigido no servidor:** tradutor confere a Guia (RA-TRA-01); código de login sorteado com gerador seguro; conta do avaliador das lojas com trava de tentativas (5 erros por endereço em 5 horas; 2.000 erros no dia fecham a entrada); token com algoritmo fixo; PDF do roteiro com nome que não dá para adivinhar; link público da viagem com limite de pedidos; limites diários guardados por 24 horas (antes voltavam a zero depois de 1 hora parado); cabeçalhos de proteção no app (não abre dentro de outra página) e na API.
+- **Conferido e sem falha (34 pontos):** as 84 rotas com login recusam pedido sem token e token forjado (sem assinatura, de outra chave, vencido, o da página de exclusão); as 23 de administração e as 15 da V2 recusam conta comum; recurso pago conferido no servidor (lugares por perto, foto, troca de parada, tradutor); um usuário não lê, não exclui e não altera roteiro, viagem, álbum ou link de outro; webhooks do WhatsApp e de pagamento só aceitam quem assina (pagamento falso não liga a Guia); 5 códigos errados cancelam o código; arquivo que não é imagem é recusado; nenhum segredo no app publicado nem nos registros; telas não executam texto vindo de usuário; importação por link não alcança endereços internos.
+- **Depende de decisão do dono (nada foi alterado):** firewall do servidor desligado; entrada por senha e como root liberada no SSH; painel do Easypanel aberto na porta 3000 sem https; reinício pendente do servidor; cadastro por e-mail aberto no Supabase (desligar no painel do Supabase).
+- **Para acompanhar:** bibliotecas com alerta de segurança (`npm audit`: 3 no bot, 16 no app, a maioria em ferramentas de construção); quem usa pelo site chega ao bot pelos endereços do Vercel, então os limites por endereço são divididos entre essas pessoas (hoje 44 endereços para 130 pessoas; rever quando crescer); todo dia por volta das 21h (Brasília) o banco fica fora por instantes e as rotinas se recuperam sozinhas na rodada seguinte.
