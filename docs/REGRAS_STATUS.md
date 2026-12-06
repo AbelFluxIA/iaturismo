@@ -710,3 +710,13 @@ O Google recusou o app por "declarações enganosas": informação de governo se
 - **Essa viagem já aconteceu** (RA-VIA-06): cria só o álbum. Pelas fotos escolhidas, o app sugere cidade e datas (lidas no aparelho; o lugar vai arredondado a ~1 km para descobrir a cidade) e a pessoa confere antes de salvar. A marca da foto sai com a data em que ela foi tirada. O grupo no álbum aceita mais fotos depois.
 - **Decisão pendente do dono do produto:** guardar fotos de viagem passada segue a regra atual do álbum (recurso da Guia Sol). Os documentos (RA-FOT-02) falam em álbum grátis por 30 dias; não mudei a regra de cobrança sem confirmação.
 - Testes: `pw/viagens-api.mjs` e `pw/viagens-api2.mjs` (servidor, 56 conferências) e `pw/viagens-ui.mjs` (telas, 68 conferências, iPhone e Android).
+
+## Estimativa de gasto por dia do roteiro (06/12, pedido do dono do produto)
+
+- Em cada dia do roteiro (aba "Dia a dia") aparece o cartão **"Quanto pode custar este dia"**, com o selo "Estimativa": total do dia para o grupo, separado em **Comida** e **Passeios e ingressos**, e à parte **Carro de aplicativo, se usar**.
+- **De onde vem a conta:** do próprio roteiro. Cada parada já traz o custo por pessoa (conferido na geração); o servidor multiplica pelo número de pessoas (criança conta meia) e soma. Não chama IA de novo. "Ver a conta" mostra parada por parada.
+- **Carro de aplicativo:** soma os km dos trechos de carro do dia e aplica uma faixa de R$ 2,50 a R$ 4,50 por km (mínimo de R$ 8 a R$ 14 por corrida; acima de 4 pessoas, 2 carros). Não existe tabela oficial de preço; a faixa parte da média de mercado de ~R$ 3,30 por km e pode ser ajustada no servidor (`ESTIMATIVA_APP_KM_MIN` etc.). Quem informou que viaja de carro vê "combustível, pedágio e estacionamento não entram".
+- **Sempre estimativa:** o aviso "É só uma estimativa... a Sol não garante esses valores. Bebidas, compras, gorjetas e passeios opcionais não entram" aparece em todo cartão, sem precisar abrir nada. Parada paga sem valor no roteiro é listada como "sem preço (confira no local)".
+- Aba Info: "Quanto pode custar a viagem" (soma dos dias; hospedagem e passagens não entram).
+- Roteiros antigos, sem custo por parada, não mostram o cartão. Ainda não aparece no PDF nem na mensagem do WhatsApp.
+- Testes: `est-teste.cjs` (34 conferências do cálculo, mais todos os roteiros salvos sem erro) e `pw/estimativa-ui.mjs` (31, iPhone e Android).

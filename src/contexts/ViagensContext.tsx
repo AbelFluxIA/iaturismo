@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 import { useClientAuth, API_URL } from "@/contexts/ClientAuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { DEMO_ROTEIRO, demoViagens } from "@/lib/demo";
+import { lerEstimativa, type Estimativa } from "@/components/app/EstimativaGastos";
 import { chaveChecklist, chaveFeitas, escolherAtual, gravarFeitas, lerFeitas, type Viagem, type ViagemReal } from "@/lib/roteiro";
 
 // Viagens da pessoa, compartilhadas entre as telas do app (Início, abas,
@@ -107,6 +108,7 @@ export interface DadosRoteiro {
   /** V2 (IMP): de onde vieram os lugares, quando o roteiro nasceu de um link ou vídeo importado */
   importadoDe?: string | null;
   avaliacoes?: Record<string, number>; // atividade → 1 (gostei) ou -1 (não gostei)
+  estimativa?: Estimativa | null; // gasto estimado por dia (calculado pelo servidor)
 }
 
 const cacheRoteiros = new Map<string, DadosRoteiro>();
@@ -154,7 +156,7 @@ export function useRoteiro(id: string | null, codigo: string | null = null) {
       const r = await fetch(`${API_URL}/api/app/roteiro?id=${encodeURIComponent(id ?? "")}`, { headers: { Authorization: `Bearer ${token}` } });
       const d = r.ok ? await r.json() : null;
       return d?.rawItinerary
-        ? { texto: d.rawItinerary, destino: d.destination ?? null, chegada: d.arrivalDate ?? null, saida: d.departureDate ?? null, pdfUrl: d.pdfUrl ?? null, importadoDe: typeof d.importadoDe === "string" ? d.importadoDe : null, avaliacoes: d.avaliacoes && typeof d.avaliacoes === "object" ? d.avaliacoes : {} }
+        ? { texto: d.rawItinerary, destino: d.destination ?? null, chegada: d.arrivalDate ?? null, saida: d.departureDate ?? null, pdfUrl: d.pdfUrl ?? null, importadoDe: typeof d.importadoDe === "string" ? d.importadoDe : null, avaliacoes: d.avaliacoes && typeof d.avaliacoes === "object" ? d.avaliacoes : {}, estimativa: lerEstimativa(d.estimativa) }
         : null;
     })()
       .then((d) => {

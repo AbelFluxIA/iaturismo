@@ -3,6 +3,7 @@ import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react
 import {
   Camera, Check, ChevronLeft, ChevronRight, ClipboardCheck, Download, LocateFixed, Lock, Map as MapIcon, MessageCircle, Pencil, Phone, Plus, Route, Share2, CloudSun, Star, Trash2, X,
 } from "lucide-react";
+import { EstimativaDaViagem, EstimativaDoDia, type Estimativa } from "@/components/app/EstimativaGastos";
 import { useClientAuth } from "@/contexts/ClientAuthContext";
 import { useFeitas, useRoteiro, useViagens } from "@/contexts/ViagensContext";
 import { Aviso, Carregando, Segmentos, TituloSecao, Vazio, btnPrimario, btnSecundario, cartao, formatarData } from "@/components/app/ui";
@@ -402,6 +403,8 @@ function RoteiroDetalhe() {
             </ol>
             {fotosLigadas && <p className="m-0 -mt-1 text-[11px] text-sol-texto2">Fotos dos locais: Google Maps</p>}
 
+            <EstimativaDoDia estimativa={dados?.estimativa} indice={di} />
+
             {/* O PDF do roteiro ficava só na aba Info e ninguém achava: agora tem botão aqui também */}
             <div className={`grid gap-1.5 ${urlSegura(dados?.pdfUrl) ? "grid-cols-3" : "grid-cols-5"}`}>
               {[
@@ -449,7 +452,7 @@ function RoteiroDetalhe() {
 
         {aba === "album" && <AbaAlbum chegada={chegada} saida={saida} />}
 
-        {aba === "info" && <AbaInfo destino={destino} chegada={chegada} saida={saida} pdfUrl={dados?.pdfUrl ?? null} chave={chave} roteiroId={idParam} />}
+        {aba === "info" && <AbaInfo destino={destino} chegada={chegada} saida={saida} pdfUrl={dados?.pdfUrl ?? null} chave={chave} roteiroId={idParam} estimativa={dados?.estimativa} />}
       </div>
     </div>
   );
@@ -709,7 +712,7 @@ function ExcluirRoteiro({ id, destino, outros, aoFechar }: { id: string; destino
   );
 }
 
-function AbaInfo({ destino, chegada, saida, pdfUrl, chave, roteiroId }: { destino: string | null; chegada: string | null; saida: string | null; pdfUrl: string | null; chave: string | null; roteiroId: string | null }) {
+function AbaInfo({ destino, chegada, saida, pdfUrl, chave, roteiroId, estimativa }: { destino: string | null; chegada: string | null; saida: string | null; pdfUrl: string | null; chave: string | null; roteiroId: string | null; estimativa?: Estimativa | null }) {
   const { profile, isDemo } = useClientAuth();
   const guiaAtiva = !!profile?.hasCompanion;
   const { viagens, viagensReais, definirPrincipal } = useViagens();
@@ -730,6 +733,7 @@ function AbaInfo({ destino, chegada, saida, pdfUrl, chave, roteiroId }: { destin
 
   return (
     <>
+      <EstimativaDaViagem estimativa={estimativa} />
       <TituloSecao>Previsão do tempo</TituloSecao>
       <div className={`${cartao} flex flex-col divide-y divide-[#F0E9DD]`}>
         {tempo === null ? (
