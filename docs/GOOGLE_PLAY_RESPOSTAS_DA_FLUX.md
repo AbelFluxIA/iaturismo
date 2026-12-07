@@ -150,3 +150,57 @@ Fora da lista, mas o Google pergunta: o app também envia dados a **serviços qu
 4. **Pagamento no Android (item 1 da seção 4):** integrar a cobrança do Google, ou tirar a venda de dentro do app Android. Sem isso a produção não passa.
 5. Para cada item da seção 4: muda o app ou muda o texto. Sugestão de ordem: 16 (nome), 13 (segundo plano na política), 2 (Apagar meus dados), 4 (relatórios de erro), 12 (denunciar), 9 (registros de acesso).
 6. **Nome do app** igual nas páginas e na loja.
+
+## 7. Reenvio depois da recusa de 04/12/2026 (pacote de 07/12)
+
+O Google recusou por dois motivos. Os dois estão resolvidos no app; falta só colar os textos abaixo no Play Console e subir o arquivo novo.
+
+### 7.1 Arquivo novo para subir
+
+- **Versão 1.10 (código 12)**, assinada com a chave de envio: <https://pdrdpzzkxgyiigbclrpj.supabase.co/storage/v1/object/public/app-builds/sol-android-loja-v12.aab>
+- O que mudou desde a versão recusada: fontes oficiais com link em cada alerta, aviso de que a Sol não é órgão do governo, viagem independente do roteiro, excluir roteiro, estimativa de gasto por dia e aviso de "sem ligação".
+
+### 7.2 Motivo 1, "falta do link para a fonte de informações governamentais" (RA-ALE-09 e RA-PRI-13)
+
+O que o app faz agora:
+
+- Cada alerta de tempo severo traz o botão "Fonte oficial: INMET", que abre <https://avisos.inmet.gov.br>.
+- A tela "Fontes oficiais" (Perfil e Segurança) lista cada órgão com o link, e diz que a Sol é um aplicativo privado, sem vínculo com órgão público.
+- A mesma lista está pública, sem login: <https://www.tripsol.com.br/fontes-oficiais> e <https://painel.tripsol.com.br/fontes-oficiais>.
+
+**Atenção à descrição da loja:** a frase que o Google citou ("Alertas Severos de fontes oficiais (Defesa Civil, INMET, Cemaden e secretarias de segurança), sempre ligados") promete mais do que o app entrega. Hoje os alertas vêm **só do INMET**. Trocar esse trecho por:
+
+> Alertas de tempo severo: a Sol repassa os avisos publicados pelo INMET (Instituto Nacional de Meteorologia). Cada alerta traz o link para a fonte oficial: https://avisos.inmet.gov.br
+>
+> Telefones de emergência (190, 192, 193 e 199): fonte Anatel, https://www.gov.br/anatel
+>
+> A Sol é um aplicativo privado. Não representa nenhum órgão público e não tem vínculo com eles. Lista completa das fontes oficiais: https://www.tripsol.com.br/fontes-oficiais
+
+Se a descrição curta citar "alertas oficiais", usar: **"Roteiro de viagem com alertas de tempo do INMET"** (ou tirar a menção).
+
+### 7.3 Motivo 2, "falta de credenciais de login" (D-368; PF-01, PF-02 e PF-04 respondidas)
+
+O par número e código existe no servidor e foi conferido ao vivo em 07/12. Valores para "Acesso ao app > Detalhes do login":
+
+- **Número (PF-01):** +55 11 99999-0000
+- **Código (PF-02):** 989796 (fixo, não vence, não chega por WhatsApp)
+- **Caminho (PF-04):** abrir o app > "Entrar com meu WhatsApp" > "Receber o código pelo meu número" > digitar o número > digitar o código.
+- A conta já tem a Guia Sol ligada e um roteiro de exemplo em João Pessoa, de 06 a 12/12/2026. **Se o reenvio ficar para depois de 12/12, me avise antes:** eu refaço o roteiro com datas novas, para o avaliador ver a viagem "em andamento".
+
+Texto em inglês para o campo de instruções (o avaliador lê em inglês):
+
+> This app signs in with a phone number and a 6-digit code. Use the test account below; no WhatsApp message is needed.
+> 1. Open the app and tap "Entrar com meu WhatsApp".
+> 2. Tap "Receber o código pelo meu número".
+> 3. Phone number: +55 11 99999-0000
+> 4. Code: 989796
+> The test account has all paid features unlocked (Guia Sol) and a sample itinerary. Government information (severe weather alerts) comes from INMET; each alert links to the official source, and the full list is under Profile > "Fontes oficiais" and at https://www.tripsol.com.br/fontes-oficiais
+
+Proteção desta conta: 5 códigos errados do mesmo endereço fecham a entrada dele por 5 horas. Não repassar o código fora do Play Console.
+
+### 7.4 Ordem no Play Console
+
+1. Produção (ou o teste em que o app foi recusado) > criar nova versão > subir o arquivo da seção 7.1.
+2. Presença na loja > Detalhes do app: trocar o trecho da descrição (seção 7.2).
+3. Conteúdo do app > Acesso ao app: preencher os detalhes do login (seção 7.3).
+4. Enviar para revisão.
