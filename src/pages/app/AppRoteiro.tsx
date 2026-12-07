@@ -49,7 +49,7 @@ type AbaLista = "proximos" | "feitos" | "albuns";
 
 function MeusRoteiros() {
   const { profile } = useClientAuth();
-  const { viagens, viagensReais } = useViagens();
+  const { viagens, viagensReais, falhou } = useViagens();
   const [params, setParams] = useSearchParams();
   const aba: AbaLista = params.get("aba") === "feitos" ? "feitos" : params.get("aba") === "albuns" ? "albuns" : "proximos";
   // Viagens sem roteiro (RA-VIA-01): criadas em "Nova viagem" ou que ficaram depois de excluir o roteiro
@@ -94,7 +94,7 @@ function MeusRoteiros() {
           {semRoteiroAbertas.length > 0 && <TituloSecao>Viagens sem roteiro</TituloSecao>}
           {semRoteiroAbertas.map((v) => <CartaoViagemSemRoteiro key={v.id} v={v} />)}
           {agora.length + futuras.length + semRoteiroAbertas.length === 0 && (
-            <p className="m-0 text-sm text-sol-texto2 text-center py-4">Nenhuma viagem marcada. Crie um roteiro para a próxima.</p>
+            <p className="m-0 text-sm text-sol-texto2 text-center py-4">{falhou ? "Seus roteiros aparecem aqui assim que a ligação voltar." : "Nenhuma viagem marcada. Crie um roteiro para a próxima."}</p>
           )}
         </>
       )}

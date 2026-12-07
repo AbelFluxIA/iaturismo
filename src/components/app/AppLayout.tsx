@@ -111,6 +111,18 @@ function BarraAbas({ navRef }: { navRef: React.RefObject<HTMLElement> }) {
   );
 }
 
+// O servidor ou a internet falharam ao carregar os roteiros: avisa e deixa tentar de novo (a lista vazia parecia "sumiu tudo")
+function SemLigacao() {
+  const { falhou, recarregar } = useViagens();
+  if (!falhou) return null;
+  return (
+    <div role="alert" data-sem-ligacao className="mx-5 mt-4 flex flex-col gap-2 px-3.5 py-3 rounded-[14px] border border-[#E8C97A] bg-[#FFF6DC] text-sm leading-snug text-sol-fundo">
+      <span><strong>Não consegui falar com a Sol agora.</strong> Seus roteiros continuam guardados. Estou tentando de novo.</span>
+      <button type="button" onClick={() => void recarregar()} className="self-start min-h-[40px] px-4 rounded-xl bg-sol-fundo text-white font-bold">Tentar agora</button>
+    </div>
+  );
+}
+
 export default function AppLayout() {
   const { pathname } = useLocation();
   const caminho = pathname.replace(/\/+$/, "") || "/app";
@@ -171,6 +183,7 @@ export default function AppLayout() {
           </div>
         )}
         <main className={telaCheia ? "flex-1" : "flex-1 pb-[calc(var(--sol-nav)+16px)]"}>
+          <SemLigacao />
           <Outlet />
         </main>
         <CentralBugs />

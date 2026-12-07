@@ -10,6 +10,8 @@ import { chaveChecklist, chaveFeitas, escolherAtual, gravarFeitas, lerFeitas, ty
 
 interface ViagensState {
   viagens: Viagem[] | null; // null = carregando
+  /** A lista não pôde ser carregada (servidor fora ou sem internet). As telas avisam em vez de mostrar "nenhum roteiro". */
+  falhou: boolean;
   atual: Viagem | null; // em andamento, senão a próxima
   recarregar: () => Promise<Viagem[]>;
   /** Viagens de verdade (RA-VIA): independentes do roteiro, com 0, 1 ou vários roteiros cada */
@@ -27,10 +29,11 @@ export function ViagensProvider({ children }: { children: ReactNode }) {
   const { token, isDemo, profile } = useClientAuth();
   const [viagens, setViagens] = useState<Viagem[] | null>(null);
   const [viagensReais, setViagensReais] = useState<ViagemReal[]>([]);
+  const [falhou, setFalhou] = useState(false);
 
   const recarregar = useCallback(async (): Promise<Viagem[]> => {
-    if (!token) { setViagens([]); return []; }
-    if (isDemo) { const d = demoViagens(); setViagens(d); return d; }
+    if (!token) { setFalhou(false); setViagens([]); return []; }
+    if (isDemo) { const d = demoViagens(); setFalhou(false); setViagens(d); return d; }
     try {
       const r = await fetch(`${API_URL}/api/app/roteiros`, { headers: { Authorization: `Bearer ${token}` } });
       if (r.ok) {
@@ -43,14 +46,25 @@ export function ViagensProvider({ children }: { children: ReactNode }) {
           departureDate: v.departureDate ? String(v.departureDate).slice(0, 10) : v.departureDate,
         }));
         setViagens(lista);
+        setFalhou(false);
         return lista;
       }
     } catch { /* sem conexão: mantém o que tinha */ }
+    // Não carregou (servidor fora ou sem internet): avisa e tenta de novo sozinho, em vez de parecer que não há roteiro
+    setFalhou(true);
     setViagens((v) => v ?? []);
     return [];
   }, [token, isDemo]);
 
   useEffect(() => { recarregar(); }, [recarregar]);
+  // Enquanto não carregar, tenta de novo a cada 8 segundos e quando a internet ou a tela voltam
+  useEffect(() => {
+    if (!falhou) return;
+    const id = window.setInterval(() => { if (document.visibilityState === "visible") void recarregar(); }, 8000);
+    const agora = () => { void recarregar(); };
+    window.addEventListener("online", agora);
+    return () => { window.clearInterval(id); window.removeEventListener("online", agora); };
+  }, [falhou, recarregar]);
 
   const pedir = useCallback((caminho: string, corpo: object) =>
     fetch(`${API_URL}${caminho}`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify(corpo) }), [token]);
@@ -85,7 +99,7 @@ export function ViagensProvider({ children }: { children: ReactNode }) {
     : [{ id: profile.itinerary.id, destination: profile.destination, arrivalDate: profile.arrivalDate?.slice(0, 10) ?? null, departureDate: profile.departureDate?.slice(0, 10) ?? null, days: profile.itinerary.days, pdfUrl: profile.itinerary.pdfUrl }];
 
   return (
-    <ViagensContext.Provider value={{ viagens: lista, atual: lista ? escolherAtual(lista, new Set(viagensReais.map((v) => v.principal).filter((p): p is string => !!p))) : null, recarregar, viagensReais, excluirRoteiro, definirPrincipal, removerViagem }}>
+    <ViagensContext.Provider value={{ viagens: lista, atual: lista ? escolherAtual(lista, new Set(viagensReais.map((v) => v.principal).filter((p): p is string => !!p))) : null, falhou, recarregar, viagensReais, excluirRoteiro, definirPrincipal, removerViagem }}>
       {children}
     </ViagensContext.Provider>
   );
