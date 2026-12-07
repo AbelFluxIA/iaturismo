@@ -699,7 +699,7 @@ O Google recusou o app por "declarações enganosas": informação de governo se
 - **Fontes oficiais** (RA-ALE-09, RA-PRI-13): tela `/app/fontes` (Perfil → Fontes oficiais) e página aberta `/fontes-oficiais` (link na tela de entrada), com o aviso "A Sol é um aplicativo privado e não é um órgão do governo" e os links: INMET (alertas de tempo), Anatel (telefones 190, 192, 193, 199), Defesa Civil e Cemaden (para consulta). Textos e links em `src/lib/fontesOficiais.ts`.
 - **A Sol só repassa alerta oficial do INMET.** Defesa Civil, Cemaden e secretarias de segurança não são fontes do app hoje: a descrição da loja não pode prometer isso.
 - Cada alerta oficial no app diz "Alerta oficial repassado pela Sol" e "Fonte oficial: INMET", com o link. A tela de Segurança mostra a fonte dos telefones de emergência.
-- **Login do avaliador** (D-368): na tela de entrada, "Receber o código pelo meu número" → `+55 11 99999-0000` → código `989796`. Não envia WhatsApp nem SMS; abre a conta de demonstração. O par fica só na configuração do servidor.
+- **Login do avaliador** (D-368): na tela de entrada, "Receber o código pelo meu número" → `+55 11 99999-0000` → código fixo de 6 dígitos (fica só no servidor e é entregue por canal reservado; trocado em 07/12, porque o anterior ficou escrito neste repositório público). Não envia WhatsApp nem SMS; abre a conta de demonstração. O par fica só na configuração do servidor.
 
 ## Viagem independente do roteiro e excluir roteiro (06/12, RA-VIA-01 a 07, D-362 a 365)
 
@@ -737,7 +737,7 @@ Testes agressivos só na cópia de teste (porta 3002, contas falsas). Em produç
 - **Achado grave, corrigido no banco (SQL 0020):** qualquer pessoa que criasse um cadastro por e-mail no Supabase conseguia ler todas as conversas, mensagens e roteiros; sem cadastro nenhum dava para ler a tabela de indicações (nome, código, créditos). Agora só a equipe (e-mails em `sol_admins`) lê; o resto responde "não autorizado". Não há sinal de que alguém tenha usado: só existem 2 cadastros no Supabase e os dois são da equipe.
 - **Corrigido no servidor:** tradutor confere a Guia (RA-TRA-01); código de login sorteado com gerador seguro; conta do avaliador das lojas com trava de tentativas (5 erros por endereço em 5 horas; 2.000 erros no dia fecham a entrada); token com algoritmo fixo; PDF do roteiro com nome que não dá para adivinhar; link público da viagem com limite de pedidos; limites diários guardados por 24 horas (antes voltavam a zero depois de 1 hora parado); cabeçalhos de proteção no app (não abre dentro de outra página) e na API.
 - **Conferido e sem falha (34 pontos):** as 84 rotas com login recusam pedido sem token e token forjado (sem assinatura, de outra chave, vencido, o da página de exclusão); as 23 de administração e as 15 da V2 recusam conta comum; recurso pago conferido no servidor (lugares por perto, foto, troca de parada, tradutor); um usuário não lê, não exclui e não altera roteiro, viagem, álbum ou link de outro; webhooks do WhatsApp e de pagamento só aceitam quem assina (pagamento falso não liga a Guia); 5 códigos errados cancelam o código; arquivo que não é imagem é recusado; nenhum segredo no app publicado nem nos registros; telas não executam texto vindo de usuário; importação por link não alcança endereços internos.
-- **Depende de decisão do dono (nada foi alterado):** firewall do servidor desligado; entrada por senha e como root liberada no SSH; painel do Easypanel aberto na porta 3000 sem https; reinício pendente do servidor; cadastro por e-mail aberto no Supabase (desligar no painel do Supabase).
+- **Depende de decisão do dono (nada foi alterado):** itens de configuração do servidor e do painel do Supabase. A lista foi entregue ao dono fora deste repositório, que é público.
 - **Para acompanhar:** bibliotecas com alerta de segurança (`npm audit`: 3 no bot, 16 no app, a maioria em ferramentas de construção); quem usa pelo site chega ao bot pelos endereços do Vercel, então os limites por endereço são divididos entre essas pessoas (hoje 44 endereços para 130 pessoas; rever quando crescer); todo dia por volta das 21h (Brasília) o banco fica fora por instantes e as rotinas se recuperam sozinhas na rodada seguinte.
 
 ## Queda diária do banco às 21h e aviso de "sem ligação" (06/12)
@@ -746,3 +746,10 @@ Testes agressivos só na cópia de teste (porta 3002, contas falsas). Em produç
 - **Correção no servidor:** o bot passou a usar o pooler do Supabase (IPv4, modo sessão), que respondeu normalmente durante a queda. A ligação antiga ficou guardada no `.env` do bot como `DATABASE_URL_DIRETA`, para voltar se preciso.
 - **Correção no app:** quando a lista de roteiros não carrega (servidor fora ou sem internet), o app mostra "Não consegui falar com a Sol agora. Seus roteiros continuam guardados." com o botão "Tentar agora", e tenta de novo sozinho a cada 8 segundos. Antes aparecia "Nenhuma viagem marcada", como se os roteiros tivessem sumido.
 - **Para acompanhar:** conferir nos registros dos próximos dias se o erro das 21h parou.
+
+## Repositórios públicos (achado de 07/12)
+
+- Os repositórios do app e do bot estão **públicos** no GitHub. Tudo o que é escrito neles (código, prompts, estes documentos) pode ser lido por qualquer pessoa.
+- Varredura do histórico inteiro: nenhuma senha, token ou chave de servidor no app nem no site. No bot, uma chave antiga do Pexels (banco de fotos) ficou no código de agosto e ainda é a que está em uso: precisa ser trocada no site do Pexels.
+- Regra daqui para a frente: código de acesso, senha, chave e ponto fraco de servidor **nunca** entram em documento do repositório. Vão por canal reservado.
+- Decisão do dono: tornar os repositórios privados (recomendado).

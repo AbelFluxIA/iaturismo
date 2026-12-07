@@ -180,10 +180,10 @@ Se a descrição curta citar "alertas oficiais", usar: **"Roteiro de viagem com 
 
 ### 7.3 Motivo 2, "falta de credenciais de login" (D-368; PF-01, PF-02 e PF-04 respondidas)
 
-O par número e código existe no servidor e foi conferido ao vivo em 07/12. Valores para "Acesso ao app > Detalhes do login":
+O par número e código existe no servidor e foi conferido ao vivo em 07/12. O código foi trocado em 07/12, porque o anterior tinha ficado escrito neste repositório, que é público. Valores para "Acesso ao app > Detalhes do login":
 
 - **Número (PF-01):** +55 11 99999-0000
-- **Código (PF-02):** 989796 (fixo, não vence, não chega por WhatsApp)
+- **Código (PF-02):** fixo, de 6 dígitos, não vence e não chega por WhatsApp. **Não fica escrito aqui** (este repositório é público): a Flux entrega por canal reservado.
 - **Caminho (PF-04):** abrir o app > "Entrar com meu WhatsApp" > "Receber o código pelo meu número" > digitar o número > digitar o código.
 - A conta já tem a Guia Sol ligada e um roteiro de exemplo em João Pessoa, de 06 a 12/12/2026. **Se o reenvio ficar para depois de 12/12, me avise antes:** eu refaço o roteiro com datas novas, para o avaliador ver a viagem "em andamento".
 
@@ -193,7 +193,7 @@ Texto em inglês para o campo de instruções (o avaliador lê em inglês):
 > 1. Open the app and tap "Entrar com meu WhatsApp".
 > 2. Tap "Receber o código pelo meu número".
 > 3. Phone number: +55 11 99999-0000
-> 4. Code: 989796
+> 4. Code: (o código de 6 dígitos entregue por canal reservado)
 > The test account has all paid features unlocked (Guia Sol) and a sample itinerary. Government information (severe weather alerts) comes from INMET; each alert links to the official source, and the full list is under Profile > "Fontes oficiais" and at https://www.tripsol.com.br/fontes-oficiais
 
 Proteção desta conta: 5 códigos errados do mesmo endereço fecham a entrada dele por 5 horas. Não repassar o código fora do Play Console.
