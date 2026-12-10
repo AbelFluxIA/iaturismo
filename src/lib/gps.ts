@@ -80,7 +80,9 @@ export function explicarSemPosicao(motivo: MotivoSemPosicao | null = ultimoMotiv
       : "Não consegui ler sua localização. Confira se a localização (GPS) do celular está ligada: deslize a tela de cima para baixo e toque em \"Localização\". Depois tente de novo.";
   }
   if (motivo === "negada") {
-    if (ehNativo) return "A localização está bloqueada para o app Sol. Libere nos ajustes do celular (Apps → Sol → Permissões → Localização) e tente de novo.";
+    if (ehNativo) return /android/i.test(navigator.userAgent)
+      ? "A localização está bloqueada para o app Sol. Libere nos ajustes do celular (Apps → Sol → Permissões → Localização) e tente de novo."
+      : "A localização está bloqueada para o app Sol. Libere nos Ajustes do iPhone (Sol → Localização) e tente de novo.";
     return iphone
       ? "A localização está bloqueada. Confira se a localização do iPhone está ligada (Ajustes → Privacidade e Segurança → Serviços de Localização) e se o Safari pode usar a localização. Depois tente de novo."
       : "A localização está bloqueada para este site. Toque no cadeado ao lado do endereço, libere \"Localização\" e confira se a localização (GPS) do celular está ligada.";

@@ -6,7 +6,7 @@ import { Aviso, Carregando, Selo, btnPrimario, btnSecundario, cartao, mascararTe
 import { posicaoAtual, posicaoSePermitida } from "@/lib/geo";
 import { explicarSemPosicao } from "@/lib/gps";
 import { VERSAO_LOCALIZACAO, pedirPermissaoNativa } from "@/lib/localizacao";
-import { ehNativo } from "@/lib/nativo";
+import { ehNativo, plataforma } from "@/lib/nativo";
 import { conviteGuardado, limparConvite } from "@/lib/convite";
 import { DESTINOS } from "@/lib/destinos";
 import { TIPOS_PASSEIO, hojeISO } from "@/lib/roteiro";
@@ -303,7 +303,7 @@ export default function AppCadastro() {
               {USOS_LOCALIZACAO.map((u) => <li key={u}>{u}</li>)}
             </ol>
             <p className="mt-2 mb-0 text-xs text-sol-texto2">
-              Só nos dias de uma viagem com roteiro{ehNativo ? ", mesmo com o app fechado. Quando o celular perguntar, escolha \"Permitir o tempo todo\"" : ""}. Você desliga quando quiser em Perfil → Localização.
+              Só nos dias de uma viagem com roteiro{ehNativo ? (plataforma === "ios" ? ", mesmo com o app fechado. Quando o iPhone perguntar, toque em \"Permitir Durante o Uso do App\" e depois em \"Mudar para Permitir Sempre\"" : ", mesmo com o app fechado. Quando o celular perguntar, escolha \"Permitir o tempo todo\"") : ""}. Você desliga quando quiser em Perfil → Localização.
             </p>
             {erro && <div className="mt-3"><Aviso tom="erro">{erro}</Aviso></div>}
             <div className="mt-auto pt-8 flex flex-col gap-2">

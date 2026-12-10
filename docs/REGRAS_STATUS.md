@@ -753,3 +753,21 @@ Testes agressivos só na cópia de teste (porta 3002, contas falsas). Em produç
 - Varredura do histórico inteiro: nenhuma senha, token ou chave de servidor no app nem no site. No bot, uma chave antiga do Pexels (banco de fotos) ficou no código de agosto e ainda é a que está em uso: precisa ser trocada no site do Pexels.
 - Regra daqui para a frente: código de acesso, senha, chave e ponto fraco de servidor **nunca** entram em documento do repositório. Vão por canal reservado.
 - Decisão do dono: tornar os repositórios privados (recomendado).
+
+## Pacote de 09/12 (ecossistema TripSol) e app para iPhone (10/12)
+
+**O que o pacote de 09/12 traz para a Sol.** Quase tudo é do TripBusiness e do TripGov (D-389 a D-391: sites de cadastro separados dos sistemas, marca do TripGov, layout). Não há regra nova para o app. Para a Sol:
+
+| Item | Situação |
+|---|---|
+| Rodapé "Ecossistema TripSol" com TripBusiness e TripGov e as frases de público ("a Sol é para turistas…") | **Feito** no site oficial (tripsol.com.br), em português e inglês |
+| SEO (robots, canonical, Open Graph, Twitter Card, dados da organização, robots.txt, sitemap) | O site oficial já tinha todos; conferido |
+| D-385, tipografia da marca (Poppins nos títulos, Inter no texto) para sites | **Não aplicado**: o site oficial usa outras fontes desde o redesenho de 28/11. Trocar muda a cara do site inteiro; aguardo o "sim" do dono |
+| TODO-627 (páginas legais sem cabeçalho do site) e TODO-628 (identificação legal mais curta em Termos e Privacidade) | **Não mexido**: páginas legais só mudam com liberação do David |
+| TODO-636 (visual do site de teste) | Sem decisão; nada a fazer |
+
+**App para iPhone.** Projeto atualizado para a versão 1.11 (13), só iPhone, em pé, em português, com respeito à área do relógio e da barra de baixo, textos próprios de iPhone para a permissão de localização ("Permitir Durante o Uso do App" e depois "Mudar para Permitir Sempre") e roteiro de compilação e envio em `scripts/ios/`. **Ainda não compilado**: precisa de um Mac ou das máquinas do GitHub. Tudo em `docs/APP_STORE_IPHONE.md`.
+
+**Android.** Versão 1.11 (13) gerada e assinada, com os mesmos textos. Substitui a 1.10 (12) no pacote de reenvio ao Google Play (seção 7 de `GOOGLE_PLAY_RESPOSTAS_DA_FLUX.md`).
+
+**Pendências que dependem de decisão** (detalhe na seção 6 de `APP_STORE_IPHONE.md`): compra pela Apple antes de a cobrança voltar (31/12/2026); a Sol citar preço na conversa dentro do app de iPhone; conferência dos textos de permissão e da tabela de privacidade pelo David.

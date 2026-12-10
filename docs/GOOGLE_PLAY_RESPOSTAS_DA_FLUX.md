@@ -157,7 +157,7 @@ O Google recusou por dois motivos. Os dois estão resolvidos no app; falta só c
 
 ### 7.1 Arquivo novo para subir
 
-- **Versão 1.10 (código 12)**, assinada com a chave de envio: <https://pdrdpzzkxgyiigbclrpj.supabase.co/storage/v1/object/public/app-builds/sol-android-loja-v12.aab>
+- **Versão 1.11 (código 13)**, de 10/12, assinada com a chave de envio: <https://pdrdpzzkxgyiigbclrpj.supabase.co/storage/v1/object/public/app-builds/sol-android-loja-v13.aab> (substitui a 1.10, código 12; no app em si só mudam textos que aparecem no iPhone)
 - O que mudou desde a versão recusada: fontes oficiais com link em cada alerta, aviso de que a Sol não é órgão do governo, viagem independente do roteiro, excluir roteiro, estimativa de gasto por dia e aviso de "sem ligação".
 
 ### 7.2 Motivo 1, "falta do link para a fonte de informações governamentais" (RA-ALE-09 e RA-PRI-13)

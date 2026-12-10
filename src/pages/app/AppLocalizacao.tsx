@@ -6,7 +6,7 @@ import { useClientAuth, API_URL } from "@/contexts/ClientAuthContext";
 import { Aviso, TopBar, btnPrimario, btnSecundario, cartao } from "@/components/app/ui";
 import { posicaoAtual } from "@/lib/geo";
 import { VERSAO_LOCALIZACAO, abrirAjustesLocalizacao, pedirPermissaoNativa, useLocalizacaoEmUso } from "@/lib/localizacao";
-import { ehNativo } from "@/lib/nativo";
+import { ehNativo, plataforma } from "@/lib/nativo";
 import AvisosNoCelular from "@/components/app/AvisosNoCelular";
 import { abrirAjustesDeLocalizacaoDoCelular, explicarSemPosicao, motivoSemPosicao, podeAbrirAjustesDoCelular, type MotivoSemPosicao } from "@/lib/gps";
 
@@ -68,8 +68,10 @@ export default function AppLocalizacao() {
         <section className={`${cartao} flex flex-col gap-2 p-4 text-[15px] leading-snug`}>
           {ehNativo ? (
             <>
-              <p className="m-0">Quando ligada, a Sol registra onde você está <strong>mesmo com o app fechado</strong>, só nos dias de uma viagem com roteiro. No Android, uma notificação fixa mostra que a Sol está acompanhando.</p>
-              <p className="m-0">Quando o celular perguntar, escolha <strong>"Permitir o tempo todo"</strong> (Android) ou <strong>"Sempre"</strong> (iPhone). Sem isso, só registra com o app aberto.</p>
+              <p className="m-0">Quando ligada, a Sol registra onde você está <strong>mesmo com o app fechado</strong>, só nos dias de uma viagem com roteiro.{plataforma === "ios" ? " O iPhone mostra o indicador de localização no alto da tela enquanto a Sol acompanha." : " Uma notificação fixa mostra que a Sol está acompanhando."}</p>
+              {plataforma === "ios"
+                ? <p className="m-0">Quando o iPhone perguntar, toque em <strong>"Permitir Durante o Uso do App"</strong> e, na pergunta seguinte, em <strong>"Mudar para Permitir Sempre"</strong>. Sem o "Sempre", só registra com o app aberto.</p>
+                : <p className="m-0">Quando o celular perguntar, escolha <strong>"Permitir o tempo todo"</strong>. Sem isso, só registra com o app aberto.</p>}
             </>
           ) : (
             <p className="m-0">Quando ligada, a Sol registra onde você está <strong>enquanto o app está aberto</strong>, só nos dias de uma viagem com roteiro.</p>
@@ -92,7 +94,7 @@ export default function AppLocalizacao() {
         <div className={primeira ? "sticky bottom-[calc(var(--sol-nav)+8px)] z-10 -mx-5 px-5 py-3 bg-sol-areia/95 backdrop-blur flex flex-col gap-2" : "flex flex-col gap-2"}>
         {ligada ? (
           <>
-            {ehNativo && <button type="button" onClick={abrirAjustesLocalizacao} className={btnSecundario}>Abrir ajustes do celular ("o tempo todo")</button>}
+            {ehNativo && <button type="button" onClick={abrirAjustesLocalizacao} className={btnSecundario}>{plataforma === "ios" ? 'Abrir ajustes do iPhone ("Sempre")' : 'Abrir ajustes do celular ("o tempo todo")'}</button>}
             <button type="button" disabled={ocupado} onClick={() => mudar(false)} className={btnSecundario}>{ocupado ? "Salvando..." : "Desligar"}</button>
           </>
         ) : (

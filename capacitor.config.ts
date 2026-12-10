@@ -9,6 +9,10 @@ const config: CapacitorConfig = {
     // com isto o conteúdo fica entre as barras (o alvo Android 16 não deixa mais desligar esse modo)
     adjustMarginsForEdgeToEdge: 'auto',
   },
+  ios: {
+    // Cor de areia do app por trás da página (aparece no "puxar" da rolagem e enquanto carrega)
+    backgroundColor: '#FBF7F0',
+  },
   plugins: {
     // Tela de abertura com a marca da Sol (imagens geradas em assets/ pelo @capacitor/assets)
     SplashScreen: {

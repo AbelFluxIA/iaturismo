@@ -47,3 +47,38 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     }
 
 }
+
+// Tela raiz do app no iPhone. A página do app (Capacitor) fica dentro da área segura da tela:
+// abaixo do relógio / da ilha e acima da barra de início. O que sobra em volta fica na cor de
+// areia do app. Assim nenhum cabeçalho, botão ou barra de abas fica escondido atrás do relógio.
+class SolViewController: UIViewController {
+
+    private let ponte = CAPBridgeViewController()
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.backgroundColor = UIColor(red: 251.0 / 255.0, green: 247.0 / 255.0, blue: 240.0 / 255.0, alpha: 1.0)
+
+        addChild(ponte)
+        let conteudo: UIView = ponte.view
+        conteudo.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(conteudo)
+        let area = view.safeAreaLayoutGuide
+        NSLayoutConstraint.activate([
+            conteudo.topAnchor.constraint(equalTo: area.topAnchor),
+            conteudo.bottomAnchor.constraint(equalTo: area.bottomAnchor),
+            conteudo.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            conteudo.trailingAnchor.constraint(equalTo: view.trailingAnchor)
+        ])
+        ponte.didMove(toParent: self)
+    }
+
+    // Relógio e bateria em cor escura (o fundo do app é claro)
+    override var preferredStatusBarStyle: UIStatusBarStyle {
+        return .darkContent
+    }
+
+    override var supportedInterfaceOrientations: UIInterfaceOrientationMask {
+        return .portrait
+    }
+}
