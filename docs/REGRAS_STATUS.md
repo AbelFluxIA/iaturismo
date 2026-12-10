@@ -780,3 +780,13 @@ Testes agressivos só na cópia de teste (porta 3002, contas falsas). Em produç
   - **A conta de demonstração das lojas fica fora da liberação** (foi mantida como descrita aos avaliadores, com a Guia ligada por prazo longo). Por isso, nela, a tela "Guia Sol" aberta pelo caminho de renovar ainda mostra "Mais 1 dia R$ 9,90", "Mais 30 dias R$ 29,90" e "Pix na hora, direto aqui no app", e leva a uma cobrança por Pix de verdade. É o que o avaliador do Google pode encontrar.
   - A tela "Com e sem a Guia" mostra "R$ 4,90 por dia a mais", e a Sol ainda cita os preços da Guia na conversa quando perguntam.
 - **Sugestão (aguarda o "sim" do David):** uma versão 1.12 em que, dentro dos apps de loja (Android e iPhone), não aparece preço, botão de compra nem tela de Pix, e a Sol não cita preço na conversa, enquanto a cobrança pela loja não existir. No navegador nada muda. A cobrança pelo Google e pela Apple continua sendo a solução definitiva e precisa estar pronta antes de a cobrança voltar (TODOs 447 a 454).
+
+**Versão 1.12 (14), de 10/12: apontamentos do David nas imagens e uso da conta de demonstração.**
+
+- **TODO-646 ("em breve" no Tradutor):** a imagem do Tradutor saiu do pacote. No app de loja (Android e iPhone) não aparecem mais os cartões "em breve" do Tradutor nem as quatro linhas "Em breve" do Perfil. No navegador continua igual.
+- **TODO-647 ("Adicionar à Tela de Início"):** o cartão só existe no navegador do iPhone; no app baixado da loja ele nunca aparece. A imagem foi refeita sem ele.
+- **TODO-648 ("6 dias" e "Dia 4 de 7"):** corrigido. O cabeçalho do roteiro e a lista de viagens contam os dias do calendário, com o da chegada e o da volta (10 a 16/12 = 7 dias). A conta do limite e do preço por dia não mudou.
+- **Conta de demonstração usada pelo app Android em 10/12, das 03h12 às 03h48 (Brasília)**, num aparelho OnePlus com a localização na Califórnia: criou um roteiro rápido, usou o Tradutor, trocou uma atividade e avaliou o roteiro. Tem o jeito de um avaliador do Google. Não abriu tela de compra.
+  - Nessa visita o botão **Copiar** do Tradutor falhou dentro do app ("Write permission denied"). **Corrigido** na 1.12 em todos os lugares que copiam (Tradutor, código Pix, link de convite, mural, conversa e roteiro do dia).
+  - Depois da visita a conta voltou ao estado de exemplo (João Pessoa, 10 a 16/12): o roteiro que o avaliador criou tomava o lugar da "viagem atual".
+- **Pendência nova:** o Início diz "Durante o teste, sem cobrança". A palavra "teste" numa versão de loja pode ser lida pela Apple como app em fase de testes. Texto a decidir com o David.
