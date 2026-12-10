@@ -7,6 +7,7 @@ import { AceiteDeIA } from "@/components/app/AceiteDeIA";
 import { AVISO_DE_IA, Reportar } from "@/components/app/Reportar";
 import { posicaoAtual, posicaoSePermitida } from "@/lib/geo";
 import { DEMO_RESPOSTA_CHAT } from "@/lib/demo";
+import { copiarTexto } from "@/lib/copiar";
 
 interface Message {
   role: "user" | "assistant";
@@ -76,7 +77,7 @@ async function compartilhar(url: string) {
   try {
     if (navigator.share) { await navigator.share({ text: "Monte seu roteiro com a Sol ☀️", url }); return; }
   } catch { /* cancelou ou não suportado: copia */ }
-  try { await navigator.clipboard.writeText(url); alert("Link copiado."); } catch { window.open(url, "_blank", "noopener"); }
+  if (await copiarTexto(url)) alert("Link copiado."); else window.open(url, "_blank", "noopener");
 }
 
 // Compartilhar a viagem: manda a imagem personalizada junto com o link quando o celular
@@ -115,7 +116,7 @@ function BotaoViagem({ url, codigo, rotulo, classe }: { url: string; codigo: str
       if (imagem && navigator.canShare?.({ files: [imagem] })) { await navigator.share({ files: [imagem], text: `${texto} ${url}` }); return; }
       if (navigator.share) { await navigator.share({ text: texto, url }); return; }
     } catch (e) { if ((e as Error)?.name === "AbortError") return; /* não suportado: copia */ }
-    try { await navigator.clipboard.writeText(url); alert("Link da viagem copiado."); } catch { window.open(url, "_blank", "noopener"); }
+    if (await copiarTexto(url)) alert("Link da viagem copiado."); else window.open(url, "_blank", "noopener");
   }
 
   return (

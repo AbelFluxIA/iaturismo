@@ -5,6 +5,7 @@ import { ViagemFotos } from "@/components/app/ViagemFotos";
 import { useClientAuth, API_URL } from "@/contexts/ClientAuthContext";
 import { TopBar, Carregando, Vazio, Aviso, btnSecundario, formatarData } from "@/components/app/ui";
 import { EnviarFotos, GradeFotos, useAlbum, type GrupoAlbum, type LinkViagem } from "@/components/app/Album";
+import { copiarTexto } from "@/lib/copiar";
 
 // "16 a 17/05/2026", "30/05 a 02/06/2026" ou "09/08/2026"
 function periodo(g: GrupoAlbum) {
@@ -30,7 +31,7 @@ function CompartilharViagem({ grupo }: { grupo: GrupoAlbum }) {
     fetch(`${API_URL}${caminho}`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify(corpo) });
 
   async function copiar(url: string) {
-    try { await navigator.clipboard.writeText(url); setAviso("Link copiado."); } catch { setAviso(url); }
+    setAviso((await copiarTexto(url)) ? "Link copiado." : url);
   }
   // Devolve false quando o celular não abriu a tela de compartilhar (aí o botão fica à mão)
   async function abrirCompartilhar(url: string): Promise<boolean> {

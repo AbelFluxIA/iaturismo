@@ -5,6 +5,7 @@ import { useClientAuth, API_URL } from "@/contexts/ClientAuthContext";
 import { useViagens } from "@/contexts/ViagensContext";
 import { Aviso, Carregando, TopBar, btnPrimario, btnSecundario, cartao } from "@/components/app/ui";
 import { urlSegura } from "@/lib/utils";
+import { copiarTexto } from "@/lib/copiar";
 
 // Pagamento dentro do app: Pix na tela (QR Code + copia e cola), sem formulário.
 // A tela consulta o servidor a cada poucos segundos e libera sozinha quando o Pix cai.
@@ -65,7 +66,7 @@ export default function AppPagar() {
   }
   function copiar() {
     if (!p?.brCode) return;
-    navigator.clipboard?.writeText(p.brCode).then(() => { setCopiado(true); setTimeout(() => setCopiado(false), 2500); });
+    copiarTexto(p.brCode).then((ok) => { if (!ok) return; setCopiado(true); setTimeout(() => setCopiado(false), 2500); });
   }
 
   if (!p && !erro) return <Carregando />;

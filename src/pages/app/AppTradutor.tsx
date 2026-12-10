@@ -4,6 +4,7 @@ import { ArrowLeftRight, Copy, Lock, Mic, Play, QrCode, Square, Users } from "lu
 import { useClientAuth, API_URL } from "@/contexts/ClientAuthContext";
 import { TopBar, btnPrimario, btnSecundario, cartao } from "@/components/app/ui";
 import { ehNativo } from "@/lib/nativo";
+import { copiarTexto } from "@/lib/copiar";
 
 // Tradutor: texto ou áudio de qualquer idioma para o escolhido, com "Ouvir".
 const IDIOMAS: [string, string, string][] = [
@@ -196,7 +197,7 @@ function Tradutor() {
             <span className="text-xs font-extrabold tracking-[0.06em] uppercase text-sol-texto2">{nomeDe(para)}</span>
             <p lang={vozDe(para)} dir={para === "ar" ? "rtl" : undefined} className="m-0 font-display font-extrabold text-[24px] leading-tight">{resultado.traducao}</p>
             <div className="grid grid-cols-2 gap-2 mt-1">
-              <button type="button" onClick={() => navigator.clipboard?.writeText(resultado.traducao).then(() => { setCopiado(true); setTimeout(() => setCopiado(false), 1500); })} className={btnSecundario}>
+              <button type="button" onClick={() => copiarTexto(resultado.traducao).then((ok) => { if (!ok) return; setCopiado(true); setTimeout(() => setCopiado(false), 1500); })} className={btnSecundario}>
                 <Copy size={18} /> {copiado ? "Copiado" : "Copiar"}
               </button>
               <button type="button" onClick={ouvir} className={btnPrimario}><Play size={18} /> Ouvir</button>

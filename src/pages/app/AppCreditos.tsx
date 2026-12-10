@@ -4,6 +4,7 @@ import QRCode from "qrcode";
 import { Award, Copy, Share2 } from "lucide-react";
 import { useClientAuth, API_URL } from "@/contexts/ClientAuthContext";
 import { Aviso, Carregando, TopBar, btnPrimario, btnSecundario, cartao, formatarData } from "@/components/app/ui";
+import { copiarTexto } from "@/lib/copiar";
 
 // Créditos e indicações (RA-IND): link de convite com QR Code, convidados e convertidos,
 // próximo patamar e os dias de Guia Sol ganhos (com o botão para usar na viagem).
@@ -59,7 +60,7 @@ export default function AppCreditos() {
   }
   function copiar() {
     if (!ind?.link) return;
-    navigator.clipboard?.writeText(ind.link).then(() => { setCopiado(true); setTimeout(() => setCopiado(false), 2000); });
+    copiarTexto(ind.link).then((ok) => { if (!ok) return; setCopiado(true); setTimeout(() => setCopiado(false), 2000); });
   }
   async function usar(dias: number) {
     setOcupado(true); setMsg(null);

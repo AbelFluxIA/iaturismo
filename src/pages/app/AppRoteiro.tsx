@@ -19,6 +19,7 @@ import {
   diasDaViagem,
   diasNoCalendario,
 } from "@/lib/roteiro";
+import { copiarTexto } from "@/lib/copiar";
 
 const MapaRoteiro = lazy(() => import("@/components/app/MapaRoteiro"));
 
@@ -464,7 +465,7 @@ async function compartilharDia(destino: string | null, dia: string, itens: strin
   try {
     if (navigator.share) { await navigator.share({ text: texto }); return; }
   } catch { return; }
-  try { await navigator.clipboard.writeText(texto); alert("Roteiro do dia copiado."); } catch { /* sem área de transferência */ }
+  if (await copiarTexto(texto)) alert("Roteiro do dia copiado.");
 }
 
 // ─── Mapa do dia ──────────────────────────────────────────────────────────────
