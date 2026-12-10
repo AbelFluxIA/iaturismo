@@ -766,7 +766,7 @@ Testes agressivos só na cópia de teste (porta 3002, contas falsas). Em produç
 | TODO-627 (páginas legais sem cabeçalho do site) e TODO-628 (identificação legal mais curta em Termos e Privacidade) | **Não mexido**: páginas legais só mudam com liberação do David |
 | TODO-636 (visual do site de teste) | Sem decisão; nada a fazer |
 
-**App para iPhone.** Projeto atualizado para a versão 1.11 (13), só iPhone, em pé, em português, com respeito à área do relógio e da barra de baixo, textos próprios de iPhone para a permissão de localização ("Permitir Durante o Uso do App" e depois "Mudar para Permitir Sempre") e roteiro de compilação e envio em `scripts/ios/`. **Ainda não compilado**: precisa de um Mac ou das máquinas do GitHub. Tudo em `docs/APP_STORE_IPHONE.md`.
+**App para iPhone.** Projeto atualizado para a versão 1.11 (13), só iPhone, em pé, em português, com respeito à área do relógio e da barra de baixo, textos próprios de iPhone para a permissão de localização ("Permitir Durante o Uso do App" e depois "Mudar para Permitir Sempre") e roteiro de compilação e envio em `scripts/ios/`. **Compila e abre no iPhone simulado** desde 10/12, pelas máquinas Mac do GitHub (aba "Actions" do repositório, roteiro "iPhone"). Falta a conta Apple para assinar e enviar. Tudo em `docs/APP_STORE_IPHONE.md`.
 
 **Android.** Versão 1.11 (13) gerada e assinada, com os mesmos textos. Substitui a 1.10 (12) no pacote de reenvio ao Google Play (seção 7 de `GOOGLE_PLAY_RESPOSTAS_DA_FLUX.md`).
 

@@ -6,7 +6,9 @@ Este guia cobre a parte técnica (compilar e enviar). Os textos da loja, as resp
 
 ## 1. Situação em uma frase
 
-O projeto do iPhone está montado e atualizado, mas **ainda não foi compilado nenhuma vez**: compilar app de iPhone só é possível em um Mac, e o servidor onde a Sol é desenvolvida é Linux. O primeiro passo é rodar a compilação de teste da seção 2 (cinco minutos, não precisa de conta Apple). Se aparecer erro, mande a mensagem de erro que eu corrijo.
+O app de iPhone **compila e abre** (10/12/2026): foi compilado nas máquinas Mac do GitHub (Xcode 16.4), no modo de teste e no modo da loja, e aberto num iPhone simulado, onde mostrou a tela de entrada certa. Para enviar à App Store falta só o que depende da conta Apple: a assinatura e o cadastro (seções 3 e 5).
+
+O que ainda não foi feito: usar o app por dentro num iPhone (entrar, criar roteiro, localização com o app fechado). Isso se faz pelo TestFlight, depois do primeiro envio, ou num Mac com o simulador aberto.
 
 ## 2. No Mac: três comandos
 
@@ -28,16 +30,11 @@ Sem a chave, o comando deixa um arquivo `.ipa` em `build/ios/loja/`. Para enviar
 
 ## 3. Sem Mac: compilar nas máquinas do GitHub
 
-O GitHub empresta máquinas Mac para compilar, e para repositório público é grátis. O roteiro está pronto em `scripts/ios/github-fluxo-ios.yml`, mas **está desligado**: para ligar, o arquivo precisa ficar em `.github/workflows/ios.yml`, e o acesso ao GitHub usado para publicar o código não tem a permissão para isso (permissão "workflow").
+O GitHub empresta máquinas Mac para compilar, e para repositório público é grátis. **Está ligado desde 10/12/2026** (`.github/workflows/ios.yml`). O resultado aparece na aba "Actions" do repositório, com o nome "iPhone".
 
-Para ligar, uma das duas:
+Ele faz duas coisas:
 
-- **Pelo site (mais simples):** no GitHub, abrir o repositório `iaturismo` > "Add file" > "Create new file", dar o nome `.github/workflows/ios.yml`, colar o conteúdo de `scripts/ios/github-fluxo-ios.yml` e salvar.
-- **Pelo servidor:** o Abel roda `gh auth refresh -h github.com -s workflow` na conta AbelFluxIA e confirma o código no navegador. Depois disso eu mesmo ligo.
-
-Ligado, ele faz duas coisas:
-
-1. A cada mudança no app, compila para o iPhone simulado e guarda duas fotos da tela (aba "Actions" do repositório). Não precisa de conta Apple.
+1. A cada mudança no app, compila para o iPhone simulado, abre o app e guarda duas fotos da tela e o registro da compilação. Não precisa de conta Apple.
 2. Quando alguém aperta "Run workflow" e marca "enviar", assina e manda a versão para o TestFlight. Para isso o repositório precisa de quatro segredos (Settings > Secrets and variables > Actions): `APPLE_TEAM_ID`, `ASC_KEY_ID`, `ASC_ISSUER_ID` e `ASC_KEY_P8` (o conteúdo do arquivo `.p8`). Quem cadastra é o dono da conta Apple; os valores não passam por conversa nem por documento.
 
 ## 4. O que já está pronto no projeto
@@ -87,7 +84,7 @@ Não entraram as telas de conversa (Guia Sol e Sol): o histórico da conta de de
 
 ## 7. Riscos conhecidos
 
-1. **Nunca compilou.** O código do iPhone foi escrito e conferido à mão, sem Mac. A primeira compilação pode apontar erro; é rápido de corrigir, mas só dá para saber rodando.
+1. **Ainda não foi usado num iPhone de verdade.** Compila e abre no simulador, mas ninguém percorreu o app por dentro no iPhone. O teste pelo TestFlight, com a equipe, vem antes de mandar para revisão (seção 5.3 do guia de lojas).
 2. **Compras** (tabela acima). É o item que mais recusa app na Apple.
 3. **Localização com o app fechado.** A Apple pede justificativa. O texto de permissão e as notas para a revisão precisam dizer o mesmo que o app diz na tela de aceite.
 4. **Tela de abertura.** Pode haver um pequeno salto entre a tela de abertura e o app (a tela de abertura ocupa a tela toda; o app respeita a área do relógio). É estético; ajusto depois de ver no simulador.

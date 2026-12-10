@@ -68,6 +68,13 @@ jobs:
           xcrun simctl io "$ID" screenshot fotos/1-abertura.png
           sleep 10
           xcrun simctl io "$ID" screenshot fotos/2-depois.png
+      - name: Compilar no modo da loja, para iPhone de verdade (sem assinar)
+        run: |
+          xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath build/ios/loja-teste CODE_SIGNING_ALLOWED=NO build > fotos/compilacao-loja.log 2>&1 \
+            || { echo "== ERROS =="; grep -n "error:" fotos/compilacao-loja.log | head -80; echo "== FIM DO REGISTRO =="; tail -40 fotos/compilacao-loja.log; exit 1; }
+          tail -3 fotos/compilacao-loja.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
