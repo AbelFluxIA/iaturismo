@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { ehNativo } from "@/lib/nativo";
 import { ModoEquipe } from "@/components/app/ModoEquipe";
 import { useNavigate } from "react-router-dom";
 import { Camera, Instagram, LogOut, RefreshCw } from "lucide-react";
@@ -123,11 +124,11 @@ export default function AppPerfil() {
 
         <nav aria-label="Conta" className="flex flex-col rounded-[18px] bg-white border border-sol-linha overflow-hidden">
           <LinhaMenu to="/app/config" titulo="Minha conta e viagem" detalhe={profile?.destination ?? undefined} />
-          <LinhaMenu titulo="WhatsApp associado" detalhe={mascararTelefone(profile?.phone || phone)} emBreve />
-          <LinhaMenu titulo="Idioma" detalhe="Português" emBreve />
-          <LinhaMenu titulo="Aparência" detalhe="Automático" emBreve />
+          {!ehNativo && <LinhaMenu titulo="WhatsApp associado" detalhe={mascararTelefone(profile?.phone || phone)} emBreve />}
+          {!ehNativo && <LinhaMenu titulo="Idioma" detalhe="Português" emBreve />}
+          {!ehNativo && <LinhaMenu titulo="Aparência" detalhe="Automático" emBreve />}
           <LinhaMenu to="/app/creditos" titulo="Créditos e indicações" selo={creditos > 0 ? `${creditos} ${creditos === 1 ? "crédito" : "créditos"}` : undefined} />
-          <LinhaMenu titulo="Compras" emBreve />
+          {!ehNativo && <LinhaMenu titulo="Compras" emBreve />}
           <LinhaMenu to="/app/guia/comparar" titulo="Com e sem a Guia Sol" />
           <LinhaMenu to="/app/roteiro" titulo="Minhas viagens e álbuns" detalhe={viagens ? `${viagens.length} ${viagens.length === 1 ? "viagem" : "viagens"}` : undefined} />
           <LinhaMenu to="/app/seguranca" titulo="Segurança e contatos de emergência" />

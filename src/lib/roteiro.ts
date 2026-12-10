@@ -201,6 +201,16 @@ export function diasDaViagem(chegada: string | null | undefined, saida: string |
   return Number.isFinite(n) ? Math.max(1, n) : reserva;
 }
 
+// Dias que o roteiro mostra na tela: todos os dias do calendário, contando o da chegada e o da volta
+// (de 10 a 16 são 7 dias, o mesmo número das abas "Dia a dia" e do "Dia X de 7" do Início).
+// A conta do limite e do preço continua sendo a de diasDaViagem.
+export function diasNoCalendario(chegada: string | null | undefined, saida: string | null | undefined, reserva = 1): number {
+  const iso = /^\d{4}-\d{2}-\d{2}/;
+  if (!chegada || !saida || !iso.test(chegada) || !iso.test(saida)) return reserva;
+  const n = Math.round((Date.parse(`${saida.slice(0, 10)}T12:00:00Z`) - Date.parse(`${chegada.slice(0, 10)}T12:00:00Z`)) / 86400000);
+  return Number.isFinite(n) && n >= 0 ? n + 1 : reserva;
+}
+
 export const TIPOS_PASSEIO = ["Natureza (inclui praia)", "Gastronomia", "Cultura", "Aventura", "Bares e pubs", "Negócios", "Inovação e tech"];
 
 export const chaveFeitas = (id: string) => `sol_feitas_${id}`;

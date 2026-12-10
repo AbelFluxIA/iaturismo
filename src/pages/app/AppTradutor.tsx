@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { ArrowLeftRight, Copy, Lock, Mic, Play, QrCode, Square, Users } from "lucide-react";
 import { useClientAuth, API_URL } from "@/contexts/ClientAuthContext";
 import { TopBar, btnPrimario, btnSecundario, cartao } from "@/components/app/ui";
+import { ehNativo } from "@/lib/nativo";
 
 // Tradutor: texto ou áudio de qualquer idioma para o escolhido, com "Ouvir".
 const IDIOMAS: [string, string, string][] = [
@@ -35,10 +36,12 @@ function TradutorBloqueado() {
         <h2 className="m-0 font-display font-extrabold text-[22px] leading-tight">O tradutor faz parte da Guia Sol</h2>
         <p className="m-0 max-w-[300px] text-sm leading-snug text-sol-texto2">Com a Guia ativa você traduz por texto e voz.</p>
         <Link to="/app/guia/comparar" className={`${btnPrimario} w-full no-underline mt-2`}>Ver o que muda com a Guia Sol</Link>
+{!ehNativo && (
         <div className={`${cartao} w-full flex items-center gap-3 p-4 text-left opacity-80`} aria-disabled="true">
           <QrCode size={24} className="flex-none" />
           <span className="flex-1 flex flex-col"><span className="text-[15px] font-extrabold">Entrar na sala de outra pessoa</span><span className="text-xs text-sol-texto2">Com QR ou código · em breve</span></span>
         </div>
+        )}
       </div>
     </div>
   );
@@ -201,6 +204,8 @@ function Tradutor() {
           </section>
         )}
 
+{/* Funções que ainda não existem não aparecem nos apps de loja (Apple e Google recusam "em breve") */}
+        {!ehNativo && (
         <div className="grid grid-cols-2 gap-2">
           <div className="flex flex-col gap-1 p-4 rounded-2xl bg-sol-fundo text-white opacity-90" aria-disabled="true">
             <Users size={24} />
@@ -213,6 +218,7 @@ function Tradutor() {
             <span className="text-xs text-sol-texto2">Com QR ou código · em breve</span>
           </div>
         </div>
+        )}
       </div>
     </div>
   );

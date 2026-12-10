@@ -17,6 +17,7 @@ import { urlSegura } from "@/lib/utils";
 import {
   itensChecklist, chaveAtividade, diaDaViagem, horaInicio, indiceDoDia, lerChecklist, nomeCurto, parseItinerary, rotuloDia, situacao, type Viagem, type ViagemReal,
   diasDaViagem,
+  diasNoCalendario,
 } from "@/lib/roteiro";
 
 const MapaRoteiro = lazy(() => import("@/components/app/MapaRoteiro"));
@@ -138,7 +139,7 @@ function CartaoAndamento({ v, guiaAtiva }: { v: Viagem; guiaAtiva: boolean }) {
         <span className="flex-1 font-display font-extrabold text-[26px] leading-tight truncate">{nomeCurto(v.destination) || "Roteiro"}</span>
         {andamento?.total && <span className="flex-none text-xs font-extrabold px-2.5 py-1 rounded-full bg-sol-sun text-sol-fundo">Dia {andamento.dia} de {andamento.total}</span>}
       </span>
-      <span className="text-sm text-sol-azul-suave">{[formatarData(v.arrivalDate), formatarData(v.departureDate)].filter(Boolean).join(" a ")} · {diasDaViagem(v.arrivalDate, v.departureDate, v.days)} {diasDaViagem(v.arrivalDate, v.departureDate, v.days) === 1 ? "dia" : "dias"}</span>
+      <span className="text-sm text-sol-azul-suave">{[formatarData(v.arrivalDate), formatarData(v.departureDate)].filter(Boolean).join(" a ")} · {diasNoCalendario(v.arrivalDate, v.departureDate, v.days)} {diasNoCalendario(v.arrivalDate, v.departureDate, v.days) === 1 ? "dia" : "dias"}</span>
       <span className="flex items-center gap-2 pt-2.5 border-t border-white/15 text-[13px] font-bold">
         <span className="flex-1">{hoje.length ? `${feitasHoje} de ${hoje.length} atividades feitas hoje` : "Ver o roteiro"}</span>
         <span className="text-sol-azul-suave">{guiaAtiva ? "Guia Sol ativa" : "Guia Sol não ativa"}</span>
@@ -215,7 +216,7 @@ function CartaoData({ v, passada = false, papel }: { v: Viagem; passada?: boolea
       </span>
       <span className="flex-1 min-w-0 flex flex-col gap-0.5">
         <span className="text-base font-extrabold truncate">{nomeCurto(v.destination) || "Roteiro"}</span>
-        <span className="text-[13px] text-sol-texto2">{diasDaViagem(v.arrivalDate, v.departureDate, v.days)} {diasDaViagem(v.arrivalDate, v.departureDate, v.days) === 1 ? "dia" : "dias"}{passada ? " · já passou" : ""}{papel === "principal" ? " · roteiro principal" : papel === "opcao" ? " · outra opção" : ""}</span>
+        <span className="text-[13px] text-sol-texto2">{diasNoCalendario(v.arrivalDate, v.departureDate, v.days)} {diasNoCalendario(v.arrivalDate, v.departureDate, v.days) === 1 ? "dia" : "dias"}{passada ? " · já passou" : ""}{papel === "principal" ? " · roteiro principal" : papel === "opcao" ? " · outra opção" : ""}</span>
       </span>
       <ChevronRight size={20} className="flex-none text-sol-texto2" />
     </Link>
@@ -316,7 +317,7 @@ function RoteiroDetalhe() {
           <h1 className="flex-1 min-w-0 m-0 font-display font-extrabold text-[26px] tracking-tight truncate">{nomeCurto(destino) || "Seu roteiro"}</h1>
         </div>
         <span className="text-[13px] text-sol-azul-suave pl-1 pb-2">
-          {periodo || "Datas a confirmar"} · {diasDaViagem(chegada, saida, days.length)} {diasDaViagem(chegada, saida, days.length) === 1 ? "dia" : "dias"}
+          {periodo || "Datas a confirmar"} · {days.length || diasNoCalendario(chegada, saida)} {(days.length || diasNoCalendario(chegada, saida)) === 1 ? "dia" : "dias"}
           {dados?.importadoDe ? ` · A partir de ${dados.importadoDe}` : ""}
         </span>
         <nav aria-label="Seções do roteiro" className="grid grid-cols-4 -mx-4 px-1">
