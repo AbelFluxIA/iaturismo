@@ -771,3 +771,12 @@ Testes agressivos só na cópia de teste (porta 3002, contas falsas). Em produç
 **Android.** Versão 1.11 (13) gerada e assinada, com os mesmos textos. Substitui a 1.10 (12) no pacote de reenvio ao Google Play (seção 7 de `GOOGLE_PLAY_RESPOSTAS_DA_FLUX.md`).
 
 **Pendências que dependem de decisão** (detalhe na seção 6 de `APP_STORE_IPHONE.md`): compra pela Apple antes de a cobrança voltar (31/12/2026); a Sol citar preço na conversa dentro do app de iPhone; conferência dos textos de permissão e da tabela de privacidade pelo David.
+
+**Dúvidas do David de 10/12 (conta de demonstração e Pix).**
+
+- **Roteiro de exemplo:** refeito em 10/12 com datas de 10 a 16/12/2026 (7 dias é o máximo). O antigo, de 06 a 12/12, saiu da conta. A viagem aparece "em andamento" até 16/12; se a revisão puder passar disso, refaço de novo.
+- **Pagamento só por Pix: a versão 1.11 (13) não trata disso.** Não há cobrança pelo Google nem pela Apple no app. O que existe hoje:
+  - Para quem usa o app de verdade, nenhuma tela de compra aparece enquanto roteiros e Guia estão liberados (até 31/12/2026).
+  - **A conta de demonstração das lojas fica fora da liberação** (foi mantida como descrita aos avaliadores, com a Guia ligada por prazo longo). Por isso, nela, a tela "Guia Sol" aberta pelo caminho de renovar ainda mostra "Mais 1 dia R$ 9,90", "Mais 30 dias R$ 29,90" e "Pix na hora, direto aqui no app", e leva a uma cobrança por Pix de verdade. É o que o avaliador do Google pode encontrar.
+  - A tela "Com e sem a Guia" mostra "R$ 4,90 por dia a mais", e a Sol ainda cita os preços da Guia na conversa quando perguntam.
+- **Sugestão (aguarda o "sim" do David):** uma versão 1.12 em que, dentro dos apps de loja (Android e iPhone), não aparece preço, botão de compra nem tela de Pix, e a Sol não cita preço na conversa, enquanto a cobrança pela loja não existir. No navegador nada muda. A cobrança pelo Google e pela Apple continua sendo a solução definitiva e precisa estar pronta antes de a cobrança voltar (TODOs 447 a 454).

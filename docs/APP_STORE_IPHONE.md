@@ -64,7 +64,7 @@ Seguir a seção 5.2 do guia de lojas. O que o projeto exige que bata:
 - Nome, subtítulo, texto promocional, palavras-chave e descrição: seção 7 do guia de lojas.
 - Privacidade do app: seção 8.1 do guia de lojas. **David precisa conferir a tabela contra o app de hoje**: a versão atual não cobra nada (sem dados de pagamento nem histórico de compras enquanto tudo está liberado) e não tem as contas de menores.
 - **Notas para a revisão:** usar o mesmo número e o mesmo código de demonstração entregues para o Google Play (seção 7.3 de `GOOGLE_PLAY_RESPOSTAS_DA_FLUX.md`). O código não fica neste repositório. Explicar que a entrada é por código, onde fica "Excluir minha conta" (Perfil) e que a localização com o app fechado só liga com aceite, em dias de viagem.
-- A conta de demonstração tem um roteiro de João Pessoa de 06 a 12/12/2026. **Se o envio for depois de 12/12, me avise antes**, para eu refazer o roteiro com datas atuais; senão o revisor encontra uma viagem encerrada.
+- A conta de demonstração tem um roteiro de João Pessoa de **10 a 16/12/2026** (refeito em 10/12). **Se a revisão puder passar de 16/12, me avise antes**, para eu refazer o roteiro com datas atuais; senão o revisor encontra uma viagem encerrada.
 
 ### Imagens da loja
 

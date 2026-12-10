@@ -185,7 +185,7 @@ O par número e código existe no servidor e foi conferido ao vivo em 07/12. O c
 - **Número (PF-01):** +55 11 99999-0000
 - **Código (PF-02):** fixo, de 6 dígitos, não vence e não chega por WhatsApp. **Não fica escrito aqui** (este repositório é público): a Flux entrega por canal reservado.
 - **Caminho (PF-04):** abrir o app > "Entrar com meu WhatsApp" > "Receber o código pelo meu número" > digitar o número > digitar o código.
-- A conta já tem a Guia Sol ligada e um roteiro de exemplo em João Pessoa, de 06 a 12/12/2026. **Se o reenvio ficar para depois de 12/12, me avise antes:** eu refaço o roteiro com datas novas, para o avaliador ver a viagem "em andamento".
+- A conta já tem a Guia Sol ligada e um roteiro de exemplo em João Pessoa, de **10 a 16/12/2026** (refeito em 10/12). **Se a revisão puder passar de 16/12, me avise antes:** eu refaço o roteiro com datas novas, para o avaliador ver a viagem "em andamento".
 
 Texto em inglês para o campo de instruções (o avaliador lê em inglês):
 
