@@ -1,8 +1,4 @@
-# Compilação do Sol para iPhone nas máquinas Mac do GitHub.
-#
-# ESTE ARQUIVO AINDA NÃO ESTÁ LIGADO. Para ligar, ele precisa ser copiado para
-# .github/workflows/ios.yml, e isso exige que o acesso ao GitHub usado para publicar
-# tenha a permissão "workflow" (hoje não tem). Ver docs/APP_STORE_IPHONE.md, seção 3.
+# Compilação do Sol para iPhone nas máquinas Mac do GitHub. Ver docs/APP_STORE_IPHONE.md, seção 3.
 #
 # O que faz:
 #  - "compilar": a cada mudança no app, compila para o simulador de iPhone, abre o app
@@ -26,6 +22,7 @@ on:
       - 'src/**'
       - 'package-lock.json'
       - 'capacitor.config.ts'
+      - '.github/workflows/ios.yml'
 
 concurrency:
   group: iphone-${{ github.ref }}
@@ -51,10 +48,14 @@ jobs:
           npx cap sync ios
       - name: Compilar para o simulador de iPhone
         run: |
-          set -o pipefail
+          xcodebuild -version
+          mkdir -p fotos
           xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Debug \
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath build/ios/simulador CODE_SIGNING_ALLOWED=NO build | tail -40
+            -derivedDataPath build/ios/simulador CODE_SIGNING_ALLOWED=NO build > fotos/compilacao.log 2>&1 \
+            || { echo "== ERROS =="; grep -n "error:" fotos/compilacao.log | head -80; echo "== FIM DO REGISTRO =="; tail -40 fotos/compilacao.log; exit 1; }
+          grep -n "warning:" fotos/compilacao.log | grep -v "/Pods/\|node_modules" | head -30 || true
+          tail -3 fotos/compilacao.log
       - name: Abrir no simulador e fotografar a tela
         run: |
           APP=build/ios/simulador/Build/Products/Debug-iphonesimulator/App.app
@@ -63,7 +64,6 @@ jobs:
           xcrun simctl bootstatus "$ID" -b
           xcrun simctl install "$ID" "$APP"
           xcrun simctl launch "$ID" br.com.tripsol.sol
-          mkdir -p fotos
           sleep 12
           xcrun simctl io "$ID" screenshot fotos/1-abertura.png
           sleep 10
