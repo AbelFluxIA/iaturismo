@@ -370,7 +370,7 @@ export default function AppCriar() {
           </div>
 
           {gratis ? (
-            <p className="m-0 -mt-2 text-xs text-sol-texto2">Durante o teste, o roteiro é grátis (até {maxDias} dias). Esta viagem: {diasViagem} {diasViagem === 1 ? "dia" : "dias"}.</p>
+            <p className="m-0 -mt-2 text-xs text-sol-texto2">No período grátis, o roteiro não é cobrado (até {maxDias} dias). Esta viagem: {diasViagem} {diasViagem === 1 ? "dia" : "dias"}.</p>
           ) : comGuia ? null : diasPagos === 0 ? (
             <p className="m-0 -mt-2 text-xs text-sol-texto2">
               Roteiro de 1 dia: grátis (voltar no mesmo dia ou no dia seguinte conta 1 dia). Cada dia a mais custa {reais(precoDia)}. Com a <Link to="/app/guia" className="font-bold text-sol-mar">Guia Sol</Link>, até 7 dias sem pagar por dia.

@@ -83,7 +83,7 @@ function MeusRoteiros() {
         <>
           <section className={`${cartao} flex flex-col gap-2.5 p-4`}>
             <span className="text-[15px] font-extrabold">
-              {gratis ? "Roteiros grátis durante o teste" : `${profile?.freeCredits ?? 0} roteiros grátis para usar`}
+              {gratis ? "Período grátis: roteiros sem cobrança" : `${profile?.freeCredits ?? 0} roteiros grátis para usar`}
             </span>
             <Link to="/app/criar" className={`${btnPrimario} no-underline`}><Plus size={18} strokeWidth={2.4} /> Criar roteiro</Link>
             <Link to="/app/viagem/nova" className="self-center min-h-[40px] flex items-center text-sm font-bold text-sol-mar underline">Nova viagem, sem roteiro</Link>

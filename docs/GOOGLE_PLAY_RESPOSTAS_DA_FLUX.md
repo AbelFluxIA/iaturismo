@@ -157,7 +157,7 @@ O Google recusou por dois motivos. Os dois estão resolvidos no app; falta só c
 
 ### 7.1 Arquivo novo para subir
 
-- **Versão 1.12 (código 14)**, de 10/12, assinada com a chave de envio: <https://pdrdpzzkxgyiigbclrpj.supabase.co/storage/v1/object/public/app-builds/sol-android-loja-v14.aab> (substitui a 1.10, código 12, e a 1.11, código 13). Mudou: o botão Copiar funciona dentro do app, o roteiro mostra os dias do calendário ("7 dias") e saem as linhas e cartões "em breve".
+- **Versão 1.13 (código 15)**, de 11/12, assinada com a chave de envio: <https://pdrdpzzkxgyiigbclrpj.supabase.co/storage/v1/object/public/app-builds/sol-android-loja-v15.aab> (substitui as anteriores, códigos 12, 13 e 14). Desde a 12 mudou: o botão Copiar funciona dentro do app, o roteiro mostra os dias do calendário ("7 dias"), saem as linhas e cartões "em breve" e a palavra "teste" dá lugar a "período grátis".
 - O que mudou desde a versão recusada: fontes oficiais com link em cada alerta, aviso de que a Sol não é órgão do governo, viagem independente do roteiro, excluir roteiro, estimativa de gasto por dia e aviso de "sem ligação".
 
 ### 7.2 Motivo 1, "falta do link para a fonte de informações governamentais" (RA-ALE-09 e RA-PRI-13)

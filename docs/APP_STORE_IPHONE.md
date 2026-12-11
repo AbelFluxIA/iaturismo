@@ -1,6 +1,6 @@
 # Sol para iPhone: o que está pronto e como enviar para a App Store
 
-Atualizado em 10/12/2026. Versão do app: **1.12 (número 14)**, a mesma do Android.
+Atualizado em 10/12/2026. Versão do app: **1.13 (número 15)**, a mesma do Android.
 
 Este guia cobre a parte técnica (compilar e enviar). Os textos da loja, as respostas de privacidade, a classificação etária e as regras de compra já estão no guia do David, `01_Sol_v1/04_Lojas/Sol_Publicacao_nas_Lojas` (seções 5, 7, 8.1, 9, 10 e 11). Aqui eu só aponto onde o app de hoje difere do que aquele guia prevê.
 
@@ -43,7 +43,7 @@ Ele faz duas coisas:
 |---|---|
 | Identificador | `br.com.tripsol.sol` (o mesmo do Android; TODO-102) |
 | Nome na tela do celular | Sol |
-| Versão | 1.12 (14) |
+| Versão | 1.13 (15) |
 | Aparelhos | Só iPhone, só em pé (TODO-103) |
 | Idioma | Português (Brasil) |
 | Ícone | 1024 × 1024, sem transparência |
@@ -68,7 +68,7 @@ Seguir a seção 5.2 do guia de lojas. O que o projeto exige que bata:
 
 ### Imagens da loja
 
-Oito telas reais do app, no tamanho que a Apple pede para iPhone de 6,7" (1290 × 2796), sem transparência: início, roteiro dia a dia, mapa, criar roteiro, segurança, fontes oficiais, para onde ir e previsão do tempo. Refeitas em 10/12 (TODO-646, 647 e 648 do David): sem o convite de "Adicionar à Tela de Início", sem os cartões "em breve" e com "7 dias". Para baixar: <https://pdrdpzzkxgyiigbclrpj.supabase.co/storage/v1/object/public/app-builds/sol-iphone-fotos-loja-v2.zip>.
+Oito telas reais do app, no tamanho que a Apple pede para iPhone de 6,7" (1290 × 2796), sem transparência: início, roteiro dia a dia, mapa, criar roteiro, segurança, fontes oficiais, para onde ir e previsão do tempo. Refeitas em 10/12 (TODO-646, 647 e 648 do David): sem o convite de "Adicionar à Tela de Início", sem os cartões "em breve" e com "7 dias". Para baixar: <https://pdrdpzzkxgyiigbclrpj.supabase.co/storage/v1/object/public/app-builds/sol-iphone-fotos-loja-v3.zip>.
 
 Não entraram as telas de conversa (Guia Sol e Sol): o histórico da conta de demonstração mostra o preço da Guia, e imagem de loja não deve mostrar preço de compra feita fora da Apple.
 

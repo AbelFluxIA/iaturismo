@@ -251,9 +251,9 @@ export default function AppDashboard() {
         <div className="flex items-center gap-3">
           <span className="flex-1 text-[14px] leading-snug">
             {profile?.cota
-              ? <><strong>{Math.max(0, profile.cota.limite - profile.cota.usados)} de {profile.cota.limite} {guiaAtiva ? "roteiros" : "grátis"} disponíveis</strong> · renova domingo, 21h{gratis ? <span className="block text-xs text-sol-texto2">Durante o teste, sem cobrança</span> : null}</>
+              ? <><strong>{Math.max(0, profile.cota.limite - profile.cota.usados)} de {profile.cota.limite} {guiaAtiva ? "roteiros" : "grátis"} disponíveis</strong> · renova domingo, 21h{gratis ? <span className="block text-xs text-sol-texto2">Período grátis, sem cobrança</span> : null}</>
               : gratis
-                ? <><strong>Roteiros grátis</strong> durante o teste</>
+                ? <><strong>Período grátis</strong> · roteiros sem cobrança</>
                 : regras
                   ? <><strong>{regras.roteirosGratisSemana} grátis por semana</strong> · renova domingo, 21h</>
                   : <strong>Monte seu próximo roteiro</strong>}
