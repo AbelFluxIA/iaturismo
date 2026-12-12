@@ -6,9 +6,9 @@ Este guia cobre a parte técnica (compilar e enviar). Os textos da loja, as resp
 
 ## 1. Situação em uma frase
 
-O app de iPhone **compila e abre** (10/12/2026): foi compilado nas máquinas Mac do GitHub (Xcode 16.4), no modo de teste e no modo da loja, e aberto num iPhone simulado, onde mostrou a tela de entrada certa. Para enviar à App Store falta só o que depende da conta Apple: a assinatura e o cadastro (seções 3 e 5).
+A versão 1.13 (15) **foi enviada ao TestFlight em 12/12/2026** e a Apple aceitou o arquivo. O envio saiu das máquinas Mac do GitHub (Xcode 26.6), que também compilam o app e o abrem num iPhone simulado a cada mudança. Isso não é envio para revisão: é só a versão disponível para a equipe testar.
 
-O que ainda não foi feito: usar o app por dentro num iPhone (entrar, criar roteiro, localização com o app fechado). Isso se faz pelo TestFlight, depois do primeiro envio, ou num Mac com o simulador aberto.
+O que ainda não foi feito: usar o app por dentro num iPhone (entrar, criar roteiro, localização com o app fechado), agora possível pelo TestFlight, e o cadastro da página da loja (seção 5).
 
 ## 2. No Mac: três comandos
 
@@ -35,7 +35,16 @@ O GitHub empresta máquinas Mac para compilar, e para repositório público é g
 Ele faz duas coisas:
 
 1. A cada mudança no app, compila para o iPhone simulado, abre o app e guarda duas fotos da tela e o registro da compilação. Não precisa de conta Apple.
-2. Quando alguém aperta "Run workflow" e marca "enviar", assina e manda a versão para o TestFlight. Para isso o repositório precisa de quatro segredos (Settings > Secrets and variables > Actions): `APPLE_TEAM_ID`, `ASC_KEY_ID`, `ASC_ISSUER_ID` e `ASC_KEY_P8` (o conteúdo do arquivo `.p8`). Quem cadastra é o dono da conta Apple; os valores não passam por conversa nem por documento.
+2. Quando alguém aperta "Run workflow" e marca "enviar", assina e manda a versão para o TestFlight. Para isso o repositório precisa de quatro segredos (Settings > Secrets and variables > Actions): `APPLE_TEAM_ID`, `ASC_KEY_ID`, `ASC_ISSUER_ID` e `ASC_KEY_P8` (o conteúdo do arquivo `.p8`). Quem cadastra é o dono da conta Apple; os valores não passam por conversa nem por documento. **Os quatro estão cadastrados desde 12/12/2026.**
+
+Para enviar uma versão nova, sem depender de ninguém da Flux: aba "Actions" > "iPhone" > "Run workflow" > marcar "Enviar esta versão para o TestFlight" > "Run workflow". Leva uns 20 minutos. Antes, o número da versão precisa ter subido no projeto, porque a Apple recusa número repetido.
+
+O que o primeiro envio ensinou (já resolvido no processo):
+
+- A Apple só recebe app montado com o Xcode 26 ou mais novo; por isso a máquina usada é a `macos-26`. **A partir de abril de 2027** ela vai exigir o Xcode 27 e que o app peça no mínimo o iOS 15 (hoje o projeto pede o iOS 14). É uma troca pequena, a fazer antes dessa data.
+- O pacote é montado sem assinatura e recebe a assinatura de loja só na hora do envio. Assim não é preciso cadastrar nenhum iPhone na conta da Apple.
+- O texto da chave `.p8` é conferido e arrumado antes do uso (`scripts/ios/arrumar-chave.py`); se estiver errado, o registro diz o motivo sem mostrar o conteúdo.
+- Se o repositório virar privado, a compilação deixa de ser grátis sem limite: passa a gastar a cota mensal da conta. Nesse caso, mudar para compilar só quando alguém apertar o botão.
 
 ## 4. O que já está pronto no projeto
 
@@ -88,13 +97,13 @@ Não entraram as telas de conversa (Guia Sol e Sol): o histórico da conta de de
 2. **Compras** (tabela acima). É o item que mais recusa app na Apple.
 3. **Localização com o app fechado.** A Apple pede justificativa. O texto de permissão e as notas para a revisão precisam dizer o mesmo que o app diz na tela de aceite.
 4. **Tela de abertura.** Pode haver um pequeno salto entre a tela de abertura e o app (a tela de abertura ocupa a tela toda; o app respeita a área do relógio). É estético; ajusto depois de ver no simulador.
-5. **Conta Apple.** Sem a conta de desenvolvedor aprovada (seção 5.1 do guia de lojas) dá para compilar e testar no simulador, mas não para enviar.
+5. **Conta Apple.** Resolvido em 12/12/2026: a conta do Instituto Agilizar está ativa e o envio ao TestFlight funciona.
 
 ## 8. Quem faz o quê
 
 | Quem | O quê |
 |---|---|
 | Quem estiver com o Mac | Rodar `./scripts/ios/compilar-no-mac.sh simulador` e mandar o resultado |
-| Abel | Ligar a compilação no GitHub (seção 3), se preferir não depender do Mac; informar o Team ID |
+| Abel | Apertar o botão de envio no GitHub quando houver versão nova (seção 3) |
 | David | Conta Apple e App Store Connect; decisões da seção 6; nada vai para revisão sem o "sim" dele |
 | Flux (eu) | Corrigir o que a compilação apontar; refazer o roteiro de demonstração; trocar as imagens se precisar |

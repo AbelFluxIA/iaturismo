@@ -790,3 +790,11 @@ Testes agressivos só na cópia de teste (porta 3002, contas falsas). Em produç
   - Nessa visita o botão **Copiar** do Tradutor falhou dentro do app ("Write permission denied"). **Corrigido** na 1.12 em todos os lugares que copiam (Tradutor, código Pix, link de convite, mural, conversa e roteiro do dia).
   - Depois da visita a conta voltou ao estado de exemplo (João Pessoa, 10 a 16/12): o roteiro que o avaliador criou tomava o lugar da "viagem atual".
 - **"Teste" vira "período grátis" (decisão do David, 10/12; versão 1.13, código 15, de 11/12):** Início ("Período grátis, sem cobrança"), lista de roteiros, Criar roteiro, tela da Guia e o selo da Guia que vem do servidor. Continuam com a palavra, de propósito: o aviso de teste das notificações, os recursos da V2 (só equipe) e a frase da tela de entrada no navegador que diz que os apps das lojas estão em fase de testes.
+
+## Primeiro envio do iPhone ao TestFlight (12/12)
+
+- A versão 1.13 (15) foi enviada ao TestFlight pelas máquinas Mac do GitHub e a Apple aceitou o arquivo. Não é envio para revisão; isso continua dependendo do "sim" do David.
+- Os quatro segredos da conta Apple foram cadastrados no repositório pelo Abel. Qualquer pessoa com acesso ao repositório refaz o envio pelo botão "Run workflow" (passo a passo na seção 3 de `APP_STORE_IPHONE.md`).
+- O processo de envio mudou em três pontos: usa o Xcode 26 (exigência da Apple), assina só na hora do envio (dispensa iPhone cadastrado) e confere o texto da chave antes de usar.
+- Aviso da Apple para abril de 2027: Xcode 27 e iOS 15 como mínimo. Anotado na seção 3 do mesmo documento.
+- Segue pendente: testar o app por dentro num iPhone, pelo TestFlight; página da loja; decisão sobre preços e compra dentro dos apps de loja.
