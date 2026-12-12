@@ -107,7 +107,9 @@ jobs:
           test -n "$EQUIPE_APPLE" && test -n "$CHAVE_ID" && test -n "$CHAVE_EMISSOR" && test -n "$ASC_KEY_P8" \
             || { echo "Faltam os segredos da Apple no repositório."; exit 1; }
           export CHAVE_ARQUIVO="$RUNNER_TEMP/AuthKey_$CHAVE_ID.p8"
-          printf '%s' "$ASC_KEY_P8" > "$CHAVE_ARQUIVO"
+          python3 scripts/ios/arrumar-chave.py "$CHAVE_ARQUIVO"
+          openssl pkey -in "$CHAVE_ARQUIVO" -noout \
+            || { echo "A chave da Apple (segredo ASC_KEY_P8) não abre: cole de novo o conteúdo do arquivo .p8."; exit 1; }
           set -o pipefail
           OPCOES="$RUNNER_TEMP/ExportOptions.plist"
           sed -e "s/__EQUIPE__/$EQUIPE_APPLE/" -e "s/__DESTINO__/upload/" scripts/ios/ExportOptions.plist > "$OPCOES"
