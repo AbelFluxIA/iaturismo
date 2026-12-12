@@ -33,7 +33,7 @@ permissions:
 
 jobs:
   compilar:
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
@@ -84,7 +84,7 @@ jobs:
   loja:
     if: github.event_name == 'workflow_dispatch' && inputs.enviar
     needs: compilar
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
