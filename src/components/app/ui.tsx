@@ -1,4 +1,4 @@
-import { ReactNode } from "react";
+import { ReactNode, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ChevronLeft, ChevronRight, Info, AlertTriangle, CheckCircle2, Shield } from "lucide-react";
 
@@ -158,4 +158,11 @@ export function mascararTelefone(phone: string | null | undefined) {
   const d = phone.replace(/\D/g, "");
   if (d.length < 10) return phone;
   return `+${d.slice(0, 2)} ${d.slice(2, 4)} *****-${d.slice(-4)}`;
+}
+
+// Foto de perfil da pessoa; sem foto (ou se ela não carregar), a inicial do nome. Usada no Perfil e no avatar do Início.
+export function FotoOuInicial({ foto, nome, className }: { foto?: string | null; nome: string; className: string }) {
+  const [falhou, setFalhou] = useState<string | null>(null);
+  if (foto && falhou !== foto) return <img src={foto} alt="" onError={() => setFalhou(foto)} className={`${className} rounded-full object-cover`} />;
+  return <>{(nome.trim().charAt(0) || "?").toUpperCase()}</>;
 }

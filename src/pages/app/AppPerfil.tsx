@@ -6,7 +6,7 @@ import { Camera, Instagram, LogOut, RefreshCw } from "lucide-react";
 import { procurarAtualizacao, versaoDoApp } from "@/lib/atualizacao";
 import { useClientAuth, API_URL } from "@/contexts/ClientAuthContext";
 import { useViagens } from "@/contexts/ViagensContext";
-import { LinhaMenu, Selo, TopBar, mascararTelefone } from "@/components/app/ui";
+import { LinhaMenu, Selo, TopBar, mascararTelefone, FotoOuInicial } from "@/components/app/ui";
 import { Instalar } from "@/components/Instalar";
 import { paginaSol } from "@/lib/paginas";
 import { lerPreferencias } from "@/pages/app/AppCriar";
@@ -91,7 +91,7 @@ export default function AppPerfil() {
             aria-label={fotoUrl ? "Trocar foto de perfil" : "Adicionar foto de perfil"}
             className="relative flex-none w-16 h-16 rounded-full bg-sol-sun flex items-center justify-center font-display font-extrabold text-2xl overflow-visible"
           >
-            {fotoUrl ? <img src={fotoUrl} alt="" className="w-16 h-16 rounded-full object-cover" /> : nome.charAt(0).toUpperCase()}
+            <FotoOuInicial foto={fotoUrl} nome={nome} className="w-16 h-16" />
             <span className="absolute -bottom-0.5 -right-0.5 w-7 h-7 rounded-full bg-sol-fundo text-white border-2 border-sol-areia flex items-center justify-center">
               {enviandoFoto ? <span className="w-3 h-3 rounded-full border-2 border-white border-t-transparent animate-spin" /> : <Camera size={14} />}
             </span>

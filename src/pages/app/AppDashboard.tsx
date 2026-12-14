@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { AlertTriangle, Camera, ChevronRight, ClipboardCheck, Gift, Languages, Lock, MapPin, MessageCircle, Navigation, Plus, Route, X } from "lucide-react";
 import { useClientAuth } from "@/contexts/ClientAuthContext";
 import { useFeitas, useRoteiro, useViagens } from "@/contexts/ViagensContext";
-import { BotaoSOS, Carregando, btnSecundario, cartao, formatarData, Aviso } from "@/components/app/ui";
+import { BotaoSOS, Carregando, btnSecundario, cartao, formatarData, Aviso, FotoOuInicial } from "@/components/app/ui";
 import { IconeTempo } from "@/components/app/IconeTempo";
 import { useAlbum } from "@/components/app/Album";
 import { useCidade } from "@/lib/cidade";
@@ -186,7 +186,7 @@ export default function AppDashboard() {
           <SinoDosAvisos />
           <BotaoSOS />
           <Link to="/app/perfil" aria-label="Perfil" className="flex-none w-11 h-11 rounded-full bg-sol-sun flex items-center justify-center font-display font-extrabold text-lg text-sol-fundo no-underline">
-            {primeiroNome.charAt(0).toUpperCase()}
+            <FotoOuInicial foto={profile?.cadastro?.fotoUrl} nome={primeiroNome} className="w-11 h-11" />
           </Link>
         </div>
         <CidadeETempo />
