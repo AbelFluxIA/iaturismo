@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback, createContext, useContext } from "react";
+import { useState, useEffect, useRef, useCallback, useMemo, createContext, useContext } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowRight, Camera, CreditCard, ExternalLink, FileText, Gift, Image as ImageIcon, Map as MapIcon, MapPin, Mic, Share2, Trash2 } from "lucide-react";
 import { useClientAuth, API_URL } from "@/contexts/ClientAuthContext";
@@ -6,7 +6,8 @@ import { semCompraNoApp } from "@/lib/loja";
 import { Carregando } from "@/components/app/ui";
 import { AceiteDeIA } from "@/components/app/AceiteDeIA";
 import { AVISO_DE_IA, Reportar } from "@/components/app/Reportar";
-import { posicaoAtual, posicaoSePermitida } from "@/lib/geo";
+import { posicaoAtual, posicaoSePermitida, queryDoMapa } from "@/lib/geo";
+import { CartaoDeLugar, useFotosLocaisLigadas } from "@/components/app/FotoParada";
 import { DEMO_RESPOSTA_CHAT } from "@/lib/demo";
 import { copiarTexto } from "@/lib/copiar";
 
@@ -39,7 +40,7 @@ function formatar(texto: string) {
 type Icone = "pdf" | "mapa" | "link" | "pagar" | "roteiro" | "mural" | "conta" | "indicar";
 type Botao =
   | { tipo: "interno"; para: string; rotulo: string; icone: Icone }
-  | { tipo: "externo"; url: string; rotulo: string; icone: Icone }
+  | { tipo: "externo"; url: string; rotulo: string; icone: Icone; lugar?: string; consulta?: string }
   | { tipo: "compartilhar"; url: string; rotulo: string; icone: Icone }
   | { tipo: "viagem"; url: string; codigo: string; rotulo: string; icone: Icone };
 
@@ -66,7 +67,7 @@ function classificar(url: string, lugar?: string): Botao {
   if (/\/mural\/[\w-]+/.test(url)) return { tipo: "interno", para: "/app/mural", rotulo: "Ver meu álbum", icone: "mural" };
   if (/\/stats\/[\w-]+/.test(url)) return { tipo: "interno", para: "/app/creditos", rotulo: "Ver minha conta", icone: "conta" };
   if (/\.pdf(\?|$)/i.test(url) || /travel-pdfs/.test(url)) return { tipo: "externo", url, rotulo: "Baixar o PDF do roteiro", icone: "pdf" };
-  if (/google\.[a-z.]+\/maps|maps\.app\.goo\.gl|goo\.gl\/maps/.test(url)) return { tipo: "externo", url, rotulo: lugar ? `Mapa: ${lugar}` : "Abrir no mapa", icone: "mapa" };
+  if (/google\.[a-z.]+\/maps|maps\.app\.goo\.gl|goo\.gl\/maps/.test(url)) return { tipo: "externo", url, rotulo: lugar ? `Mapa: ${lugar}` : "Abrir no mapa", icone: "mapa", lugar, consulta: queryDoMapa(url)?.trim() || undefined };
   if (/abacatepay\.com/.test(url)) return { tipo: "externo", url, rotulo: "Pagar e liberar", icone: "pagar" };
   if (/wa\.me\/.*ref(%3A|:)/i.test(url)) return { tipo: "compartilhar", url, rotulo: "Compartilhar meu link de indicação", icone: "indicar" };
   let host = "link";
@@ -173,11 +174,22 @@ function separar(conteudo: string) {
   return { texto, imagens, botoes };
 }
 
+// Quando a imagem termina de carregar a conversa cresce: rola de novo até o fim
+const RolarAoCarregar = createContext<() => void>(() => {});
+// Foto de cartão de lugar: só acompanha quem já está no fim da conversa (não puxa quem subiu para reler)
+const RolarSePerto = createContext<() => void>(() => {});
+
 const ICONES = { pdf: FileText, mapa: MapPin, link: ExternalLink, pagar: CreditCard, roteiro: MapIcon, mural: ImageIcon, conta: Gift, indicar: Share2 };
 
-function Botoes({ botoes: todos }: { botoes: Botao[] }) {
+// Lugares citados na resposta viram cartões (RA-SOL-12); foto em no máximo 3 por resposta (TODO-698)
+const FOTOS_POR_RESPOSTA = 3;
+
+function Botoes({ botoes: todos, cartoes = false, comFoto = false }: { botoes: Botao[]; cartoes?: boolean; comFoto?: boolean }) {
   const navigate = useNavigate();
   const { profile } = useClientAuth();
+  const fotosLigadas = useFotosLocaisLigadas();
+  const rolarSePerto = useContext(RolarSePerto);
+  let fotos = 0;
   // App baixado da loja (D-393): sem botão de pagamento, e o link da Guia abre a Guia, não a compra
   const botoes = semCompraNoApp(profile)
     ? todos.filter((b) => b.icone !== "pagar").map((b) => (b.tipo === "interno" && b.para.startsWith("/app/guia?renovar") ? { ...b, para: "/app/guia", rotulo: "Abrir a Guia Sol" } : b))
@@ -203,6 +215,11 @@ function Botoes({ botoes: todos }: { botoes: Botao[] }) {
             </button>
           );
         }
+        if (cartoes && b.icone === "mapa" && b.lugar && b.consulta) {
+          const foto = comFoto && fotosLigadas && fotos < FOTOS_POR_RESPOSTA;
+          if (foto) fotos++;
+          return <CartaoDeLugar key={i} nome={b.lugar} consulta={b.consulta} mapa={b.url} comFoto={foto} aoCarregar={rolarSePerto} />;
+        }
         const destaque = b.icone === "pagar" ? "bg-sol-sun text-sol-fundo" : "bg-white border-[1.5px] border-sol-borda text-sol-fundo";
         return (
           <a key={i} href={b.url} target="_blank" rel="noopener noreferrer" className={`${classe} ${destaque}`}>
@@ -227,8 +244,6 @@ function Digitando() {
   );
 }
 
-// Quando a imagem termina de carregar a conversa cresce: rola de novo até o fim
-const RolarAoCarregar = createContext<() => void>(() => {});
 
 function Imagens({ urls, local }: { urls: string[]; local?: string }) {
   const rolar = useContext(RolarAoCarregar);
@@ -248,6 +263,48 @@ function Imagens({ urls, local }: { urls: string[]; local?: string }) {
   );
 }
 
+// Listas longas (RA-SOL-12b): aparecem 5 itens e o resto fica atrás de "Ver mais"
+const ITEM_DE_LISTA = /^[ \t]*(?:[•*-][ \t]+|\d{1,2}[.)][ \t]+)\S/;
+const ITENS_VISIVEIS = 5;
+
+function dividirLista(texto: string) {
+  const linhas = texto.split("\n");
+  const itens = linhas.map((l, i) => (ITEM_DE_LISTA.test(l) ? i : -1)).filter((i) => i >= 0);
+  if (itens.length <= ITENS_VISIVEIS) return null;
+  const corte = itens[ITENS_VISIVEIS];
+  // O último item pode continuar na linha de baixo: vai até a próxima linha em branco
+  let fim = itens[itens.length - 1] + 1;
+  while (fim < linhas.length && linhas[fim].trim()) fim++;
+  return {
+    antes: linhas.slice(0, corte).join("\n").trimEnd(),
+    resto: linhas.slice(corte, fim).join("\n").trim(),
+    depois: linhas.slice(fim).join("\n").trim(),
+    quantos: itens.length - ITENS_VISIVEIS,
+  };
+}
+
+function Texto({ texto, classe = "" }: { texto: string; classe?: string }) {
+  const [aberto, setAberto] = useState(false);
+  const partes = useMemo(() => dividirLista(texto), [texto]);
+  if (!partes) return <div className={classe} dangerouslySetInnerHTML={{ __html: formatar(texto) }} />;
+  return (
+    <div className={classe}>
+      <div dangerouslySetInnerHTML={{ __html: formatar(partes.antes) }} />
+      {aberto ? (
+        <div dangerouslySetInnerHTML={{ __html: formatar(partes.resto) }} />
+      ) : (
+        <button type="button" onClick={() => setAberto(true)} aria-expanded={false} className="block min-h-[44px] mt-1 px-0 text-sm font-extrabold text-sol-mar underline">
+          Ver mais ({partes.quantos})
+        </button>
+      )}
+      {partes.depois && <div className="mt-2" dangerouslySetInnerHTML={{ __html: formatar(partes.depois) }} />}
+    </div>
+  );
+}
+
+// Foto nos cartões só nas respostas recentes: rolar a conversa antiga não gasta foto
+const RECENTE_MS = 12 * 60 * 60 * 1000;
+
 function Balao({ msg, aoReportar }: { msg: Message; aoReportar?: (texto: string) => void }) {
   const conteudo = msg.content.replace(/\[LOCALIZAÇÃO:[^\]]*\]\n?/g, "📍 Minha localização\n");
   const { texto, imagens, botoes } = separar(conteudo);
@@ -264,9 +321,9 @@ function Balao({ msg, aoReportar }: { msg: Message; aoReportar?: (texto: string)
   }
   return (
     <div className="self-start max-w-[86%] min-w-0 px-3.5 py-3 rounded-[18px_18px_18px_4px] bg-white border border-sol-linha text-[15px] leading-snug [overflow-wrap:anywhere]">
-      {texto && <div className={temImagem ? "mb-2" : ""} dangerouslySetInnerHTML={{ __html: formatar(texto) }} />}
+      {texto && <Texto texto={texto} classe={temImagem ? "mb-2" : ""} />}
       <Imagens urls={imagens} />
-      <Botoes botoes={botoes} />
+      <Botoes botoes={botoes} cartoes comFoto={!msg.createdAt || Date.now() - new Date(msg.createdAt).getTime() < RECENTE_MS} />
       {aoReportar && texto && (
         <p className="m-0 mt-2 pt-1.5 border-t border-sol-linha text-[11px] leading-snug text-sol-texto2">
           {AVISO_DE_IA}{" "}
@@ -312,6 +369,26 @@ function respostasRapidas(ultima?: Message): Rapida[] {
   return [];
 }
 
+// Botões prontos (RA-SOL-10): de entrada (pelo momento da pessoa) e de continuação (ligados à última resposta).
+// "tela" abre uma tela do app; "local" manda a posição junto; os outros enviam o texto como mensagem.
+interface BotaoPronto { texto: string; tela?: string; local?: boolean }
+const ENTRADA_PADRAO: BotaoPronto[] = [
+  { texto: "Criar um roteiro", tela: "/app/criar" },
+  { texto: "O que tem perto de mim?", local: true },
+  { texto: "Está aberto agora?" },
+  { texto: "Como está o tempo?", local: true },
+];
+const TELAS_DE_BOTAO = /^\/app\/(criar|roteiro|destinos|mural|guia|tradutor|seguranca)?(\?[\w=&-]*)?$/;
+// Nenhum botão executa pagamento, compra, cancelamento ou SOS (RA-SOL-04): o servidor já filtra; aqui é a segunda barreira
+const BOTAO_PROIBIDO = /\bpag(ar|o|ue|amento)|compr(ar|a|e)\b|assin(ar|atura)|cancel|\bsos\b|\bpix\b|R\$/i;
+function botoesValidos(lista: unknown, max: number): BotaoPronto[] {
+  if (!Array.isArray(lista)) return [];
+  return lista
+    .filter((b): b is BotaoPronto => !!b && typeof b.texto === "string" && b.texto.trim().length > 1 && b.texto.length <= 28 && !BOTAO_PROIBIDO.test(b.texto))
+    .filter((b) => b.tela === undefined || (typeof b.tela === "string" && TELAS_DE_BOTAO.test(b.tela)))
+    .slice(0, max);
+}
+
 const BOAS_VINDAS: Message = {
   role: "assistant",
   content: "Oi! Sou a Sol, sua assistente de viagens. ☀️\n\nPosso montar seu roteiro personalizado, tirar dúvidas sobre o destino ou te ajudar com o que precisar. Como posso ajudar?",
@@ -339,6 +416,10 @@ export default function AppChat({ modo = "sol" }: { modo?: "sol" | "guia" }) {
   const iaAceita = !!profile?.consentimentos?.ia_terceiros?.aceito;
   const precisaAceite = !!profile && !isDemo && !iaAceita;
   const [reportando, setReportando] = useState<string | null>(null);
+  // Botões prontos: os de entrada valem até a primeira mensagem desta visita; os de continuação, só para a última resposta
+  const [entrada, setEntrada] = useState<BotaoPronto[]>(ENTRADA_PADRAO);
+  const [continuacao, setContinuacao] = useState<{ botoes: BotaoPronto[]; resposta: string } | null>(null);
+  const [conversou, setConversou] = useState(false);
   useEffect(() => {
     if (busca.has("texto")) setBusca({}, { replace: true }); // texto já foi para o campo
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -359,10 +440,17 @@ export default function AppChat({ modo = "sol" }: { modo?: "sol" | "guia" }) {
     if (el) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
   }, []);
 
+  const rolarSePerto = useCallback(() => {
+    const el = logRef.current;
+    if (el && el.scrollHeight - el.scrollTop - el.clientHeight < 420) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+  }, []);
+
   const carregarHistorico = useCallback(async () => {
     const r = await fetch(`${API_URL}/api/app/chat/historico`, { headers: { Authorization: `Bearer ${token}` } });
     if (!r.ok) return null;
     const data = await r.json();
+    const daEntrada = botoesValidos(data.entrada, 4);
+    if (daEntrada.length >= 3) setEntrada((atual) => (JSON.stringify(atual) === JSON.stringify(daEntrada) ? atual : daEntrada));
     return ((data.messages ?? []) as Message[]).filter((m) => m.role === "user" || m.role === "assistant");
   }, [token]);
 
@@ -399,7 +487,7 @@ export default function AppChat({ modo = "sol" }: { modo?: "sol" | "guia" }) {
 
   useEffect(() => {
     scrollToBottom();
-  }, [messages, sending, scrollToBottom]);
+  }, [messages, sending, continuacao, scrollToBottom]);
 
   // Depois de enviar: a conversa salva no banco é a fonte (tem o texto do áudio,
   // a foto já salva e todas as mensagens da Sol). Sem ela, mostra a resposta.
@@ -418,6 +506,8 @@ export default function AppChat({ modo = "sol" }: { modo?: "sol" | "guia" }) {
     if (sending) return;
     const foto = await reduzirFoto(arquivo);
     const previa = URL.createObjectURL(foto);
+    setConversou(true);
+    setContinuacao(null);
     setMessages((prev) => [...prev.filter((m) => m !== BOAS_VINDAS), { role: "user", content: "", fotoLocal: previa, local: true }]);
     setSending(true);
     enviando.current = true;
@@ -452,6 +542,8 @@ export default function AppChat({ modo = "sol" }: { modo?: "sol" | "guia" }) {
       avisoNoChat("O áudio saiu vazio. Toque no microfone, fale e depois toque na seta para enviar.");
       return;
     }
+    setConversou(true);
+    setContinuacao(null);
     setMessages((prev) => [...prev.filter((m) => m !== BOAS_VINDAS), { role: "user", content: "🎤 Áudio", local: true }]);
     setSending(true);
     enviando.current = true;
@@ -470,6 +562,8 @@ export default function AppChat({ modo = "sol" }: { modo?: "sol" | "guia" }) {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) { avisoNoChat("Não consegui entender o áudio. Pode gravar de novo?"); return; }
       await mostrarResposta(res, data.reply ?? null);
+      const prontos = typeof data.reply === "string" ? botoesValidos(data.botoes, 3) : [];
+      if (prontos.length) setContinuacao({ botoes: prontos, resposta: data.reply.slice(0, 40) });
     } catch {
       avisoNoChat("Não consegui enviar o áudio. Confira sua internet e tente de novo.");
     } finally {
@@ -548,6 +642,8 @@ export default function AppChat({ modo = "sol" }: { modo?: "sol" | "guia" }) {
     if (!text || sending) return;
 
     if (!textoDireto) setInput("");
+    setConversou(true);
+    setContinuacao(null);
     setMessages((prev) => [...prev.filter((m) => m !== BOAS_VINDAS), { role: "user", content: text, local: true }]);
     setSending(true);
     enviando.current = true;
@@ -576,6 +672,8 @@ export default function AppChat({ modo = "sol" }: { modo?: "sol" | "guia" }) {
       }
       const data = await res.json();
       await mostrarResposta(res, data.reply ?? "Tive um problema. Tenta de novo?");
+      const prontos = res.ok && typeof data.reply === "string" ? botoesValidos(data.botoes, 3) : [];
+      if (prontos.length) setContinuacao({ botoes: prontos, resposta: data.reply.slice(0, 40) });
     } catch {
       setMessages((prev) => [
         ...prev,
@@ -593,6 +691,21 @@ export default function AppChat({ modo = "sol" }: { modo?: "sol" | "guia" }) {
   const limiteDia = profile?.regras?.chatMensagensDia;
   // Com a Guia já ativa, os botões "ativar / agora não" não fazem sentido
   const rapidas = sending ? [] : respostasRapidas(messages[messages.length - 1]).filter((r) => r.guia === undefined || !profile?.hasCompanion);
+
+  // Botões prontos na tela: somem enquanto a pessoa digita ou envia (RA-SOL-10d). Os de continuação só valem
+  // enquanto a resposta deles é a última da conversa (outra mensagem pode chegar pelo WhatsApp).
+  const ultima = messages[messages.length - 1];
+  const daResposta = continuacao && ultima?.role === "assistant" && ultima.content.startsWith(continuacao.resposta) ? continuacao.botoes : [];
+  const prontos: BotaoPronto[] = sending || gravando || input.trim() || rapidas.length > 0 || precisaAceite
+    ? []
+    : daResposta.length > 0 ? daResposta : !conversou ? entrada : [];
+
+  async function usarPronto(b: BotaoPronto) {
+    if (b.tela) { navegar(b.tela); return; }
+    if (!b.local) { sendMessage(b.texto); return; }
+    const c = await posicaoAtual(8000, { ligar: true });
+    sendMessage(c ? `[LOCALIZAÇÃO: lat=${c.lat.toFixed(6)}, lng=${c.lng.toFixed(6)}]\n${b.texto}` : b.texto);
+  }
 
   async function usarAtalho(a: (typeof ATALHOS_GUIA)[number]) {
     if (!a.local) {
@@ -643,9 +756,25 @@ export default function AppChat({ modo = "sol" }: { modo?: "sol" | "guia" }) {
       {precisaAceite ? <AceiteDeIA aoRecusar={() => navegar("/app")} /> : <>
       <div ref={logRef} role="log" aria-label="Conversa com a Sol" className="flex-1 min-h-0 overflow-y-auto overscroll-contain flex flex-col gap-3.5 px-4 py-4">
         <RolarAoCarregar.Provider value={scrollToBottom}>
-          {messages.map((msg, i) => <Balao key={i} msg={msg} aoReportar={msg === BOAS_VINDAS ? undefined : setReportando} />)}
+          <RolarSePerto.Provider value={rolarSePerto}>
+            {messages.map((msg, i) => <Balao key={i} msg={msg} aoReportar={msg === BOAS_VINDAS ? undefined : setReportando} />)}
+          </RolarSePerto.Provider>
         </RolarAoCarregar.Provider>
         {sending && <Digitando />}
+        {prontos.length > 0 && (
+          <div role="group" aria-label="Sugestões para continuar a conversa" className="self-stretch flex flex-wrap gap-2">
+            {prontos.map((b) => (
+              <button
+                key={b.texto}
+                type="button"
+                onClick={() => usarPronto(b)}
+                className="max-w-full min-h-[44px] px-4 rounded-full border-[1.5px] border-sol-mar bg-white text-sol-mar text-sm font-extrabold whitespace-nowrap overflow-hidden text-ellipsis"
+              >
+                {b.texto}
+              </button>
+            ))}
+          </div>
+        )}
         {rapidas.length > 0 && (
           <div className="self-start flex flex-wrap gap-2">
             {rapidas.map((r) => (

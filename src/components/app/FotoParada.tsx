@@ -85,3 +85,48 @@ export function FotoParada({ local, cidade }: { local: string | null; cidade: st
     </figure>
   );
 }
+
+// Cartão de um lugar citado na conversa (RA-SOL-09, RA-SOL-12): foto com o crédito, nome e "Como chegar".
+// A foto só é pedida quando o cartão aparece na tela; sem foto (não achou, limite do dia, recurso desligado),
+// fica só o nome com o botão.
+export function CartaoDeLugar({ nome, consulta, mapa, comFoto, aoCarregar }: { nome: string; consulta: string; mapa: string; comFoto: boolean; aoCarregar?: () => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [visivel, setVisivel] = useState(false);
+  const [falhou, setFalhou] = useState(false);
+  const foto = useFotoParada(comFoto ? consulta : null, "", visivel);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || visivel || !comFoto) return;
+    const obs = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setVisivel(true); obs.disconnect(); } }, { rootMargin: "150px" });
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, [visivel, comFoto]);
+
+  const rota = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(consulta)}`;
+  const temFoto = !!foto && !falhou;
+  return (
+    <div ref={ref} className="rounded-xl border border-sol-linha bg-sol-areia overflow-hidden">
+      {temFoto && (
+        <a href={urlSegura(mapa) ?? rota} target="_blank" rel="noopener noreferrer" className="block">
+          <img src={foto.url} alt={`Foto de ${nome}`} decoding="async" onLoad={aoCarregar} onError={() => setFalhou(true)} className="block w-full h-32 object-cover bg-sol-creme" />
+        </a>
+      )}
+      <div className="flex items-center gap-2 px-3 py-2">
+        <div className="flex-1 min-w-0">
+          <p className="m-0 text-sm font-extrabold text-sol-fundo truncate">{nome}</p>
+          {temFoto && (
+            <p className="m-0 text-[11px] text-sol-texto2 truncate">
+              Foto:{" "}
+              {urlSegura(foto.autorUrl) ? <a href={urlSegura(foto.autorUrl)!} target="_blank" rel="noopener noreferrer" className="text-sol-texto2">{foto.autor}</a> : foto.autor}
+              {" · Google Maps"}
+            </p>
+          )}
+        </div>
+        <a href={rota} target="_blank" rel="noopener noreferrer" aria-label={`Como chegar em ${nome}`} className="flex-none flex items-center min-h-[44px] px-3 rounded-full bg-white border-[1.5px] border-sol-borda text-[13px] font-bold text-sol-fundo no-underline whitespace-nowrap">
+          Como chegar
+        </a>
+      </div>
+    </div>
+  );
+}
