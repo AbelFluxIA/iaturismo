@@ -157,6 +157,7 @@ O Google recusou por dois motivos. Os dois estão resolvidos no app; falta só c
 
 ### 7.1 Arquivo novo para subir
 
+- **Versão 1.14 (código 16)**, de 14/12, assinada com a chave de envio: <https://pdrdpzzkxgyiigbclrpj.supabase.co/storage/v1/object/public/app-builds/sol-android-loja-v16.aab>. **Ainda não enviada ao Google**: a 1.13 (15) está em análise desde 12/12 e a 1.14 só sobe com o "sim" do David. O que muda em relação à 1.13: nenhuma tela do app de loja mostra preço, botão de compra ou Pix (D-393); botões prontos, "Ver mais" e cartões de lugar com foto na conversa; layout de tablet; foto dos destinos que vinham sem imagem. Para instalar direto num celular e testar: <https://pdrdpzzkxgyiigbclrpj.supabase.co/storage/v1/object/public/app-builds/sol-android-teste-v16.apk> (assinatura diferente da versão da loja: desinstale uma antes de instalar a outra).
 - **Versão 1.13 (código 15)**, de 11/12, assinada com a chave de envio: <https://pdrdpzzkxgyiigbclrpj.supabase.co/storage/v1/object/public/app-builds/sol-android-loja-v15.aab> (substitui as anteriores, códigos 12, 13 e 14). Desde a 12 mudou: o botão Copiar funciona dentro do app, o roteiro mostra os dias do calendário ("7 dias"), saem as linhas e cartões "em breve" e a palavra "teste" dá lugar a "período grátis".
 - O que mudou desde a versão recusada: fontes oficiais com link em cada alerta, aviso de que a Sol não é órgão do governo, viagem independente do roteiro, excluir roteiro, estimativa de gasto por dia e aviso de "sem ligação".
 

@@ -798,3 +798,19 @@ Testes agressivos só na cópia de teste (porta 3002, contas falsas). Em produç
 - O processo de envio mudou em três pontos: usa o Xcode 26 (exigência da Apple), assina só na hora do envio (dispensa iPhone cadastrado) e confere o texto da chave antes de usar.
 - Aviso da Apple para abril de 2027: Xcode 27 e iOS 15 como mínimo. Anotado na seção 3 do mesmo documento.
 - Segue pendente: testar o app por dentro num iPhone, pelo TestFlight; página da loja; decisão sobre preços e compra dentro dos apps de loja.
+
+## Pacote de 12/12 (rodada de 14/12)
+
+O detalhe, critério por critério, e as respostas às perguntas do David estão em `RESPOSTAS_DA_FLUX_2026-12-14.md`.
+
+- **Apps de loja sem preço, compra nem Pix (D-393, D-403):** feito. No servidor já vale para a 1.13 em análise; nas telas, a partir da 1.14. Navegador sem mudança.
+- **Layout de computador e tablet (RA-NAV-08, D-474):** feito e conferido nos dez critérios (25 telas em 1024, 1280, 1440 e 1920 px; zoom de 200%; redimensionar sem recarregar). Menu lateral a partir de 1024 px; 2 colunas a partir de 1200 px em Início, Perfil, Roteiros, Roteiro, Segurança, Álbum e Créditos; entrada e cadastro em cartão central.
+- **Botões prontos na conversa (RA-SOL-10):** feito no app. No WhatsApp, pronto e ligado só para os números da equipe (chave `BOTOES_WHATSAPP` no servidor: `equipe`, `true` ou desligado).
+- **Formato das respostas (RA-SOL-12) e fotos na conversa (RA-SOL-09):** resposta direta primeiro, itens curtos, "Ver mais" acima de 5 itens, "conferido em" só quando houve busca, cartões de lugar com foto, crédito e "Como chegar" (até 3 fotos por resposta, no teto diário que já existia). Faltam no cartão a distância e o selo "aberto agora"; foto no WhatsApp e vídeo não entraram.
+- **Ajuste na conversa replicado no app (RA-SOL-11):** só o que já existia (criar roteiro e trocar parada), agora com o botão "Abrir o roteiro" depois da troca. O resto da lista não existe.
+- **Indicação no WhatsApp com a regra do app (D-462):** feito nos textos e na contagem. Segue no servidor o prêmio antigo de 1 roteiro grátis quando o indicado paga; aguarda decisão.
+- **Conta de demonstração das lojas:** passa a se manter sozinha (volta ao estado de exemplo depois de cada visita e refaz o roteiro de exemplo quando ele tem 3 dias ou mais).
+- **Destinos sem foto (Bananeiras, Ingá):** quando o artigo da Wikipédia não tem foto, o app busca no Wikimedia Commons.
+- **Site:** `robots.txt` com `Claude-SearchBot` e `Claude-User`, no ar.
+- **Versões:** Android 1.14 (código 16) pronto, não enviado ao Google. iPhone sem mudança: 1.13 (15), em análise.
+- **Atenção para depois de 31/12:** com o fim da liberação da Guia, o app de loja fica sem preço e sem ter como contratar. Decidir antes: estender o período grátis nos apps de loja ou entrar com a compra pela loja.

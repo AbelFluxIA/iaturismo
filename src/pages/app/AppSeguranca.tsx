@@ -88,6 +88,8 @@ export default function AppSeguranca() {
     <div className="flex flex-col">
       <TopBar title="Segurança" back="/app" sos={false} />
       <div className="flex flex-col gap-3 px-5">
+<div className="sol-duas">
+<div className="sol-col">
         <button type="button" onClick={() => (sosAceito ? setSos(true) : setPedindoAceite(true))} className="flex items-center gap-4 p-[18px] rounded-[20px] bg-sol-sos text-white text-left">
           <span className="flex-none w-16 h-16 rounded-full border-[3px] border-white flex items-center justify-center font-display font-extrabold text-lg">SOS</span>
           <span className="flex flex-col gap-1">
@@ -156,6 +158,8 @@ export default function AppSeguranca() {
           </button>
         )}
 
+</div>
+<div className="sol-col">
         <TituloSecao>Alertas de risco</TituloSecao>
         {chuva ? (
           <div className="flex items-start gap-2.5 p-3.5 rounded-2xl bg-sol-atencao border-[1.5px] border-sol-atencao-borda text-sol-atencao-texto text-sm leading-snug">
@@ -187,6 +191,8 @@ export default function AppSeguranca() {
         <p className="m-0 text-[13px] leading-snug text-sol-texto2">
           A Sol e a Guia Sol são um apoio informativo. Não prestam atendimento de emergência, não enviam socorro e não substituem a orientação de autoridades.
         </p>
+</div>
+</div>
       </div>
     </div>
   );
