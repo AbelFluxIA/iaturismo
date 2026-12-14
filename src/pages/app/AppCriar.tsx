@@ -3,6 +3,7 @@ import AvisosNoCelular from "@/components/app/AvisosNoCelular";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Check, ChevronRight, MessageCircle, Minus, Pencil, Plus, Sparkles, SlidersHorizontal } from "lucide-react";
 import { useClientAuth, API_URL } from "@/contexts/ClientAuthContext";
+import { semCompraNoApp } from "@/lib/loja";
 import { useViagens } from "@/contexts/ViagensContext";
 import { Aviso, TopBar, btnPrimario, btnSecundario, cartao, formatarData } from "@/components/app/ui";
 import { urlSegura } from "@/lib/utils";
@@ -158,6 +159,7 @@ export default function AppCriar() {
   const gratis = profile?.ofertas?.gratisDuranteTeste;
   const regras = profile?.regras;
   const comGuia = !!profile?.hasCompanion;
+  const semCompra = semCompraNoApp(profile); // app baixado da loja: sem preço nem Pix (D-393)
   const maxDias = (comGuia ? regras?.maxDiasComGuia : regras?.maxDiasSemGuia) ?? (comGuia ? 7 : 5);
   const pernoite = r.saida > r.chegada;
   // Preço do roteiro, a mesma conta do servidor: no modo de teste e com a Guia nada é cobrado;
@@ -172,7 +174,9 @@ export default function AppCriar() {
     ? "" // em fase de teste não aparece frase nenhuma (pedido do fundador em 14/11)
     : comGuia
       ? `Com a Guia: até ${regras?.guiaRoteirosSemana ?? 30} roteiros por semana, sem cobrança por dia.`
-      : `Sem a Guia: ${regras?.roteirosGratisSemana ?? 2} roteiros grátis por semana, 1 dia cada. Cada dia a mais custa R$ ${(regras?.diaRoteiroPreco ?? 4.9).toFixed(2).replace(".", ",")}.`;
+      : semCompra
+        ? `Sem a Guia: ${regras?.roteirosGratisSemana ?? 2} roteiros grátis por semana, 1 dia cada.`
+        : `Sem a Guia: ${regras?.roteirosGratisSemana ?? 2} roteiros grátis por semana, 1 dia cada. Cada dia a mais custa R$ ${(regras?.diaRoteiroPreco ?? 4.9).toFixed(2).replace(".", ",")}.`;
 
   // ─── Gerando ───
   const [gerando, setGerando] = useState<{ estado: "enviando" | "esperando" | "pronto" | "pagar" | "demorou" | "erro"; id?: string; texto?: string }>({ estado: "enviando" });
@@ -246,6 +250,7 @@ export default function AppCriar() {
       const data = await res.json().catch(() => ({}));
       // Dias além do grátis: cria a cobrança e abre o Pix; o roteiro sai quando o pagamento cai
       if (res.status === 402 && data.pagamento) {
+        if (semCompra) { setGerando({ estado: "erro", texto: "Neste app, o roteiro sem a Guia Sol tem 1 dia. Escolha voltar no mesmo dia ou no dia seguinte." }); return; }
         const pg = await fetch(`${API_URL}/api/app/pagamento`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ tipo: "roteiro", pedido }) });
         const d = await pg.json().catch(() => ({}));
         if (!pg.ok || !d.ref) { setGerando({ estado: "erro", texto: d.error }); return; }
@@ -256,7 +261,7 @@ export default function AppCriar() {
       if (!res.ok) { setGerando({ estado: "erro", texto: data.error }); return; }
       const reply: string = data.reply ?? "";
       const link = reply.match(/https?:\/\/\S+/)?.[0];
-      if (link && /pag|abacate|R\$/i.test(reply)) { setGerando({ estado: "pagar", texto: link }); return; }
+      if (link && /pag|abacate|R\$/i.test(reply)) { setGerando(semCompra ? { estado: "erro", texto: "Não foi possível criar este roteiro por aqui agora." } : { estado: "pagar", texto: link }); return; }
       setGerando({ estado: "esperando" });
       const antes = Number(data.roteirosAntes ?? 0);
       const inicio = Date.now();
@@ -371,7 +376,18 @@ export default function AppCriar() {
 
           {gratis ? (
             <p className="m-0 -mt-2 text-xs text-sol-texto2">No período grátis, o roteiro não é cobrado (até {maxDias} dias). Esta viagem: {diasViagem} {diasViagem === 1 ? "dia" : "dias"}.</p>
-          ) : comGuia ? null : diasPagos === 0 ? (
+          ) : comGuia ? null : semCompra ? (
+            diasPagos === 0 ? (
+              <p className="m-0 -mt-2 text-xs text-sol-texto2">Roteiro de 1 dia (voltar no mesmo dia ou no dia seguinte conta 1 dia).</p>
+            ) : (
+              <div role="status" className="-mt-1 flex flex-col gap-2 px-3.5 py-3 rounded-[14px] border bg-sol-atencao border-sol-atencao-borda text-sm text-sol-atencao-texto">
+                <span><strong>Sem a Guia Sol, o roteiro neste app tem 1 dia.</strong> Sua viagem tem {diasViagem} dias ({formatarData(r.chegada)} a {formatarData(r.saida)}).</span>
+                <button type="button" onClick={() => set({ saida: somarDias(r.chegada, 1) })} className="self-start min-h-[40px] px-3 rounded-xl bg-white border-[1.5px] border-sol-borda text-sol-fundo font-bold">
+                  Fazer só 1 dia
+                </button>
+              </div>
+            )
+          ) : diasPagos === 0 ? (
             <p className="m-0 -mt-2 text-xs text-sol-texto2">
               Roteiro de 1 dia: grátis (voltar no mesmo dia ou no dia seguinte conta 1 dia). Cada dia a mais custa {reais(precoDia)}. Com a <Link to="/app/guia" className="font-bold text-sol-mar">Guia Sol</Link>, até 7 dias sem pagar por dia.
             </p>

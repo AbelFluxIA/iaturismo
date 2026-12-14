@@ -6,6 +6,7 @@ import { useViagens } from "@/contexts/ViagensContext";
 import { Aviso, Carregando, TopBar, btnPrimario, btnSecundario, cartao } from "@/components/app/ui";
 import { urlSegura } from "@/lib/utils";
 import { copiarTexto } from "@/lib/copiar";
+import { semCompraNoApp } from "@/lib/loja";
 
 // Pagamento dentro do app: Pix na tela (QR Code + copia e cola), sem formulário.
 // A tela consulta o servidor a cada poucos segundos e libera sozinha quando o Pix cai.
@@ -22,8 +23,9 @@ const descricao = (p: Pagamento) =>
 
 export default function AppPagar() {
   const { ref } = useParams();
-  const { token, refreshProfile } = useClientAuth();
+  const { token, refreshProfile, profile } = useClientAuth();
   const { recarregar } = useViagens();
+  const semCompra = semCompraNoApp(profile); // app baixado da loja: não há pagamento por aqui (D-393, D-403)
   const [p, setP] = useState<Pagamento | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [copiado, setCopiado] = useState(false);
@@ -69,6 +71,17 @@ export default function AppPagar() {
     copiarTexto(p.brCode).then((ok) => { if (!ok) return; setCopiado(true); setTimeout(() => setCopiado(false), 2500); });
   }
 
+  if (semCompra) {
+    return (
+      <div className="flex flex-col">
+        <TopBar title="Guia Sol" back="/app" />
+        <div className="flex flex-col gap-3 px-5">
+          <Aviso>A compra não está disponível neste app.</Aviso>
+          <Link to="/app" className={`${btnPrimario} no-underline`}>Voltar ao início</Link>
+        </div>
+      </div>
+    );
+  }
   if (!p && !erro) return <Carregando />;
   const vencido = !!p?.expiraEm && new Date(p.expiraEm).getTime() < agora;
 

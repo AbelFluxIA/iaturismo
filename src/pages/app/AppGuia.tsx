@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import AppChat from "@/pages/app/AppChat";
 import { CalendarClock, Camera, Check, CloudRain, MapPin, MessageCircle, Plus, Search, UtensilsCrossed } from "lucide-react";
 import { useClientAuth, API_URL } from "@/contexts/ClientAuthContext";
+import { semCompraNoApp } from "@/lib/loja";
 import { useViagens } from "@/contexts/ViagensContext";
 import { Aviso, Carregando, btnPrimario, btnSecundario, cartao, formatarData } from "@/components/app/ui";
 import { nomeCurto } from "@/lib/roteiro";
@@ -30,7 +31,9 @@ export default function AppGuia() {
   const liberadaAte = profile?.guia?.liberadaAte ?? null;
   const falta = !!liberadaAte && !!profile && !profile.hasCompanion && !isDemo;
   useEffect(() => { if (falta) void refreshProfile(); }, [falta]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (profile?.hasCompanion && !renovar) return <AppChat modo="guia" />;
+  // No app baixado da loja não há compra: quem tem a Guia vai direto para a conversa
+  const semCompra = semCompraNoApp(profile);
+  if (profile?.hasCompanion && (!renovar || semCompra)) return <AppChat modo="guia" />;
   if ((profileLoading && !profile) || viagens === null) return <Carregando />;
 
   async function ativar() {
@@ -86,7 +89,7 @@ export default function AppGuia() {
         <span className="flex-none w-12 h-12 rounded-2xl bg-sol-sun text-sol-fundo flex items-center justify-center"><MessageCircle size={26} /></span>
         <h2 className="m-0 font-display font-extrabold text-2xl leading-tight">Uma guia do seu lado na viagem, em tempo real</h2>
         <p className="m-0 text-sm text-sol-azul-suave leading-snug">Especializada no seu roteiro e na sua cidade, do primeiro ao último dia. Também no WhatsApp.</p>
-        <span className="mt-1 self-start px-3 py-1.5 rounded-full bg-sol-sun text-sol-fundo text-sm font-extrabold">{liberadaAte ? `Liberada para todos até ${formatarData(liberadaAte)}` : `A partir de ${preco(regras?.guiaPrecoDia ?? 9.9)} por dia`}</span>
+        <span className="mt-1 self-start px-3 py-1.5 rounded-full bg-sol-sun text-sol-fundo text-sm font-extrabold">{liberadaAte ? `Liberada para todos até ${formatarData(liberadaAte)}` : semCompra ? "Acompanhamento na viagem" : `A partir de ${preco(regras?.guiaPrecoDia ?? 9.9)} por dia`}</span>
       </section>
 
       <ul className={`${cartao} m-0 p-0 list-none flex flex-col overflow-hidden`}>
@@ -104,7 +107,7 @@ export default function AppGuia() {
         <Aviso tom="ok">Sua Guia Sol está ativa até <strong>{formatarData(guia.ate)}</strong>. O que você comprar agora começa a valer depois desse dia.</Aviso>
       )}
       {!ativa && guia?.terminouEm && (
-        <Aviso>Sua Guia Sol terminou em <strong>{formatarData(guia.terminouEm)}</strong>. Você pode assinar de novo quando quiser.</Aviso>
+        <Aviso>Sua Guia Sol terminou em <strong>{formatarData(guia.terminouEm)}</strong>.{semCompra ? "" : " Você pode assinar de novo quando quiser."}</Aviso>
       )}
 
       {liberadaAte ? null : semViagem ? (
@@ -112,6 +115,14 @@ export default function AppGuia() {
           <Aviso>A Guia Sol acompanha um roteiro seu. Para ativar, crie um roteiro primeiro.</Aviso>
           <Link to="/app/criar" className={`${btnPrimario} no-underline`}><Plus size={18} strokeWidth={2.4} /> Criar roteiro</Link>
         </>
+      ) : semCompra ? (
+        profile?.ofertas?.gratisDuranteTeste && !ativa ? (
+          <button type="button" disabled={estado.carregando} onClick={ativar} className={btnPrimario}>
+            <Check size={18} strokeWidth={2.6} /> Ativar no período grátis
+          </button>
+        ) : (
+          <Aviso>No momento, a Guia Sol não pode ser ativada por este app.</Aviso>
+        )
       ) : (
         <>
           <button type="button" disabled={estado.carregando} onClick={() => comprar("guia_dia")} className={`${btnPrimario} justify-between`}>

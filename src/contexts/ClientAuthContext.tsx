@@ -17,7 +17,8 @@ export interface ClientProfile {
   originCity?: string | null;
   groupType?: string | null;
   touristProfile?: string | null;
-  ofertas?: { gratisDuranteTeste: boolean; guiaPreco: string };
+  // semCompra: app baixado da loja, sem preço, botão de compra nem Pix (D-393)
+  ofertas?: { gratisDuranteTeste: boolean; guiaPreco: string; semCompra?: boolean };
   cota?: { usados: number; limite: number; renovaEm: string };
   cadastro?: {
     nascimento: string | null;

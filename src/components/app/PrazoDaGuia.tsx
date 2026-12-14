@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { CalendarClock } from "lucide-react";
 import { useClientAuth } from "@/contexts/ClientAuthContext";
 import { formatarData } from "@/components/app/ui";
+import { semCompraNoApp } from "@/lib/loja";
 
 // Prazo da Guia Sol no Início (RA-GUI-04): avisa quando faltam 3 dias ou menos e, quando
 // termina, pergunta se a pessoa quer manter a Guia. "Agora não" some com o cartão neste
@@ -15,7 +16,8 @@ export default function PrazoDaGuia() {
   const { profile, isDemo } = useClientAuth();
   const [visto, setVisto] = useState(lerVisto);
   const g = profile?.guia;
-  if (!g || isDemo || g.liberadaAte) return null; // com a Guia liberada para todos, ninguém é chamado a renovar
+  // Com a Guia liberada para todos, ninguém é chamado a renovar; no app baixado da loja não há compra (D-393)
+  if (!g || isDemo || g.liberadaAte || semCompraNoApp(profile)) return null;
 
   const acabando = g.ativa && g.ate && g.diasRestantes !== null && g.diasRestantes <= 3;
   const acabou = !g.ativa && !!g.terminouEm;

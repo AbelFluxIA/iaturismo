@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback, createContext, useContext } f
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowRight, Camera, CreditCard, ExternalLink, FileText, Gift, Image as ImageIcon, Map as MapIcon, MapPin, Mic, Share2, Trash2 } from "lucide-react";
 import { useClientAuth, API_URL } from "@/contexts/ClientAuthContext";
+import { semCompraNoApp } from "@/lib/loja";
 import { Carregando } from "@/components/app/ui";
 import { AceiteDeIA } from "@/components/app/AceiteDeIA";
 import { AVISO_DE_IA, Reportar } from "@/components/app/Reportar";
@@ -174,8 +175,13 @@ function separar(conteudo: string) {
 
 const ICONES = { pdf: FileText, mapa: MapPin, link: ExternalLink, pagar: CreditCard, roteiro: MapIcon, mural: ImageIcon, conta: Gift, indicar: Share2 };
 
-function Botoes({ botoes }: { botoes: Botao[] }) {
+function Botoes({ botoes: todos }: { botoes: Botao[] }) {
   const navigate = useNavigate();
+  const { profile } = useClientAuth();
+  // App baixado da loja (D-393): sem botão de pagamento, e o link da Guia abre a Guia, não a compra
+  const botoes = semCompraNoApp(profile)
+    ? todos.filter((b) => b.icone !== "pagar").map((b) => (b.tipo === "interno" && b.para.startsWith("/app/guia?renovar") ? { ...b, para: "/app/guia", rotulo: "Abrir a Guia Sol" } : b))
+    : todos;
   if (botoes.length === 0) return null;
   return (
     <div className="flex flex-col gap-2 mt-2.5">
