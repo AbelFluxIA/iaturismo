@@ -250,6 +250,8 @@ function TelaSOS({ contatos, mensagem, fechar }: { contatos: Contato[]; mensagem
         <button type="button" onClick={fechar} className="flex items-center gap-1 min-h-[44px] px-3 font-bold text-sol-fundo"><X size={18} /> Cancelar</button>
       </div>
       <div className="flex flex-col gap-3 px-5">
+<div className="sol-duas">
+<div className="sol-col">
         <p className="m-0 text-sm leading-snug text-sol-texto2">O SOS prepara a mensagem com a sua localização para seus contatos e mostra os telefones da polícia e dos bombeiros. A Sol não presta atendimento de emergência nem envia socorro.</p>
 
         {!pronto ? (
@@ -294,10 +296,14 @@ function TelaSOS({ contatos, mensagem, fechar }: { contatos: Contato[]; mensagem
           </>
         )}
 
+</div>
+<div className="sol-col">
         <div className="grid grid-cols-2 gap-2">
           <a href="tel:190" className="flex items-center justify-center gap-2 min-h-[56px] rounded-2xl bg-sol-sos text-white font-extrabold no-underline"><Phone size={18} /> Polícia 190</a>
           <a href="tel:193" className="flex items-center justify-center gap-2 min-h-[56px] rounded-2xl bg-sol-sos text-white font-extrabold no-underline"><Phone size={18} /> Bombeiros 193</a>
         </div>
+</div>
+</div>
       </div>
     </div>
   );

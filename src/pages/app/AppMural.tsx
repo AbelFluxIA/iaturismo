@@ -102,6 +102,8 @@ export default function AppMural() {
     <div className="flex flex-col">
       <TopBar title="Álbum" step={total ? `${total} ${total === 1 ? "foto" : "fotos"}` : undefined} back="/app" />
       <div className="flex flex-col gap-4 px-5">
+<div className="sol-duas">
+<div className="sol-col">
         <EnviarFotos aoTerminar={recarregar} envio={album?.envio} />
 
         {total === 0 ? (
@@ -124,6 +126,8 @@ export default function AppMural() {
           ))
         )}
 
+</div>
+<div className="sol-col">
         <Link to="/app/viagem/nova?passada=1" data-viagem-passada className="flex items-center gap-3 min-h-[56px] px-4 rounded-[14px] border-[1.5px] border-dashed border-sol-mar text-sol-mar no-underline">
           <Plus size={20} className="flex-none" />
           <span className="flex-1 flex flex-col"><span className="text-[15px] font-extrabold leading-tight">Guardar uma viagem que já aconteceu</span><span className="text-xs font-semibold">Sem roteiro: só o álbum, com as fotos que você já tem</span></span>
@@ -132,6 +136,8 @@ export default function AppMural() {
         <Aviso tom="neutro">
           Só você vê o álbum inteiro. O link de cada viagem mostra só as fotos daquela viagem, vale 7 dias e pode ser desligado. Com a Sol Guia ativa, cada foto ganha um comentário da Sol.
         </Aviso>
+</div>
+</div>
       </div>
     </div>
   );

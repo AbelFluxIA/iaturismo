@@ -184,8 +184,9 @@ export default function Entrar() {
   );
 
   return (
-    <div className="min-h-screen flex flex-col bg-sol-areia font-corpo text-sol-fundo">
-      <div className="flex-1 flex flex-col w-full max-w-[430px] mx-auto px-6 pt-10 pb-10">
+    <div className="min-h-screen flex flex-col min-[720px]:justify-center bg-sol-areia font-corpo text-sol-fundo">
+      {/* No computador e no tablet, a tela fica num cartão central de até 480 px, com o fundo areia em volta (RA-NAV-08f) */}
+      <div className="flex-1 flex flex-col w-full max-w-[430px] mx-auto px-6 pt-10 pb-10 min-[720px]:flex-none min-[720px]:max-w-[480px] min-[720px]:min-h-[620px] min-[720px]:my-10 min-[720px]:px-10 min-[720px]:rounded-[28px] min-[720px]:bg-white min-[720px]:border min-[720px]:border-sol-linha min-[720px]:shadow-[0_10px_40px_rgba(14,47,69,0.10)]">
         {step === "inicio" && (
           <>
             <div className="flex justify-center items-center h-[300px] mt-2">

@@ -123,5 +123,35 @@
   }
 }
 
+/* Telas de painel em 2 colunas no computador (RA-NAV-08e). Abaixo de 1200 px as divisões não existem para o
+   layout (display: contents): a tela fica igual à do celular. */
+.sol-duas, .sol-duas > .sol-col { display: contents; }
+@media (min-width: 1200px) {
+  [data-coluna="painel"] .sol-duas {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+  }
+  [data-coluna="painel"] .sol-duas > .sol-col {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+  }
+  [data-coluna="painel"] .sol-duas > .sol-inteira { grid-column: 1 / -1; }
+
+  /* Lista de roteiros: os cartões de viagem ficam em 2 por linha; títulos, abas e avisos ocupam a linha inteira */
+  [data-coluna="painel"] .sol-grade {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 12px 20px;
+    align-items: start;
+  }
+  [data-coluna="painel"] .sol-grade > * { grid-column: 1 / -1; }
+  [data-coluna="painel"] .sol-grade > a[href^="/app/roteiro?id="],
+  [data-coluna="painel"] .sol-grade > [data-viagem-sem-roteiro] { grid-column: auto; }
+}
+
 /* Botões do mapa com alvo de toque de 44px */
 .maplibregl-ctrl.maplibregl-ctrl-group button { width: 44px !important; height: 44px !important; }

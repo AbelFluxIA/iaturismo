@@ -80,6 +80,8 @@ export default function AppCreditos() {
     <div className="flex flex-col">
       <TopBar title="Créditos e indicações" back="/app/perfil" />
       <div className="flex flex-col gap-3 px-5">
+<div className="sol-duas">
+<div className="sol-col">
         {/* Dias de Guia ganhos por indicação */}
         <section className="flex flex-col gap-1 px-4 py-3.5 rounded-2xl bg-sol-fundo text-white">
           <span className="font-display font-extrabold text-[30px] leading-none text-sol-sun">{plural(dias?.disponiveis ?? 0, "dia", "dias")} de Guia Sol</span>
@@ -150,6 +152,8 @@ export default function AppCreditos() {
           <div className={`${cartao} p-4 text-sm text-sol-texto2`}>Seu link de convite aparece aqui depois que você concluir o cadastro.</div>
         )}
 
+</div>
+<div className="sol-col">
         <section className={`${cartao} flex flex-col gap-2.5 p-4`}>
           <h2 className="m-0 text-base font-extrabold">Como funciona</h2>
           {[
@@ -169,6 +173,8 @@ export default function AppCreditos() {
           <p className="m-0 text-[13px] text-sol-texto2">Você também tem {plural(creditos, "crédito", "créditos")} de roteiro. <Link to="/app/criar" className="font-bold text-sol-mar">Criar roteiro</Link></p>
         )}
         {!profile?.hasCompanion && <Link to="/app/guia" className={`${btnSecundario} no-underline`}>Conhecer a Guia Sol</Link>}
+</div>
+</div>
       </div>
     </div>
   );

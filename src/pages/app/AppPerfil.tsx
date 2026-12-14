@@ -81,6 +81,8 @@ export default function AppPerfil() {
     <div className="flex flex-col">
       <TopBar title="Perfil" back="/app" />
       <div className="flex flex-col gap-3 px-5">
+<div className="sol-duas">
+<div className="sol-col">
         <div className="flex items-center gap-3.5">
           {/* Foto de perfil: toque para trocar (abre a câmera ou a galeria) */}
           <button
@@ -122,6 +124,8 @@ export default function AppPerfil() {
 
         <ModoEquipe />
 
+</div>
+<div className="sol-col">
         <nav aria-label="Conta" className="flex flex-col rounded-[18px] bg-white border border-sol-linha overflow-hidden">
           <LinhaMenu to="/app/config" titulo="Minha conta e viagem" detalhe={profile?.destination ?? undefined} />
           {!ehNativo && <LinhaMenu titulo="WhatsApp associado" detalhe={mascararTelefone(profile?.phone || phone)} emBreve />}
@@ -168,6 +172,8 @@ export default function AppPerfil() {
         </button>
         {resultado && <span role="status" className="text-xs text-center text-sol-texto2">{resultado}</span>}
       </div>
+</div>
+</div>
       </div>
     </div>
   );

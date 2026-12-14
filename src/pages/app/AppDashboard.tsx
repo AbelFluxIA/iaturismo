@@ -197,6 +197,10 @@ export default function AppDashboard() {
         )}
       </header>
 
+      {/* Computador (1200 px ou mais): duas colunas, RA-NAV-08e. No celular estas divisões não existem (display: contents). */}
+      <div className="sol-duas">
+      <div className="sol-col">
+
       {/* Com aviso de tempo da Guia (INMET, tempestade), o cartão de previsão de chuva não repete o assunto */}
       {atual && !temAvisoDeClima && <AlertaChuva viagem={atual} />}
       {/* Comunicados da equipe e avisos da Guia (alerta de tempo, evento hoje, parada fechada) */}
@@ -274,6 +278,8 @@ export default function AppDashboard() {
           <ChevronRight size={20} className="flex-none" />
         </Link>
       </section>
+      </div>
+      <div className="sol-col">
 
       <MuralDeViagens />
 
@@ -281,6 +287,8 @@ export default function AppDashboard() {
 
       {/* Lugares perto de onde a pessoa está: no fim do Início (pedido de quem testou) */}
       <PertoDeVoce />
+      </div>
+      </div>
     </div>
   );
 }

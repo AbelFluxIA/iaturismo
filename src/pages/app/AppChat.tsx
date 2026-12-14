@@ -442,7 +442,7 @@ export default function AppChat({ modo = "sol" }: { modo?: "sol" | "guia" }) {
 
   const rolarSePerto = useCallback(() => {
     const el = logRef.current;
-    if (el && el.scrollHeight - el.scrollTop - el.clientHeight < 420) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+    if (el && el.scrollHeight - el.scrollTop - el.clientHeight < 700) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
   }, []);
 
   const carregarHistorico = useCallback(async () => {

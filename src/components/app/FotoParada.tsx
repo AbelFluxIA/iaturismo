@@ -106,7 +106,7 @@ export function CartaoDeLugar({ nome, consulta, mapa, comFoto, aoCarregar }: { n
   const rota = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(consulta)}`;
   const temFoto = !!foto && !falhou;
   return (
-    <div ref={ref} className="rounded-xl border border-sol-linha bg-sol-areia overflow-hidden">
+    <div ref={ref} className="w-full max-w-[420px] rounded-xl border border-sol-linha bg-sol-areia overflow-hidden">
       {temFoto && (
         <a href={urlSegura(mapa) ?? rota} target="_blank" rel="noopener noreferrer" className="block">
           <img src={foto.url} alt={`Foto de ${nome}`} decoding="async" onLoad={aoCarregar} onError={() => setFalhou(true)} className="block w-full h-32 object-cover bg-sol-creme" />

@@ -14,6 +14,7 @@ import { MiniFotoParada, localDaParada, useFotosLocaisLigadas } from "@/componen
 import type { PontoMapa, TrechoMapa } from "@/components/app/MapaRoteiro";
 import { descreverTempo, distanciaKm, geocode, previsao, queryDoMapa, rotaPorTrechos, type Coord, type PrevisaoDia } from "@/lib/geo";
 import { urlSegura } from "@/lib/utils";
+import { useLarguraMinima } from "@/lib/tela";
 import {
   itensChecklist, chaveAtividade, diaDaViagem, horaInicio, indiceDoDia, lerChecklist, nomeCurto, parseItinerary, rotuloDia, situacao, type Viagem, type ViagemReal,
   diasDaViagem,
@@ -72,7 +73,7 @@ function MeusRoteiros() {
   const gratis = profile?.ofertas?.gratisDuranteTeste;
 
   return (
-    <div className="flex flex-col gap-3 px-5 pt-7">
+    <div className="sol-grade flex flex-col gap-3 px-5 pt-7">
       <header className="flex items-center gap-2">
         <h1 className="flex-1 m-0 font-display font-extrabold text-[28px] tracking-tight">Meus roteiros</h1>
       </header>
@@ -262,6 +263,9 @@ function RoteiroDetalhe() {
   const [params, setParams] = useSearchParams();
   const abaParam = params.get("aba");
   const aba: Aba = abaParam === "mapa" || abaParam === "album" || abaParam === "info" ? abaParam : "dia";
+  // No computador (1200 px ou mais) o dia a dia e o mapa aparecem lado a lado
+  const telaLarga = useLarguraMinima(1200);
+  const ladoALado = telaLarga && (aba === "dia" || aba === "mapa");
   const idParam = params.get("id");
   const codigo = params.get("codigo");
   const { dados, loading } = useRoteiro(idParam, codigo);
@@ -361,7 +365,10 @@ function RoteiroDetalhe() {
           </div>
         )}
 
-        {aba === "dia" && (
+        {/* Computador (1200 px ou mais): dia a dia e mapa lado a lado (RA-NAV-08e). No celular, uma aba de cada vez. */}
+        <div className={ladoALado ? "grid grid-cols-2 gap-5 items-start" : "contents"}>
+        <div className={ladoALado ? "flex flex-col gap-3 min-w-0" : "contents"}>
+        {(aba === "dia" || ladoALado) && (
           <>
             <ol className="m-0 p-0 list-none flex flex-col gap-1.5">
               {dia.activities.map((act, ai) => {
@@ -443,7 +450,9 @@ function RoteiroDetalhe() {
           </>
         )}
 
-        {aba === "mapa" && (
+        </div>
+        <div className={ladoALado ? "flex flex-col gap-3 min-w-0 px-5" : "contents"}>
+        {(aba === "mapa" || ladoALado) && (
           <AbaMapa
             destino={destino}
             atividades={dia.activities}
@@ -452,6 +461,8 @@ function RoteiroDetalhe() {
           />
         )}
 
+        </div>
+        </div>
         {aba === "album" && <AbaAlbum chegada={chegada} saida={saida} />}
 
         {aba === "info" && <AbaInfo destino={destino} chegada={chegada} saida={saida} pdfUrl={dados?.pdfUrl ?? null} chave={chave} roteiroId={idParam} estimativa={dados?.estimativa} />}
