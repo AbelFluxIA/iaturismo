@@ -148,7 +148,9 @@ Contagem feita por script sobre as linhas abaixo; as 141 regras do documento est
 
 | Regra | Status | Onde / o que falta |
 |---|---|---|
-| RA-SOL-01 Mesma conversa, texto, áudio e foto | ✅ | |
+| RA-SOL-01 Aba Sol abre o painel da Sol (D-262); conversa grátis com voltar; texto, áudio e foto | ✅ | Feito em 14/12 (`AppSol.tsx`, rota `/app/sol`): "Falar com a Sol" (No app, No WhatsApp), resumo das viagens, aviso "A Guia é outra coisa" e atalhos. Atalhos "Votação" (v2, RA-FOT-09) e "Meu histórico" (tela ainda não existe) ficaram de fora. |
+| RA-SOL-06 Suas estatísticas ("Ver tudo") | 🟡 | O resumo do painel existe (viagens, cidades, dias viajando, roteiros, fotos, amigos). A tela completa com filtro e blocos não foi feita. |
+| RA-SOL-07 Sol no WhatsApp | ✅ | Tela aberta pelo botão "No WhatsApp" do painel: número, o que dá para fazer lá, o que é só no app e "Abrir o WhatsApp". |
 | RA-SOL-02 30 mensagens por dia, 1 imagem por viagem | 🟡 | 30 mensagens ✅; limite de imagem não. |
 | RA-SOL-03 WhatsApp confirma preferências | 🟡 | Comportamento atual do bot; revisar com o documento. |
 | RA-SOL-04 Áudio; nunca pagar por voz | ✅ | |
@@ -814,3 +816,12 @@ O detalhe, critério por critério, e as respostas às perguntas do David estão
 - **Site:** `robots.txt` com `Claude-SearchBot` e `Claude-User`, no ar.
 - **Versões:** Android 1.14 (código 16) pronto, não enviado ao Google. iPhone sem mudança: 1.13 (15), em análise.
 - **Atenção para depois de 31/12:** com o fim da liberação da Guia, o app de loja fica sem preço e sem ter como contratar. Decidir antes: estender o período grátis nos apps de loja ou entrar com a compra pela loja.
+
+## Ajustes de 14/12 à noite (pedido do Abel e do David pelo WhatsApp)
+
+| Ajuste | Status | O que foi feito |
+|---|---|---|
+| Aba Sol e aba Guia Sol pareciam a mesma tela | ✅ | A aba Sol abre o painel da Sol (D-262, RA-SOL-01), que não existia no app. A conversa grátis abre pelo botão "No app", tem cabeçalho claro e botão de voltar. A conversa da Guia tem cabeçalho escuro, a frase "Acompanha a sua viagem em tempo real" e atalhos próprios. Os botões de entrada (RA-SOL-10) são diferentes nas duas: planejar na Sol, viagem na Guia. O histórico continua único (D-281). |
+| Busca de cidade trazia "Paraíba - PE" e povoados | ✅ | A busca deixou de consultar o serviço de mapas e passou a usar a lista oficial de municípios do IBGE com a população do Censo 2022 (`src/data/cidades-br.json`, dentro do app). Cidade maior primeiro; nome de estado traz a capital e as principais cidades; sem acento e com sigla ("joao pessoa pb") funcionam. Lugares de viagem que não são município (Porto de Galinhas, Pipa, Jericoacoara, Jacumã) estão numa lista à parte. Cidade de outro país continua vindo do serviço de mapas ("Lisboa, Portugal"). |
+| Atalho "Já visitei" mandava a frase vazia | ✅ | A frase só é enviada depois que a pessoa escreve o nome do lugar; antes disso o app avisa. |
+| Histórico de localização | Sem mudança | Nada foi alterado na coleta. A regra vigente (RA-ALE-10, RA-SEG-09, RA-PRI-10) e os números de hoje foram passados ao Abel e ao David para decisão. |

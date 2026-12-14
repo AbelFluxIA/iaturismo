@@ -64,11 +64,139 @@ export function cidadeDoPonto(c: Coord): Promise<string | null> {
   return tarefa;
 }
 
-// ─── Busca de cidades enquanto a pessoa digita (Open-Meteo geocoding, grátis) ──
+// ─── Busca de cidades enquanto a pessoa digita ──────────────────────────────
 // "Curit" → [{ nome: "Curitiba", uf: "PR", rotulo: "Curitiba - PR" }]
-export interface CidadeAchada { nome: string; uf: string | null; rotulo: string; lat: number; lng: number }
+// A lista vem dos municípios oficiais do IBGE com a população do Censo 2022 (src/data/cidades-br.json, gerada
+// das APIs públicas do IBGE), e não mais de um serviço de mapas: ele devolvia povoados e sítios com o nome
+// digitado ("Paraíba - PE") na frente das cidades. Cidade maior aparece primeiro; nome de estado traz as
+// principais cidades dele. Só quando nada bate (lugar fora do Brasil, vila) a busca vai ao serviço de mapas.
+export interface CidadeAchada { nome: string; uf: string | null; rotulo: string }
 
+const semAcento = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+
+const CAPITAIS: Record<string, string> = {
+  AC: "Rio Branco", AL: "Maceió", AP: "Macapá", AM: "Manaus", BA: "Salvador", CE: "Fortaleza", DF: "Brasília", ES: "Vitória", GO: "Goiânia",
+  MA: "São Luís", MT: "Cuiabá", MS: "Campo Grande", MG: "Belo Horizonte", PA: "Belém", PB: "João Pessoa", PR: "Curitiba", PE: "Recife",
+  PI: "Teresina", RJ: "Rio de Janeiro", RN: "Natal", RS: "Porto Alegre", RO: "Porto Velho", RR: "Boa Vista", SC: "Florianópolis",
+  SP: "São Paulo", SE: "Aracaju", TO: "Palmas",
+};
+// Quem digita o nome do estado vê primeiro estas cidades (depois da capital); nos outros estados, as maiores
+const DESTAQUES_UF: Record<string, string[]> = { PB: ["Campina Grande", "Cabedelo", "Conde", "Bananeiras", "Areia"] };
+// Lugares de viagem conhecidos que não são município (ficam dentro de um); entram na busca como as cidades
+const LUGARES: [string, string][] = [
+  ["Porto de Galinhas", "PE"], ["Pipa", "RN"], ["Jericoacoara", "CE"], ["Canoa Quebrada", "CE"], ["Morro de São Paulo", "BA"],
+  ["Trancoso", "BA"], ["Arraial d'Ajuda", "BA"], ["Caraíva", "BA"], ["Praia do Forte", "BA"], ["Boipeba", "BA"],
+  ["Chapada Diamantina", "BA"], ["Chapada dos Veadeiros", "GO"], ["Lençóis Maranhenses", "MA"], ["Jalapão", "TO"],
+  ["Alter do Chão", "PA"], ["Ilha Grande", "RJ"], ["Monte Verde", "MG"], ["Ilha do Mel", "PR"], ["Praia do Rosa", "SC"],
+  ["Jacumã", "PB"], ["Praia de Coqueirinho", "PB"], ["Picãozinho", "PB"],
+];
+
+interface Cidade { nome: string; uf: string; n: string }
+let cidadesBR: Promise<Cidade[]> | null = null;
+function carregarCidades(): Promise<Cidade[]> {
+  if (!cidadesBR) {
+    cidadesBR = import("@/data/cidades-br.json").then((m) => {
+      // Cada linha: "Nome|UF|população", já da maior para a menor
+      const lista = (m.default as string[]).map((l) => { const [nome, uf, pop] = l.split("|"); return { nome, uf, n: semAcento(nome), pop: Number(pop) || 0 }; });
+      for (const [nome, uf] of LUGARES) lista.push({ nome, uf, n: semAcento(nome), pop: 150_000 });
+      return lista.sort((a, b) => b.pop - a.pop).map(({ nome, uf, n }) => ({ nome, uf, n }));
+    });
+    cidadesBR.catch(() => { cidadesBR = null; });
+  }
+  return cidadesBR;
+}
+
+const ESTADOS = Object.entries(UFS).map(([uf, nome]) => ({ uf, n: semAcento(nome) }));
 const UF_POR_NOME: Record<string, string> = Object.fromEntries(Object.entries(UFS).map(([uf, nome]) => [nome.toLowerCase(), uf]));
+const MAX_CIDADES = 6;
+
+// Ordem da lista: 1 cidade com exatamente o nome digitado; 2 cidades do estado digitado; 3 cidades que começam com
+// o texto; 4 as que têm uma palavra começando com ele; 5 as que o contêm. Cidade de outro país entra logo depois
+// das brasileiras do mesmo nível (1,5 e 3,5). Dentro do nível, a maior primeiro.
+interface Achado extends CidadeAchada { nivel: number }
+
+function procurarNoBrasil(cidades: Cidade[], texto: string): Achado[] {
+  let q = semAcento(texto);
+  // "joao pessoa pb", "João Pessoa - PB": a sigla no fim limita a busca ao estado
+  let soUf: string | null = null;
+  const fim = q.match(/^(.{3,}) ([a-z]{2})$/);
+  if (fim && UFS[fim[2].toUpperCase()]) { q = fim[1]; soUf = fim[2].toUpperCase(); }
+  if (q.length < 3) return [];
+  const base = soUf ? cidades.filter((c) => c.uf === soUf) : cidades;
+
+  const achadas: Achado[] = [];
+  const vistos = new Set<string>();
+  const por = (c: Cidade, nivel: number) => {
+    if (vistos.has(`${c.n}|${c.uf}`)) return;
+    vistos.add(`${c.n}|${c.uf}`);
+    achadas.push({ nome: c.nome, uf: c.uf, rotulo: `${c.nome} - ${c.uf}`, nivel });
+  };
+
+  const exatas = base.filter((c) => c.n === q).slice(0, 2);
+  exatas.forEach((c) => por(c, 1));
+
+  // O estado: nome inteiro ("paraiba") ou um começo que cobre a maior parte do nome de um só estado ("parai", "pernam");
+  // "santa" não puxa Santa Catarina, nem "minas" puxa Minas Gerais: aí a pessoa costuma querer uma cidade
+  const mesmoNome = ESTADOS.find((e) => e.n === q) ?? null;
+  const comeca = ESTADOS.filter((e) => e.n.startsWith(q));
+  const quase = !mesmoNome && q.length >= 4 && comeca.length === 1 && q.length >= comeca[0].n.length * 0.6 ? comeca[0] : null;
+  const estado = soUf ? null : mesmoNome ?? quase;
+  if (estado) {
+    const doEstado = cidades.filter((c) => c.uf === estado.uf);
+    const nomes = [CAPITAIS[estado.uf], ...(DESTAQUES_UF[estado.uf] ?? [])].map(semAcento);
+    const frente = nomes.map((n) => doEstado.find((c) => c.n === n)).filter(Boolean) as Cidade[];
+    // Nome que também é de cidade ("São Paulo") ou começo de outro estado ("Pará" de Paraíba, Paraná): poucas do estado
+    const quantas = !mesmoNome ? 3 : comeca.length > 1 ? 2 : exatas.length ? 3 : 5;
+    const limite = achadas.length + quantas;
+    for (const c of [...frente, ...doEstado]) { if (achadas.length >= limite) break; por(c, 2); }
+  }
+
+  const grupos: [number, Cidade[]][] = [
+    [3, base.filter((c) => c.n.startsWith(q))],
+    [4, base.filter((c) => c.n.includes(` ${q}`))],
+    [5, q.length >= 4 ? base.filter((c) => c.n.includes(q)) : []],
+  ];
+  for (const [nivel, g] of grupos) for (const c of g) { if (achadas.length >= MAX_CIDADES + 2) break; por(c, nivel); }
+  return achadas;
+}
+
+// Fora da lista do Brasil, pelo serviço de mapas (Open-Meteo): cidade de porte de outro país ("Lisboa, Portugal")
+// e, se nada do Brasil bateu, povoado brasileiro que começa com o texto
+async function procurarNoMapa(texto: string, comBrasil: boolean): Promise<Achado[]> {
+  const controle = new AbortController();
+  const prazo = setTimeout(() => controle.abort(), 2500);
+  try {
+    // "Porto, Portugal": procura pelo nome antes da vírgula e confere o país depois dela
+    const [antes, depois] = texto.split(",").map((p) => p.trim());
+    const pais = depois ? semAcento(depois) : "";
+    const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(antes)}&count=10&language=pt`, { signal: controle.signal });
+    if (!r.ok) return [];
+    const d = await r.json();
+    const q = semAcento(antes);
+    const lista: Achado[] = [];
+    const vistos = new Set<string>();
+    for (const c of (d.results ?? []) as { name: string; admin1?: string; country?: string; country_code?: string; feature_code?: string; population?: number }[]) {
+      if (!/^PPL/.test(c.feature_code ?? "")) continue; // só lugares habitados (não rios, serras...)
+      const n = semAcento(c.name);
+      if (!n.startsWith(q)) continue;
+      if (pais && !semAcento(c.country ?? "").startsWith(pais)) continue;
+      const noBrasil = c.country_code === "BR";
+      if (noBrasil ? !comBrasil : (c.population ?? 0) < 100_000 && c.feature_code !== "PPLC") continue;
+      const uf = noBrasil && c.admin1 ? UF_POR_NOME[c.admin1.toLowerCase()] ?? null : null;
+      const rotulo = noBrasil ? (uf ? `${c.name} - ${uf}` : c.name) : c.country ? `${c.name}, ${c.country}` : c.name;
+      if (vistos.has(rotulo)) continue;
+      vistos.add(rotulo);
+      lista.push({ nome: c.name, uf, rotulo, nivel: n === q ? 1.5 : 3.5 });
+      if (lista.length === 3) break;
+    }
+    return lista;
+  } catch {
+    return [];
+  } finally {
+    clearTimeout(prazo);
+  }
+}
+
 const cidadesCache = new Map<string, Promise<CidadeAchada[]>>();
 
 export function buscarCidades(texto: string): Promise<CidadeAchada[]> {
@@ -78,21 +206,13 @@ export function buscarCidades(texto: string): Promise<CidadeAchada[]> {
   if (!cidadesCache.has(chave)) {
     cidadesCache.set(chave, (async () => {
       try {
-        const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=8&language=pt&countryCode=BR`);
-        if (!r.ok) { cidadesCache.delete(chave); return []; }
-        const d = await r.json();
-        const vistos = new Set<string>();
-        const lista: CidadeAchada[] = [];
-        for (const c of (d.results ?? []) as { name: string; admin1?: string; feature_code?: string; latitude: number; longitude: number }[]) {
-          if (!/^PPL/.test(c.feature_code ?? "")) continue; // só lugares habitados (não rios, serras...)
-          const uf = c.admin1 ? UF_POR_NOME[c.admin1.toLowerCase()] ?? null : null;
-          const rotulo = uf ? `${c.name} - ${uf}` : c.name;
-          if (vistos.has(rotulo)) continue;
-          vistos.add(rotulo);
-          lista.push({ nome: c.name, uf, rotulo, lat: c.latitude, lng: c.longitude });
-          if (lista.length === 5) break;
-        }
-        return lista;
+        const cidades = await carregarCidades();
+        const noBrasil = procurarNoBrasil(cidades, q);
+        const fora = await procurarNoMapa(q, noBrasil.length === 0);
+        return [...noBrasil, ...fora]
+          .sort((a, b) => a.nivel - b.nivel) // a ordem de chegada se mantém dentro do nível
+          .slice(0, MAX_CIDADES)
+          .map(({ nome, uf, rotulo }) => ({ nome, uf, rotulo }));
       } catch { cidadesCache.delete(chave); return []; }
     })());
   }

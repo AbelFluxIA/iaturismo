@@ -24,7 +24,7 @@ export function BuscaCidade({ value, onChange, placeholder, className, autoFocus
     let cancelado = false;
     const t = window.setTimeout(() => {
       buscarCidades(value).then((lista) => { if (!cancelado) { setSugestoes(lista.filter((c) => c.rotulo !== value)); setSemResultado(lista.length === 0); } });
-    }, 450);
+    }, 300);
     return () => { cancelado = true; window.clearTimeout(t); };
   }, [value, aberto]);
 

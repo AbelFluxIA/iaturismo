@@ -33,7 +33,7 @@ const temViagemAberta = (busca: URLSearchParams) => busca.has("id") || busca.has
 // coluna de até 680 px; a partir de 1024 px, menu lateral fixo e conteúdo de até 760 px; telas de painel em 2 colunas
 // a partir de 1200 px, com até 1120 px. Nada estica de borda a borda; o fundo areia aparece em volta.
 const LARGURA_COLUNA = "max-w-[480px] min-[720px]:max-w-[680px]";
-const TELAS_DE_PAINEL = /^\/app(\/(perfil|roteiro|seguranca|mural|creditos))?$/;
+const TELAS_DE_PAINEL = /^\/app(\/(perfil|roteiro|seguranca|mural|creditos|sol))?$/;
 
 const ESQUERDA: Aba[] = [
   { to: "/app", label: "Início", Icon: Home, ativa: (c) => c === "/app" || c.startsWith("/app/destinos") },
@@ -45,7 +45,8 @@ const ESQUERDA: Aba[] = [
   },
 ];
 const GUIA: Aba = { to: "/app/guia", label: "Guia Sol", Icon: MessageCircle, ativa: (c) => c.startsWith("/app/guia") || c === "/app/tradutor" };
-const SOL: Aba = { to: "/app/chat", label: "Sol", imagem: "/sol-mark.png", ativa: (c) => c === "/app/chat" };
+// A aba Sol abre o painel da Sol (D-262); a conversa grátis (/app/chat) é aberta de lá
+const SOL: Aba = { to: "/app/sol", label: "Sol", imagem: "/sol-mark.png", ativa: (c) => c === "/app/sol" || c === "/app/chat" };
 
 function ItemAba({ aba, ativo, marcador, rotulo }: { aba: Aba; ativo: boolean; marcador?: "sim" | "nao"; rotulo?: string }) {
   return (
@@ -112,7 +113,7 @@ function BarraAbas({ navRef }: { navRef: React.RefObject<HTMLElement> }) {
         {criar ? "Criar" : "Hoje"}
       </Link>
       <ItemAba aba={GUIA} ativo={GUIA.ativa(caminho, busca)} marcador={guiaAtiva ? "sim" : "nao"} rotulo={`Guia Sol, ${guiaAtiva ? "ativa" : "não ativa"}`} />
-      <ItemAba aba={SOL} ativo={SOL.ativa(caminho, busca)} rotulo="Sol, conversa grátis" />
+      <ItemAba aba={SOL} ativo={SOL.ativa(caminho, busca)} rotulo="Sol, conversa e painel" />
     </nav>
   );
 }
@@ -132,7 +133,7 @@ function MenuLateral() {
   const itens: { aba: Aba; rotulo?: string; nota?: string }[] = [
     ...ESQUERDA.map((aba) => ({ aba })),
     { aba: GUIA, rotulo: `Guia Sol, ${guiaAtiva ? "ativa" : "não ativa"}`, nota: guiaAtiva ? "ativa" : undefined },
-    { aba: SOL, rotulo: "Sol, conversa grátis" },
+    { aba: SOL, rotulo: "Sol, conversa e painel" },
   ];
   return (
     <nav
