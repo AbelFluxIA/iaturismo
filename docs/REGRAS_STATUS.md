@@ -148,9 +148,9 @@ Contagem feita por script sobre as linhas abaixo; as 141 regras do documento est
 
 | Regra | Status | Onde / o que falta |
 |---|---|---|
-| RA-SOL-01 Aba Sol abre o painel da Sol (D-262); conversa grátis com voltar; texto, áudio e foto | ✅ | Feito em 14/12 (`AppSol.tsx`, rota `/app/sol`): "Falar com a Sol" (No app, No WhatsApp), resumo das viagens, aviso "A Guia é outra coisa" e atalhos. Atalhos "Votação" (v2, RA-FOT-09) e "Meu histórico" (tela ainda não existe) ficaram de fora. |
-| RA-SOL-06 Suas estatísticas ("Ver tudo") | 🟡 | O resumo do painel existe (viagens, cidades, dias viajando, roteiros, fotos, amigos). A tela completa com filtro e blocos não foi feita. |
-| RA-SOL-07 Sol no WhatsApp | ✅ | Tela aberta pelo botão "No WhatsApp" do painel: número, o que dá para fazer lá, o que é só no app e "Abrir o WhatsApp". |
+| RA-SOL-01 Aba Sol; conversa única com o WhatsApp; texto, áudio e foto | 🟡 | **Diferente da regra escrita, por pedido de 15/12:** a aba Sol abre direto a conversa (a mesma do WhatsApp), e não o painel da D-262. O que era do painel (números, atalhos, funcionalidades) foi para a aba Guia. O documento de regras precisa ser atualizado pelo David. |
+| RA-SOL-06 Suas estatísticas ("Ver tudo") | 🟡 | O resumo existe, na aba Guia (viagens, cidades, dias viajando, roteiros, fotos, amigos). A tela completa com filtro e blocos não foi feita. |
+| RA-SOL-07 Sol no WhatsApp | ✅ | Tela aberta pelo atalho "No WhatsApp" da conversa da Sol (`/app/whatsapp`): número, o que dá para fazer lá, o que é só no app e "Abrir o WhatsApp". |
 | RA-SOL-02 30 mensagens por dia, 1 imagem por viagem | 🟡 | 30 mensagens ✅; limite de imagem não. |
 | RA-SOL-03 WhatsApp confirma preferências | 🟡 | Comportamento atual do bot; revisar com o documento. |
 | RA-SOL-04 Áudio; nunca pagar por voz | ✅ | |
@@ -825,3 +825,14 @@ O detalhe, critério por critério, e as respostas às perguntas do David estão
 | Busca de cidade trazia "Paraíba - PE" e povoados | ✅ | A busca deixou de consultar o serviço de mapas e passou a usar a lista oficial de municípios do IBGE com a população do Censo 2022 (`src/data/cidades-br.json`, dentro do app). Cidade maior primeiro; nome de estado traz a capital e as principais cidades; sem acento e com sigla ("joao pessoa pb") funcionam. Lugares de viagem que não são município (Porto de Galinhas, Pipa, Jericoacoara, Jacumã) estão numa lista à parte. Cidade de outro país continua vindo do serviço de mapas ("Lisboa, Portugal"). |
 | Atalho "Já visitei" mandava a frase vazia | ✅ | A frase só é enviada depois que a pessoa escreve o nome do lugar; antes disso o app avisa. |
 | Histórico de localização | Sem mudança | Nada foi alterado na coleta. A regra vigente (RA-ALE-10, RA-SEG-09, RA-PRI-10) e os números de hoje foram passados ao Abel e ao David para decisão. |
+
+## Ajuste de 15/12 (pedido por áudio): aba Sol é a conversa, aba Guia é a tela da Guia
+
+O painel da Sol feito na noite de 14/12 foi desfeito no mesmo dia seguinte, a pedido. Como ficou:
+
+| Item | O que foi feito |
+|---|---|
+| Aba Sol | Abre direto a conversa com a Sol, a mesma do WhatsApp (histórico único, D-281). Atalho "No WhatsApp" na própria conversa. Não existe mais uma segunda conversa "da Guia". |
+| Aba Guia | O nome da aba e o título da tela passaram a ser só "Guia". Com a Guia ativa, a tela mostra: os atalhos de cima (Por perto, Está aberto?, Reorganizar o dia, Já visitei, Tradutor), os números da pessoa (viagens, cidades, dias viajando, roteiros, fotos, amigos) e as funcionalidades da viagem (Tradutor, Roteiro de hoje, Previsão do tempo, Álbum, Segurança e SOS). Os atalhos abrem a conversa da Sol com a pergunta. |
+| "Liberada para todos até 31/12" | Passou a ser "Liberada até 31/12" no app (tela da Guia, oferta da Guia, cartão do Início) e nos textos do servidor que aparecem no app. O site (tripsol.com.br) continua com "para todo mundo": aguardando decisão. |
+| Regras escritas | D-262 e RA-SOL-01 (aba Sol = painel) deixaram de valer na prática. Falta o David atualizar o documento. |

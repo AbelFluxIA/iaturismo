@@ -41,7 +41,7 @@ import AppTradutor from "./pages/app/AppTradutor";
 import { AppDestinos, AppDestino } from "./pages/app/AppDestinos";
 import AppCreditos from "./pages/app/AppCreditos";
 import AppChat from "./pages/app/AppChat";
-import AppSol from "./pages/app/AppSol";
+import AppWhatsapp from "./pages/app/AppWhatsapp";
 import AppConfig from "./pages/app/AppConfig";
 import AppSeguranca from "./pages/app/AppSeguranca";
 import AppPerfil from "./pages/app/AppPerfil";
@@ -221,7 +221,8 @@ const router = createBrowserRouter([
         errorElement: <TelaErro />,
         children: [
           { index: true, element: <AppDashboard /> },
-          { path: "sol", element: <AppSol /> },
+          { path: "sol", element: <Navigate to="/app/chat" replace /> },
+          { path: "whatsapp", element: <AppWhatsapp /> },
           { path: "chat", element: <AppChat /> },
           { path: "roteiro", element: <AppRoteiro /> },
           { path: "roteiro/atividade", element: <AppAtividade /> },

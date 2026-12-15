@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useCallback, useMemo, createContext, useContext } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowRight, Camera, ChevronLeft, Compass, CreditCard, ExternalLink, FileText, Gift, Image as ImageIcon, Map as MapIcon, MapPin, Mic, Share2, Trash2 } from "lucide-react";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { ATALHOS_GUIA, type AtalhoGuia } from "@/lib/guia";
+import { ArrowRight, Camera, CreditCard, ExternalLink, FileText, Gift, Image as ImageIcon, Map as MapIcon, MapPin, Mic, Share2, Trash2 } from "lucide-react";
 import { useClientAuth, API_URL } from "@/contexts/ClientAuthContext";
 import { semCompraNoApp } from "@/lib/loja";
 import { Carregando } from "@/components/app/ui";
@@ -372,21 +373,13 @@ function respostasRapidas(ultima?: Message): Rapida[] {
 // Botões prontos (RA-SOL-10): de entrada (pelo momento da pessoa) e de continuação (ligados à última resposta).
 // "tela" abre uma tela do app; "local" manda a posição junto; os outros enviam o texto como mensagem.
 interface BotaoPronto { texto: string; tela?: string; local?: boolean }
-// Reserva para quando o servidor não manda os botões. A conversa da Sol é para planejar; a da Guia, para a viagem (D-262).
-const ENTRADA_PADRAO: Record<"sol" | "guia", BotaoPronto[]> = {
-  sol: [
-    { texto: "Criar um roteiro", tela: "/app/criar" },
-    { texto: "Ideias de viagem" },
-    { texto: "O que levar na mala?" },
-    { texto: "Como está o tempo?", local: true },
-  ],
-  guia: [
-    { texto: "O que fazer agora?", local: true },
-    { texto: "Onde comer perto?", local: true },
-    { texto: "Vai chover hoje?", local: true },
-    { texto: "Tem evento hoje?", local: true },
-  ],
-};
+// Reserva para quando o servidor não manda os botões de entrada
+const ENTRADA_PADRAO: BotaoPronto[] = [
+  { texto: "Criar um roteiro", tela: "/app/criar" },
+  { texto: "O que tem perto de mim?", local: true },
+  { texto: "Está aberto agora?" },
+  { texto: "Como está o tempo?", local: true },
+];
 const TELAS_DE_BOTAO = /^\/app\/(criar|roteiro|destinos|mural|guia|tradutor|seguranca)?(\?[\w=&-]*)?$/;
 // Nenhum botão executa pagamento, compra, cancelamento ou SOS (RA-SOL-04): o servidor já filtra; aqui é a segunda barreira
 const BOTAO_PROIBIDO = /\bpag(ar|o|ue|amento)|compr(ar|a|e)\b|assin(ar|atura)|cancel|\bsos\b|\bpix\b|R\$/i;
@@ -405,33 +398,30 @@ const BOAS_VINDAS: Message = {
 
 const INTERVALO_ATUALIZACAO = 5000;
 
-// Atalhos da Guia Sol: perguntas prontas (Por perto manda a localização junto)
-const ATALHOS_GUIA: { rotulo: string; texto: string; local?: boolean }[] = [
-  { rotulo: "Por perto", texto: "O que tem de bom perto de mim agora?", local: true },
-  { rotulo: "Está aberto?", texto: "Quero confirmar se este lugar está aberto agora: " },
-  { rotulo: "Reorganizar o dia", texto: "Pode reorganizar o meu dia de hoje? " },
-  { rotulo: "Já visitei", texto: "Já visitei: " },
-];
-
-// modo "sol": conversa grátis (aba Sol). modo "guia": a mesma conversa com os
-// atalhos da Guia Sol (aba Guia Sol, com a Guia ativa).
-export default function AppChat({ modo = "sol" }: { modo?: "sol" | "guia" }) {
+// A conversa com a Sol é uma só, a mesma do WhatsApp (aba Sol). A aba Guia abre esta conversa pelos atalhos dela:
+// "?texto=" deixa a frase no campo; "?enviar=" manda a pergunta ao abrir (com "&local=1", junto com a localização).
+export default function AppChat() {
   const { token, profile, isDemo } = useClientAuth();
   const [busca, setBusca] = useSearchParams();
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState(() => busca.get("texto") ?? "");
+  // Atalho da aba Guia que manda a pergunta ao abrir a conversa (ex.: "Por perto", com a localização)
+  const pedidoDaGuia = (useLocation().state as { enviarAtalho?: string } | null)?.enviarAtalho;
+  const pedidoAoAbrir = useRef<AtalhoGuia | null>(ATALHOS_GUIA.find((a) => a.local && a.rotulo === pedidoDaGuia) ?? null);
   const navegar = useNavigate();
   // Aceite de IA de terceiros: sem ele, a conversa fica desligada e esta tela mostra o pedido de aceite
   const iaAceita = !!profile?.consentimentos?.ia_terceiros?.aceito;
   const precisaAceite = !!profile && !isDemo && !iaAceita;
   const [reportando, setReportando] = useState<string | null>(null);
   // Botões prontos: os de entrada valem até a primeira mensagem desta visita; os de continuação, só para a última resposta
-  const [entrada, setEntrada] = useState<BotaoPronto[]>(ENTRADA_PADRAO[modo]);
+  const [entrada, setEntrada] = useState<BotaoPronto[]>(ENTRADA_PADRAO);
   const [continuacao, setContinuacao] = useState<{ botoes: BotaoPronto[]; resposta: string } | null>(null);
   const [conversou, setConversou] = useState(false);
   const [faltaCompletar, setFaltaCompletar] = useState(false);
   useEffect(() => {
     if (busca.has("texto")) setBusca({}, { replace: true }); // texto já foi para o campo
+    // O pedido da aba Guia sai do histórico do navegador: recarregar a tela não manda a pergunta de novo
+    if (pedidoAoAbrir.current) navegar(".", { replace: true, state: null });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [sending, setSending] = useState(false);
   const [loadingHistory, setLoadingHistory] = useState(true);
@@ -456,13 +446,13 @@ export default function AppChat({ modo = "sol" }: { modo?: "sol" | "guia" }) {
   }, []);
 
   const carregarHistorico = useCallback(async () => {
-    const r = await fetch(`${API_URL}/api/app/chat/historico?modo=${modo}`, { headers: { Authorization: `Bearer ${token}` } });
+    const r = await fetch(`${API_URL}/api/app/chat/historico`, { headers: { Authorization: `Bearer ${token}` } });
     if (!r.ok) return null;
     const data = await r.json();
     const daEntrada = botoesValidos(data.entrada, 4);
     if (daEntrada.length >= 3) setEntrada((atual) => (JSON.stringify(atual) === JSON.stringify(daEntrada) ? atual : daEntrada));
     return ((data.messages ?? []) as Message[]).filter((m) => m.role === "user" || m.role === "assistant");
-  }, [token, modo]);
+  }, [token]);
 
   useEffect(() => {
     if (!token) { setLoadingHistory(false); return; }
@@ -701,9 +691,18 @@ export default function AppChat({ modo = "sol" }: { modo?: "sol" | "guia" }) {
     }
   }
 
+  useEffect(() => {
+    const pedido = pedidoAoAbrir.current;
+    if (loadingHistory || !pedido || precisaAceite) return;
+    pedidoAoAbrir.current = null;
+    void (async () => {
+      const c = await posicaoAtual(8000, { ligar: true });
+      sendMessage(c ? `[LOCALIZAÇÃO: lat=${c.lat.toFixed(6)}, lng=${c.lng.toFixed(6)}]\n${pedido.texto}` : pedido.texto);
+    })();
+  }, [loadingHistory]); // eslint-disable-line react-hooks/exhaustive-deps
+
   if (loadingHistory) return <Carregando />;
 
-  const guiaAtiva = !!profile?.hasCompanion && modo === "guia";
   const limiteDia = profile?.regras?.chatMensagensDia;
   // Com a Guia já ativa, os botões "ativar / agora não" não fazem sentido
   const rapidas = sending ? [] : respostasRapidas(messages[messages.length - 1]).filter((r) => r.guia === undefined || !profile?.hasCompanion);
@@ -723,64 +722,23 @@ export default function AppChat({ modo = "sol" }: { modo?: "sol" | "guia" }) {
     sendMessage(c ? `[LOCALIZAÇÃO: lat=${c.lat.toFixed(6)}, lng=${c.lng.toFixed(6)}]\n${b.texto}` : b.texto);
   }
 
-  async function usarAtalho(a: (typeof ATALHOS_GUIA)[number]) {
-    if (!a.local) {
-      setInput(a.texto);
-      setFaltaCompletar(false);
-      document.getElementById("msg")?.focus();
-      return;
-    }
-    const c = await posicaoAtual(8000, { ligar: true });
-    sendMessage(c ? `[LOCALIZAÇÃO: lat=${c.lat.toFixed(6)}, lng=${c.lng.toFixed(6)}]\n${a.texto}` : a.texto);
-  }
-
   return (
     <div className="flex flex-col h-[calc(100dvh-var(--sol-topo,0px)-var(--sol-nav,88px))]">
-      {/* A conversa da Guia tem cara própria (cabeçalho escuro, selo de ativa); a da Sol é clara e volta para o painel (D-262) */}
-      {guiaAtiva ? (
-        <header data-conversa="guia" className="flex-none flex items-center gap-3 px-5 pt-6 pb-3 bg-sol-fundo text-white">
-          <span className="flex-none w-11 h-11 rounded-2xl bg-sol-sun text-sol-fundo flex items-center justify-center"><Compass size={24} strokeWidth={2.2} /></span>
-          <div className="flex-1 min-w-0 flex flex-col">
-            <h1 className="m-0 font-display font-extrabold text-[22px] leading-tight">Guia Sol</h1>
-            <span className="text-[13px] font-semibold text-sol-azul-suave">Acompanha a sua viagem em tempo real</span>
-            <span className="flex items-center gap-1.5 text-[13px] font-bold text-[#9BE8C0]">
-              <span className="w-2 h-2 rounded-full bg-[#9BE8C0]" />{profile?.guia?.liberadaAte && !(profile.guia.ate && profile.guia.ate > profile.guia.liberadaAte) ? `Liberada para todos até ${profile.guia.liberadaAte.slice(8, 10)}/${profile.guia.liberadaAte.slice(5, 7)}` : profile?.guia?.ate ? `Ativa até ${profile.guia.ate.slice(8, 10)}/${profile.guia.ate.slice(5, 7)}` : "Ativa na sua viagem"}
-            </span>
-            {iaAceita && <button type="button" onClick={() => navegar("/app/ia")} className="self-start py-1 text-[11px] text-white/80 underline">IA de terceiros: aceita · ver ou mudar</button>}
-          </div>
-        </header>
-      ) : (
-        <header data-conversa="sol" className="flex-none flex items-center gap-1.5 pl-2 pr-5 pt-6 pb-3 bg-white border-b border-sol-linha">
-          <button type="button" aria-label="Voltar para o painel da Sol" onClick={() => navegar("/app/sol")} className="flex-none flex items-center justify-center w-11 h-12 text-sol-fundo">
-            <ChevronLeft size={24} />
+      <header className="flex-none flex items-center gap-2.5 px-5 pt-6 pb-3 bg-white border-b border-sol-linha">
+        <img src="/sol-mark.png" alt="" className="w-10 h-10 object-contain" />
+        <div className="flex-1 min-w-0 flex flex-col">
+          <h1 className="m-0 font-display font-extrabold text-[22px]">Sol</h1>
+          <span className="text-[13px] font-semibold text-sol-texto2">A mesma conversa do seu WhatsApp</span>
+          {iaAceita && <button type="button" onClick={() => navegar("/app/ia")} className="self-start py-1 text-[11px] text-sol-texto2 underline">IA de terceiros: aceita · ver ou mudar</button>}
+        </div>
+      </header>
+      <nav aria-label="Atalhos" className="flex-none flex gap-2 overflow-x-auto no-scrollbar px-4 py-2 bg-white border-b border-sol-linha">
+        {[["Criar roteiro", "/app/criar"], ["Para onde ir?", "/app/destinos"], ["Meus roteiros", "/app/roteiro"], ["No WhatsApp", "/app/whatsapp"]].map(([rot, para]) => (
+          <button key={rot} type="button" onClick={() => navegar(para)} className="flex-none min-h-[44px] px-3.5 rounded-full border-[1.5px] border-sol-borda bg-white text-[13px] font-bold">
+            {rot}
           </button>
-          <img src="/sol-mark.png" alt="" className="w-10 h-10 object-contain" />
-          <div className="flex-1 min-w-0 flex flex-col pl-1">
-            <h1 className="m-0 font-display font-extrabold text-[22px]">Conversa com a Sol</h1>
-            <span className="text-[13px] font-semibold text-sol-texto2">Para planejar e tirar dúvidas · grátis</span>
-            {iaAceita && <button type="button" onClick={() => navegar("/app/ia")} className="self-start py-1 text-[11px] text-sol-texto2 underline">IA de terceiros: aceita · ver ou mudar</button>}
-          </div>
-        </header>
-      )}
-      {!guiaAtiva && (
-        <nav aria-label="Atalhos" className="flex-none flex gap-2 overflow-x-auto no-scrollbar px-4 py-2 bg-white border-b border-sol-linha">
-          {[["Criar roteiro", "/app/criar"], ["Para onde ir?", "/app/destinos"], ["Meus roteiros", "/app/roteiro"]].map(([rot, para]) => (
-            <button key={rot} type="button" onClick={() => navegar(para)} className="flex-none min-h-[44px] px-3.5 rounded-full border-[1.5px] border-sol-borda bg-white text-[13px] font-bold">
-              {rot}
-            </button>
-          ))}
-        </nav>
-      )}
-      {guiaAtiva && (
-        <nav aria-label="Atalhos da Guia Sol" className="flex-none flex gap-2 overflow-x-auto no-scrollbar px-4 pt-1 pb-3 bg-sol-fundo">
-          {ATALHOS_GUIA.map((a) => (
-            <button key={a.rotulo} type="button" disabled={sending} onClick={() => usarAtalho(a)} className="flex-none min-h-[44px] px-3.5 rounded-full border-[1.5px] border-white/45 bg-white/10 text-white text-[13px] font-bold disabled:opacity-50">
-              {a.rotulo}
-            </button>
-          ))}
-          <button type="button" onClick={() => navegar("/app/tradutor")} className="flex-none min-h-[44px] px-3.5 rounded-full border-[1.5px] border-white/45 bg-white/10 text-white text-[13px] font-bold">Tradutor</button>
-        </nav>
-      )}
+        ))}
+      </nav>
 
       {precisaAceite ? <AceiteDeIA aoRecusar={() => navegar("/app")} /> : <>
       <div ref={logRef} role="log" aria-label="Conversa com a Sol" className="flex-1 min-h-0 overflow-y-auto overscroll-contain flex flex-col gap-3.5 px-4 py-4">
@@ -862,7 +820,7 @@ export default function AppChat({ modo = "sol" }: { modo?: "sol" | "guia" }) {
           className="flex-none flex flex-wrap items-end gap-1.5 px-3 pt-2.5 pb-6 bg-white border-t border-sol-linha"
         >
           {faltaCompletar && <span role="status" className="basis-full px-1 pb-1 text-[13px] font-bold text-sol-atencao-texto">Escreva o nome do lugar depois dos dois-pontos e envie.</span>}
-          {!guiaAtiva && limiteDia ? (
+          {!profile?.hasCompanion && limiteDia ? (
             <span className="basis-full px-1 pb-1 text-[12px] text-sol-texto2">Texto, áudio ou foto · {limiteDia} mensagens por dia, somando app e WhatsApp.</span>
           ) : null}
           <button
@@ -916,7 +874,7 @@ export default function AppChat({ modo = "sol" }: { modo?: "sol" | "guia" }) {
         </form>
       )}
       </>}
-      {reportando !== null && <Reportar alvo="resposta" referencia={{ texto: reportando, onde: guiaAtiva ? "conversa com a Guia Sol" : "conversa com a Sol" }} fechar={() => setReportando(null)} rotuloVoltar="Voltar para a conversa" />}
+      {reportando !== null && <Reportar alvo="resposta" referencia={{ texto: reportando, onde: "conversa com a Sol" }} fechar={() => setReportando(null)} rotuloVoltar="Voltar para a conversa" />}
     </div>
   );
 }
