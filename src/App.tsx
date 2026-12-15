@@ -10,7 +10,6 @@ import AdminDashboard from "./pages/AdminDashboard";
 import MuralGallery from "./pages/MuralGallery";
 import ViagemCompartilhada from "./pages/ViagemCompartilhada";
 import ItineraryPage from "./pages/ItineraryPage";
-import StatsPage from "./pages/StatsPage";
 import Login from "./pages/Login";
 import { InstallPWAButton } from "@/components/InstallPWAButton";
 import AppIA from "@/pages/app/AppIA";
@@ -176,8 +175,10 @@ const router = createBrowserRouter([
         element: <RoteiroCompartilhado />,
       },
       {
+        // A página antiga de números por link foi fechada (os dados só aparecem para a própria pessoa, com login).
+        // Os links já enviados no WhatsApp levam para a tela de créditos do app.
         path: "/stats/:referralCode",
-        element: <StatsPage />,
+        element: <Navigate to="/app/creditos" replace />,
       },
       {
         path: "*",

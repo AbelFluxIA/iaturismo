@@ -150,7 +150,10 @@ export function formatarData(d: string | null | undefined, opts: Intl.DateTimeFo
   if (!d) return null;
   const data = new Date(d);
   if (Number.isNaN(data.getTime())) return null;
-  return data.toLocaleDateString("pt-BR", { timeZone: "UTC", ...opts });
+  // Só a data ("2026-12-14") é um dia do calendário: mostra como está. Data com hora (um momento, como
+  // o do cadastro) é mostrada no dia do aparelho: 22h27 de 14/12 no Brasil já é dia 15 no horário universal.
+  const soData = /^\d{4}-\d{2}-\d{2}(T00:00:00(\.0+)?Z)?$/.test(d);
+  return data.toLocaleDateString("pt-BR", soData ? { timeZone: "UTC", ...opts } : opts);
 }
 
 export function mascararTelefone(phone: string | null | undefined) {

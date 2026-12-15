@@ -842,3 +842,18 @@ O painel da Sol feito na noite de 14/12 foi desfeito no mesmo dia seguinte, a pe
 | O que acontecia | Causa | O que foi feito |
 |---|---|---|
 | Pergunta feita na orla de João Pessoa recebeu dois lugares do centro histórico, os dois fechados. | A IA da conversa reescrevia o pedido antes de buscar e copiava o exemplo que estava na instrução da busca (lugar coberto, centro histórico); a busca na internet não sabe o que está aberto nem a distância. | A busca usa as palavras da pessoa; o servidor informa o bairro da posição do celular (OpenStreetMap); cada lugar citado é conferido no Google Maps na hora e sai da resposta se estiver fechado agora, fechado de vez ou a mais de 4 km; se nenhum sobrar, a Sol busca de novo ou avisa que não achou. Na aba Guia, "Por perto" mostra a lista do Google Maps (aberto agora, distância, nota). |
+
+## Varredura de testes de 14/12 à noite (pedido do Abel: "roda outros testes")
+
+O que foi testado: registro do servidor das últimas 24 h; as 28 telas do app no celular e no computador (erros, imagens quebradas, rolagem lateral, texto estranho); criação de roteiro pela tela; conversa (tempo, emergência, fora do assunto, posição fora do Brasil); Guia e roteiro com viagem em andamento; tradutor; modo das lojas (sem preço nem compra nas telas novas); páginas públicas e links com código inválido.
+
+| O que acontecia | O que foi feito |
+|---|---|
+| Uma pessoa mandou duas mensagens seguidas no WhatsApp e recebeu dois roteiros diferentes da mesma viagem. | As mensagens da mesma pessoa são atendidas uma de cada vez, e um pedido de roteiro repetido com outro em andamento não gera de novo. |
+| Roteiro para viagem distante saía sem previsão depois de três tentativas recusadas; viagem que começava dentro do alcance da previsão e terminava depois ficava sem previsão nenhuma. | Fora do alcance não consulta; viagem que passa do alcance recebe a previsão dos dias que existem, e o roteiro não afirma o tempo dos outros. |
+| Roteiro pedido tarde da noite para "hoje" ganhava um passeio de manhã, em horário que já tinha passado. | O dia de hoje começa na hora atual. |
+| Botão "Ver minha conta" (resposta sobre créditos no WhatsApp) abria uma página que dizia "Conta não encontrada". | O botão abre a tela de créditos do app; o endereço antigo leva para lá. |
+| Na busca por perto, a hora informada à IA era sempre a de Brasília, mesmo com a pessoa em outro fuso. | A hora é a do lugar em que a pessoa está. |
+| "Desde 15/12" na Guia para um cadastro feito na noite de 14/12. | Data com hora é mostrada no dia do aparelho. |
+
+Sem defeito: as 28 telas (celular e computador), criação de roteiro pela tela (cerca de 30 s), atalhos da Guia com viagem em andamento, botões da conversa, tradutor, previsão, link público do roteiro e modo das lojas.
