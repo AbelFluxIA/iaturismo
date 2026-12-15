@@ -1,4 +1,4 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useRef } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -68,6 +68,8 @@ const ClientProtectedRoute = ({ children }: { children: React.ReactNode }) => {
 
 const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
   const { session, loading } = useAuth();
+  const teveSessao = useRef(false);
+  if (session) teveSessao.current = true;
 
   if (loading) {
     return (
@@ -77,8 +79,10 @@ const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
     );
   }
 
+  // Quem não é da equipe e abre o endereço sem "/app" (digitado, ou copiado do PDF do roteiro) vai para o app do
+  // turista, e não para a entrada do painel da equipe. A equipe entra por /login; quem sai do painel volta para lá.
   if (!session) {
-    return <Navigate to="/login" replace />;
+    return <Navigate to={teveSessao.current ? "/login" : "/app"} replace />;
   }
 
   return <>{children}</>;
