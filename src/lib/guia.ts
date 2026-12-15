@@ -1,19 +1,14 @@
-// Atalhos da Guia: perguntas prontas que abrem a conversa com a Sol.
-// "local": manda a localização junto e envia na hora. Os outros só começam a frase, e a pessoa completa.
-export interface AtalhoGuia { rotulo: string; texto: string; local?: boolean }
+// Atalhos de cima da aba Guia. Cada um abre o seu painel na própria tela da Guia (a pessoa não é levada para a
+// aba Sol): "Por perto" e "Está aberto?" consultam o Google Maps na hora; "Reorganizar o dia" e "Já visitei"
+// perguntam à Sol e mostram a resposta ali mesmo (a pergunta também fica na conversa, que é uma só).
+export type AtalhoGuia = "perto" | "aberto" | "reorganizar" | "visitei";
 
-export const ATALHOS_GUIA: AtalhoGuia[] = [
-  { rotulo: "Por perto", texto: "O que tem de bom perto de mim agora?", local: true },
-  { rotulo: "Está aberto?", texto: "Quero confirmar se este lugar está aberto agora: " },
-  { rotulo: "Reorganizar o dia", texto: "Pode reorganizar o meu dia de hoje? " },
-  { rotulo: "Já visitei", texto: "Já visitei: " },
+export const ATALHOS_GUIA: { chave: AtalhoGuia; rotulo: string }[] = [
+  { chave: "perto", rotulo: "Por perto" },
+  { chave: "aberto", rotulo: "Está aberto?" },
+  { chave: "reorganizar", rotulo: "Reorganizar o dia" },
+  { chave: "visitei", rotulo: "Já visitei" },
 ];
-
-// Como abrir a conversa para um atalho. Frase a completar: vai no endereço ("?texto=") e só fica no campo.
-// Pergunta que é enviada ao abrir: vai no estado da navegação, nunca no endereço, para que um link de fora
-// não consiga fazer a pessoa mandar mensagem sem querer.
-export const conversaDoAtalho = (a: AtalhoGuia): { to: string; state?: { enviarAtalho: string } } =>
-  a.local ? { to: "/app/chat", state: { enviarAtalho: a.rotulo } } : { to: `/app/chat?texto=${encodeURIComponent(a.texto)}` };
 
 // "Liberada até 31/12", "Ativa até 20/01" ou "Ativa na sua viagem"
 export function situacaoDaGuia(guia: { ate: string | null; liberadaAte?: string | null } | undefined, data: (d: string) => string): string {

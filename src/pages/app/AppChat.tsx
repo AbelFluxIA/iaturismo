@@ -1,6 +1,5 @@
 import { useState, useEffect, useRef, useCallback, useMemo, createContext, useContext } from "react";
-import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import { ATALHOS_GUIA, type AtalhoGuia } from "@/lib/guia";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowRight, Camera, CreditCard, ExternalLink, FileText, Gift, Image as ImageIcon, Map as MapIcon, MapPin, Mic, Share2, Trash2 } from "lucide-react";
 import { useClientAuth, API_URL } from "@/contexts/ClientAuthContext";
 import { semCompraNoApp } from "@/lib/loja";
@@ -335,6 +334,11 @@ function Balao({ msg, aoReportar }: { msg: Message; aoReportar?: (texto: string)
   );
 }
 
+// Resposta da Sol fora da tela da conversa (aba Guia): o mesmo balão, com os mesmos cartões de lugar
+export function RespostaDaSol({ texto }: { texto: string }) {
+  return <div className="flex flex-col"><Balao msg={{ role: "assistant", content: texto }} /></div>;
+}
+
 // Foto do celular reduzida antes de enviar (lado maior até 1600 px, JPEG):
 // fica leve para subir pela internet móvel e continua boa no mural.
 async function reduzirFoto(arquivo: File): Promise<Blob> {
@@ -398,16 +402,15 @@ const BOAS_VINDAS: Message = {
 
 const INTERVALO_ATUALIZACAO = 5000;
 
-// A conversa com a Sol é uma só, a mesma do WhatsApp (aba Sol). A aba Guia abre esta conversa pelos atalhos dela:
-// "?texto=" deixa a frase no campo; "?enviar=" manda a pergunta ao abrir (com "&local=1", junto com a localização).
+// A conversa com a Sol é uma só, a mesma do WhatsApp (aba Sol). Os atalhos da aba Guia abrem esta conversa com
+// a frase já no campo ("?texto="); a pessoa completa e envia.
 export default function AppChat() {
   const { token, profile, isDemo } = useClientAuth();
   const [busca, setBusca] = useSearchParams();
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState(() => busca.get("texto") ?? "");
-  // Atalho da aba Guia que manda a pergunta ao abrir a conversa (ex.: "Por perto", com a localização)
-  const pedidoDaGuia = (useLocation().state as { enviarAtalho?: string } | null)?.enviarAtalho;
-  const pedidoAoAbrir = useRef<AtalhoGuia | null>(ATALHOS_GUIA.find((a) => a.local && a.rotulo === pedidoDaGuia) ?? null);
+  // Frase que veio pronta de outra tela e só começa o pedido ("Já visitei: "): sem completar, não é enviada
+  const fraseAoAbrir = useRef((busca.get("texto") ?? "").trim());
   const navegar = useNavigate();
   // Aceite de IA de terceiros: sem ele, a conversa fica desligada e esta tela mostra o pedido de aceite
   const iaAceita = !!profile?.consentimentos?.ia_terceiros?.aceito;
@@ -420,8 +423,6 @@ export default function AppChat() {
   const [faltaCompletar, setFaltaCompletar] = useState(false);
   useEffect(() => {
     if (busca.has("texto")) setBusca({}, { replace: true }); // texto já foi para o campo
-    // O pedido da aba Guia sai do histórico do navegador: recarregar a tela não manda a pergunta de novo
-    if (pedidoAoAbrir.current) navegar(".", { replace: true, state: null });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [sending, setSending] = useState(false);
   const [loadingHistory, setLoadingHistory] = useState(true);
@@ -641,7 +642,7 @@ export default function AppChat() {
     const text = (textoDireto ?? input).trim();
     if (!text || sending) return;
     // Atalho que só começa a frase ("Já visitei: "): sem o nome do lugar não vira mensagem
-    if (!textoDireto && text.endsWith(":") && ATALHOS_GUIA.some((a) => a.texto.trim() === text)) {
+    if (!textoDireto && text.endsWith(":") && text === fraseAoAbrir.current) {
       setFaltaCompletar(true);
       document.getElementById("msg")?.focus();
       return;
@@ -690,16 +691,6 @@ export default function AppChat() {
       enviando.current = false;
     }
   }
-
-  useEffect(() => {
-    const pedido = pedidoAoAbrir.current;
-    if (loadingHistory || !pedido || precisaAceite) return;
-    pedidoAoAbrir.current = null;
-    void (async () => {
-      const c = await posicaoAtual(8000, { ligar: true });
-      sendMessage(c ? `[LOCALIZAÇÃO: lat=${c.lat.toFixed(6)}, lng=${c.lng.toFixed(6)}]\n${pedido.texto}` : pedido.texto);
-    })();
-  }, [loadingHistory]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (loadingHistory) return <Carregando />;
 

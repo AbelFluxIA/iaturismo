@@ -13,7 +13,8 @@ import { explicarSemPosicao } from "@/lib/gps";
 interface Lugar { nome: string; tipo: string | null; metros: number; abertoAgora: boolean | null; nota: number | null; avaliacoes: number | null; mapsUrl: string | null }
 const distancia = (m: number) => (m < 950 ? `${Math.max(50, Math.round(m / 50) * 50)} m` : `${(m / 1000).toFixed(1).replace(".", ",")} km`);
 
-export default function PertoDeVoce() {
+// pedirAoAbrir: a pessoa tocou em "Por perto" (aba Guia): pede a localização e busca na hora, sem outro toque
+export default function PertoDeVoce({ pedirAoAbrir = false }: { pedirAoAbrir?: boolean }) {
   const { token, profile } = useClientAuth();
   const guia = !!profile?.hasCompanion;
   const [estado, setEstado] = useState<"parado" | "buscando" | "pronto" | "sem-posicao" | "vazio">("parado");
@@ -38,6 +39,7 @@ export default function PertoDeVoce() {
   useEffect(() => {
     if (!guia || !token) return;
     let cancelado = false;
+    if (pedirAoAbrir) { void comLocalizacao(); return; }
     posicaoSePermitida().then((p) => { if (!cancelado) buscar(p); });
     return () => { cancelado = true; };
   }, [guia, token]); // eslint-disable-line react-hooks/exhaustive-deps

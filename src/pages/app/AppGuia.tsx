@@ -6,8 +6,11 @@ import { semCompraNoApp } from "@/lib/loja";
 import { useViagens } from "@/contexts/ViagensContext";
 import { Aviso, Carregando, LinhaMenu, TituloSecao, btnPrimario, btnSecundario, cartao, formatarData } from "@/components/app/ui";
 import { ResumoViagens } from "@/components/app/ResumoViagens";
-import { ATALHOS_GUIA, conversaDoAtalho, situacaoDaGuia } from "@/lib/guia";
-import { nomeCurto } from "@/lib/roteiro";
+import PertoDeVoce from "@/components/app/PertoDeVoce";
+import { ATALHOS_GUIA, situacaoDaGuia, type AtalhoGuia } from "@/lib/guia";
+import { RespostaDaSol } from "@/pages/app/AppChat";
+import { cidadeDoPonto, posicaoSePermitida } from "@/lib/geo";
+import { hojeISO, nomeCurto } from "@/lib/roteiro";
 
 // Aba Guia: com a Guia ativa, a tela da Guia (atalhos, números da pessoa e funcionalidades da viagem); sem ela, a oferta.
 // A conversa é uma só e fica na aba Sol: os atalhos daqui abrem essa conversa.
@@ -20,13 +23,146 @@ const BENEFICIOS = [
   { Icon: Camera, texto: "Suas fotos viram um mural de memórias com comentários da Sol" },
 ];
 
-const pilula = "flex-none flex items-center min-h-[44px] px-3.5 rounded-full border-[1.5px] border-white/45 bg-white/10 text-white text-[13px] font-bold no-underline";
+const pilula = "flex-none flex items-center min-h-[44px] px-3.5 rounded-full border-[1.5px] text-[13px] font-bold no-underline";
+const pilulaSolta = `${pilula} border-white/45 bg-white/10 text-white`;
+const pilulaAtiva = `${pilula} border-sol-sun bg-sol-sun text-sol-fundo`;
+const campoGuia = "w-full min-h-[48px] px-4 rounded-2xl border-[1.5px] border-sol-borda bg-sol-areia text-[15px] text-sol-fundo placeholder-sol-texto2 focus:outline-none focus:border-sol-mar";
+
+// "Está aberto?": confere o lugar no Google Maps na hora (nada fica guardado) e responde na própria tela da Guia
+interface InfoDoLugar { fechadoDeVez: boolean; abertoAgora: boolean | null; horarioHoje: string | null; nota: number | null; avaliacoes: number | null; mapsUrl: string | null }
+function EstaAberto() {
+  const { token, isDemo } = useClientAuth();
+  const { atual } = useViagens();
+  const [lugar, setLugar] = useState("");
+  const [estado, setEstado] = useState<"parado" | "buscando" | "pronto" | "nada">("parado");
+  const [info, setInfo] = useState<{ nome: string; dados: InfoDoLugar } | null>(null);
+
+  async function conferir() {
+    const nome = lugar.trim();
+    if (nome.length < 3 || estado === "buscando") return;
+    if (isDemo) { setEstado("nada"); return; }
+    setEstado("buscando"); setInfo(null);
+    try {
+      // A cidade ajuda o Google a achar o lugar certo: onde a pessoa está agora ou, sem a localização, a da viagem
+      const pos = await Promise.race([posicaoSePermitida().catch(() => null), new Promise<null>((ok) => setTimeout(() => ok(null), 2500))]);
+      const cidade = (pos ? await Promise.race([cidadeDoPonto(pos).catch(() => null), new Promise<null>((ok) => setTimeout(() => ok(null), 4000))]) : null) ?? atual?.destination ?? "";
+      const r = await fetch(`${API_URL}/api/app/local-info?local=${encodeURIComponent(nome)}&cidade=${encodeURIComponent(cidade)}`, { headers: { Authorization: `Bearer ${token}` } });
+      const d = r.status === 200 ? ((await r.json().catch(() => null)) as InfoDoLugar | null) : null;
+      if (!d) { setEstado("nada"); return; }
+      setInfo({ nome, dados: d }); setEstado("pronto");
+    } catch { setEstado("nada"); }
+  }
+
+  const d = info?.dados;
+  const situacao = !d ? null : d.fechadoDeVez ? { texto: "Fechou (não funciona mais)", tom: "text-sol-sos" } : d.abertoAgora === true ? { texto: "Aberto agora", tom: "text-sol-ok" } : d.abertoAgora === false ? { texto: "Fechado agora", tom: "text-sol-sos" } : { texto: "O Google Maps não informa o horário deste lugar", tom: "text-sol-texto2" };
+  return (
+    <section aria-label="Está aberto?" className={`${cartao} flex flex-col gap-2.5 p-4`}>
+      <h2 className="m-0 text-[15px] font-extrabold">Está aberto?</h2>
+      <form onSubmit={(e) => { e.preventDefault(); void conferir(); }} className="flex flex-col gap-2">
+        <label htmlFor="guia-aberto" className="sr-only">Nome do lugar</label>
+        <input id="guia-aberto" autoFocus value={lugar} onChange={(e) => { setLugar(e.target.value); if (estado !== "buscando") setEstado("parado"); }} placeholder="Nome do lugar (ex.: Mangai)" className={campoGuia} autoComplete="off" />
+        <button type="submit" disabled={lugar.trim().length < 3 || estado === "buscando"} className={`${btnPrimario} disabled:opacity-50`}><Search size={18} /> {estado === "buscando" ? "Conferindo…" : "Conferir agora"}</button>
+      </form>
+      {estado === "pronto" && d && situacao && (
+        <div role="status" className="flex flex-col gap-1 p-3 rounded-2xl bg-sol-areia">
+          <span className="text-[15px] font-bold break-words">{info!.nome}</span>
+          <span className={`text-[15px] font-extrabold ${situacao.tom}`}>{situacao.texto}</span>
+          {!d.fechadoDeVez && d.horarioHoje && <span className="text-[13px] text-sol-texto2">Hoje: {d.horarioHoje}</span>}
+          {d.nota !== null && <span className="text-[13px] text-sol-texto2">Nota {d.nota.toFixed(1).replace(".", ",")}{d.avaliacoes ? ` (${d.avaliacoes} avaliações)` : ""}</span>}
+          {d.mapsUrl && /^https:\/\//.test(d.mapsUrl) && <a href={d.mapsUrl} target="_blank" rel="noopener noreferrer" className="self-start min-h-[36px] flex items-center text-[13px] font-bold text-sol-mar">Abrir no Google Maps</a>}
+          <span className="text-xs text-sol-texto2">Horário do <strong>Google Maps</strong>, agora.</span>
+        </div>
+      )}
+      {estado === "nada" && <p role="status" className="m-0 text-[13px] text-sol-texto2">Não consegui conferir esse lugar agora. Confira o nome (com a cidade, se for outra) e tente de novo.</p>}
+    </section>
+  );
+}
+
+// "Reorganizar o dia" e "Já visitei": a pessoa escreve aqui, a Sol responde aqui. A pergunta e a resposta também
+// ficam na conversa com a Sol (aba Sol), que é uma só.
+const PERGUNTAS = {
+  reorganizar: { titulo: "Reorganizar o dia", campo: "O que mudou? (opcional): choveu, me atrasei…", botao: "Pedir à Sol", obrigatorio: false, montar: (v: string) => `Pode reorganizar o meu dia de hoje?${v ? ` ${v}` : ""}` },
+  visitei: { titulo: "Já visitei", campo: "Nome do lugar que você visitou", botao: "Avisar a Sol", obrigatorio: true, montar: (v: string) => `Já visitei: ${v}` },
+} as const;
+
+function PerguntaNaGuia({ tipo }: { tipo: keyof typeof PERGUNTAS }) {
+  const p = PERGUNTAS[tipo];
+  const { token, isDemo, profile } = useClientAuth();
+  const [valor, setValor] = useState("");
+  const [enviando, setEnviando] = useState(false);
+  const [resposta, setResposta] = useState<string | null>(null);
+  const [erro, setErro] = useState<string | null>(null);
+  const semAceite = !!profile && !isDemo && !profile.consentimentos?.ia_terceiros?.aceito;
+  // Reorganizar o dia só faz sentido com um roteiro valendo hoje
+  const { atual } = useViagens();
+  const hoje = hojeISO();
+  const roteiroDeHoje = !!atual?.arrivalDate && !!atual.departureDate && atual.arrivalDate <= hoje && hoje <= atual.departureDate;
+  if (tipo === "reorganizar" && !roteiroDeHoje) {
+    return (
+      <section aria-label={p.titulo} className={`${cartao} flex flex-col gap-2.5 p-4`}>
+        <h2 className="m-0 text-[15px] font-extrabold">{p.titulo}</h2>
+        <p role="status" className="m-0 text-[13px] leading-snug text-sol-texto2">
+          {atual?.arrivalDate && atual.arrivalDate > hoje
+            ? `Seu roteiro de ${nomeCurto(atual.destination) || "viagem"} começa em ${formatarData(atual.arrivalDate)}. No dia, a Sol reorganiza as paradas se o tempo mudar ou você se atrasar.`
+            : "Você não tem roteiro para hoje. Com um roteiro em andamento, a Sol reorganiza as paradas do dia se o tempo mudar ou você se atrasar."}
+        </p>
+        <Link to={atual ? "/app/roteiro" : "/app/criar"} className={`${btnSecundario} no-underline`}>{atual ? "Ver meus roteiros" : "Criar roteiro"}</Link>
+      </section>
+    );
+  }
+
+  async function enviar() {
+    const v = valor.trim().slice(0, 200);
+    if (enviando || (p.obrigatorio && v.length < 2)) return;
+    if (isDemo) { setErro("No modo demonstração a Sol não responde."); return; }
+    setEnviando(true); setErro(null); setResposta(null);
+    try {
+      const posicao = await Promise.race([posicaoSePermitida().catch(() => null), new Promise<null>((ok) => setTimeout(() => ok(null), 2500))]);
+      const r = await fetch(`${API_URL}/api/app/chat`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}`, "X-Sol-IA": "1" }, body: JSON.stringify({ message: p.montar(v), ...(posicao ? { posicao } : {}) }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok || typeof d.reply !== "string" || !d.reply.trim()) { setErro(typeof d.error === "string" ? d.error : "A Sol não conseguiu responder agora. Tente de novo."); return; }
+      setResposta(d.reply); setValor("");
+    } catch { setErro("Sem conexão agora. Confira sua internet e tente de novo."); }
+    finally { setEnviando(false); }
+  }
+
+  return (
+    <section aria-label={p.titulo} className={`${cartao} flex flex-col gap-2.5 p-4`}>
+      <h2 className="m-0 text-[15px] font-extrabold">{p.titulo}</h2>
+      {semAceite ? (
+        <>
+          <p className="m-0 text-[13px] text-sol-texto2">Para a Sol responder, falta você aceitar o uso de inteligência artificial na conversa.</p>
+          <Link to="/app/chat" className={`${btnPrimario} no-underline`}>Ver e aceitar</Link>
+        </>
+      ) : (
+        <form onSubmit={(e) => { e.preventDefault(); void enviar(); }} className="flex flex-col gap-2">
+          <label htmlFor={`guia-${tipo}`} className="sr-only">{p.campo}</label>
+          <input id={`guia-${tipo}`} autoFocus value={valor} onChange={(e) => setValor(e.target.value)} placeholder={p.campo} className={campoGuia} autoComplete="off" disabled={enviando} />
+          <button type="submit" disabled={enviando || (p.obrigatorio && valor.trim().length < 2)} className={`${btnPrimario} disabled:opacity-50`}>{enviando ? "A Sol está respondendo…" : p.botao}</button>
+        </form>
+      )}
+      {erro && <p role="status" className="m-0 text-[13px] text-sol-sos">{erro}</p>}
+      {resposta && (
+        <div role="status" className="flex flex-col gap-2">
+          <RespostaDaSol texto={resposta} />
+          <span className="text-xs text-sol-texto2">Também ficou na sua conversa com a Sol. <Link to="/app/chat" className="font-bold text-sol-mar">Abrir a conversa</Link></span>
+        </div>
+      )}
+    </section>
+  );
+}
 
 function TelaDaGuia() {
   const { profile } = useClientAuth();
   const { atual } = useViagens();
   const guia = profile?.guia;
   const liberada = !!guia?.liberadaAte && !(guia.ate && guia.ate > guia.liberadaAte);
+  // Atalho de cima aberto: o painel dele aparece aqui mesmo, logo abaixo, sem sair da aba Guia
+  const [aberto, setAberto] = useState<AtalhoGuia | null>(null);
+  function abrir(chave: AtalhoGuia) {
+    setAberto((atualAberto) => (atualAberto === chave ? null : chave));
+    window.setTimeout(() => document.getElementById("guia-painel")?.scrollIntoView({ behavior: "smooth", block: "nearest" }), 80);
+  }
   return (
     <div data-tela="guia" className="flex flex-col pb-6">
       <header className="flex flex-col gap-3 px-5 pt-6 pb-4 bg-sol-fundo text-white min-[720px]:rounded-b-[22px]">
@@ -41,17 +177,21 @@ function TelaDaGuia() {
           </div>
         </div>
         <nav aria-label="Atalhos da Guia" className="flex gap-2 overflow-x-auto no-scrollbar -mx-5 px-5">
-          {ATALHOS_GUIA.map((a) => {
-            const { to, state } = conversaDoAtalho(a);
-            return <Link key={a.rotulo} to={to} state={state} className={pilula}>{a.rotulo}</Link>;
-          })}
-          <Link to="/app/tradutor" className={pilula}>Tradutor</Link>
+          {ATALHOS_GUIA.map((a) => (
+            <button key={a.chave} type="button" aria-expanded={aberto === a.chave} aria-controls="guia-painel" onClick={() => abrir(a.chave)} className={aberto === a.chave ? pilulaAtiva : pilulaSolta}>{a.rotulo}</button>
+          ))}
+          <Link to="/app/tradutor" className={pilulaSolta}>Tradutor</Link>
         </nav>
       </header>
 
       <div className="flex flex-col gap-3 px-5 pt-4">
         <div className="sol-duas">
           <div className="sol-col">
+            <div id="guia-painel" className="scroll-mt-4 empty:hidden">
+              {aberto === "perto" && <PertoDeVoce pedirAoAbrir />}
+              {aberto === "aberto" && <EstaAberto />}
+              {(aberto === "reorganizar" || aberto === "visitei") && <PerguntaNaGuia key={aberto} tipo={aberto} />}
+            </div>
             <ResumoViagens />
           </div>
           <div className="sol-col">

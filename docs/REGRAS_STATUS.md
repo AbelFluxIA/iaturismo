@@ -833,6 +833,12 @@ O painel da Sol feito na noite de 14/12 foi desfeito no mesmo dia seguinte, a pe
 | Item | O que foi feito |
 |---|---|
 | Aba Sol | Abre direto a conversa com a Sol, a mesma do WhatsApp (histórico único, D-281). Atalho "No WhatsApp" na própria conversa. Não existe mais uma segunda conversa "da Guia". |
-| Aba Guia | O nome da aba e o título da tela passaram a ser só "Guia". Com a Guia ativa, a tela mostra: os atalhos de cima (Por perto, Está aberto?, Reorganizar o dia, Já visitei, Tradutor), os números da pessoa (viagens, cidades, dias viajando, roteiros, fotos, amigos) e as funcionalidades da viagem (Tradutor, Roteiro de hoje, Previsão do tempo, Álbum, Segurança e SOS). Os atalhos abrem a conversa da Sol com a pergunta. |
+| Aba Guia | O nome da aba e o título da tela passaram a ser só "Guia". Com a Guia ativa, a tela mostra: os atalhos de cima (Por perto, Está aberto?, Reorganizar o dia, Já visitei, Tradutor), os números da pessoa (viagens, cidades, dias viajando, roteiros, fotos, amigos) e as funcionalidades da viagem (Tradutor, Roteiro de hoje, Previsão do tempo, Álbum, Segurança e SOS). **Os atalhos respondem na própria tela da Guia** (relato do David em 14/12: abrir a conversa da Sol parecia defeito): "Por perto" e "Está aberto?" consultam o Google Maps na hora (nada é guardado); "Reorganizar o dia" e "Já visitei" perguntam à Sol e mostram a resposta ali, e a pergunta também fica na conversa. Sem roteiro para hoje, "Reorganizar o dia" explica isso em vez de perguntar. |
 | "Liberada para todos até 31/12" | Passou a ser "Liberada até 31/12" no app (tela da Guia, oferta da Guia, cartão do Início) e nos textos do servidor que aparecem no app. O site (tripsol.com.br) continua com "para todo mundo": aguardando decisão. |
 | Regras escritas | D-262 e RA-SOL-01 (aba Sol = painel) deixaram de valer na prática. Falta o David atualizar o documento. |
+
+## "Perto de mim agora" trazia lugar fechado e de outro bairro (relato do Abel, 14/12 à noite)
+
+| O que acontecia | Causa | O que foi feito |
+|---|---|---|
+| Pergunta feita na orla de João Pessoa recebeu dois lugares do centro histórico, os dois fechados. | A IA da conversa reescrevia o pedido antes de buscar e copiava o exemplo que estava na instrução da busca (lugar coberto, centro histórico); a busca na internet não sabe o que está aberto nem a distância. | A busca usa as palavras da pessoa; o servidor informa o bairro da posição do celular (OpenStreetMap); cada lugar citado é conferido no Google Maps na hora e sai da resposta se estiver fechado agora, fechado de vez ou a mais de 4 km; se nenhum sobrar, a Sol busca de novo ou avisa que não achou. Na aba Guia, "Por perto" mostra a lista do Google Maps (aberto agora, distância, nota). |
