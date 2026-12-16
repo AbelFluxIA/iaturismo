@@ -205,3 +205,62 @@ Proteção desta conta: 5 códigos errados do mesmo endereço fecham a entrada d
 2. Presença na loja > Detalhes do app: trocar o trecho da descrição (seção 7.2).
 3. Conteúdo do app > Acesso ao app: preencher os detalhes do login (seção 7.3).
 4. Enviar para revisão.
+
+## 8. Recusa de 15/12/2026: a ficha em inglês ficou sem as fontes oficiais (pacote de 16/12)
+
+### 8.1 O que aconteceu
+
+O motivo é o mesmo da recusa de 04/12 (fonte das informações de governo), mas agora na **ficha da loja traduzida**, não no app.
+
+- A descrição em português foi corrigida em 07/12 (seção 7.2).
+- As traduções cadastradas no Play (en-US, es-419, ar e zh-CN, salvas em 22/11 como rascunho, `Traducoes_Loja_Play/`) **continuaram com o texto antigo**. As quatro ainda dizem "Alertas Severos de fontes oficiais (Defesa Civil, INMET, Cemaden e secretarias de segurança), sempre ligados", que é a frase que o Google citou em 04/12, e nenhuma traz o link das fontes nem o aviso de que a Sol não é do governo.
+- O avaliador do Google lê a ficha em inglês. Para ele, a correção não existia.
+
+Conferido no arquivo `en-US.txt` do pacote de documentos (cópia de 14/12). A Flux não tem acesso ao Play Console: se o texto que está lá hoje for diferente desse arquivo, vale o que o e-mail da recusa citar.
+
+### 8.2 O que a regra do Google pede
+
+Página oficial, lida em 16/12/2026: <https://support.google.com/googleplay/android-developer/answer/9514050?hl=en> ("Requirements for apps that communicate government information"). Para app que não é do governo e mostra informação de governo, são dois passos, os dois obrigatórios:
+
+1. "Include easy-to-see information sources in your app's description and store listing page."
+2. "Make it clear that the app doesn't represent a government or political entity."
+
+A página não fala de idiomas. Na prática, cada tradução é uma descrição do app, então cada uma precisa trazer as fontes e o aviso.
+
+### 8.3 Textos corrigidos, prontos para colar
+
+Na pasta `docs/traducoes-loja-play/` deste repositório, um arquivo por idioma, no mesmo formato dos arquivos do David (nome, descrição breve e descrição completa, com a contagem de caracteres já refeita):
+
+| Idioma | Arquivo | Breve | Completa |
+|---|---|---|---|
+| Inglês | `en-US.txt` | 71/80 | 2195/4000 |
+| Espanhol | `es-419.txt` | 69/80 | 2335/4000 |
+| Árabe | `ar.txt` | 72/80 | 1899/4000 |
+| Chinês simplificado | `zh-CN.txt` | 29/80 | 887/4000 |
+
+O que mudou em cada um, e só isso:
+
+- **Descrição breve:** "alertas oficiais" virou "alertas de tempo do INMET".
+- **Primeiro parágrafo:** "se há algum alerta oficial na região" virou "se o INMET, o instituto nacional de meteorologia do Brasil, tem alerta de tempo severo para a região".
+- **Item dos alertas:** saiu a lista de órgãos que o app não usa (Defesa Civil, Cemaden, secretarias) e entrou "alertas de tempo severo publicados pelo INMET, cada um com o link para a fonte oficial", com o endereço.
+- **Bloco novo no fim, "Fontes oficiais":** a Sol é um aplicativo privado e não representa nenhum órgão de governo nem entidade política; alertas: INMET, <https://avisos.inmet.gov.br>; telefones de emergência: Anatel, <https://www.gov.br/anatel>; lista completa: <https://www.tripsol.com.br/fontes-oficiais>.
+
+O árabe e o chinês não foram revistos por quem fala a língua (TODO-404 continua aberto). Se preferir não arriscar, apague essas duas traduções no Play Console até a revisão: sem tradução cadastrada, a loja usa a ficha padrão.
+
+### 8.4 Conferir antes de reenviar
+
+1. **Português:** confirmar que a descrição breve e a completa que estão hoje no Play Console trazem o INMET com o link e o aviso "aplicativo privado" (seção 7.2). A cópia do guia `Sol_Publicacao_nas_Lojas.md` que a Flux tem (14/12) ainda mostra o texto antigo na descrição completa e "alertas oficiais" na breve.
+2. **Todos os idiomas cadastrados:** em Presença na loja > Detalhes do app > Gerenciar traduções, abrir um por um e colar o arquivo da seção 8.3.
+3. **Imagens da ficha:** se alguma imagem tiver texto sobre "alertas oficiais", a mesma regra vale para ela.
+4. **Conta de demonstração:** conferida em 16/12, com a Guia ligada e viagem em andamento em João Pessoa de 14 a 20/12. O texto de instruções em inglês da seção 7.3 continua valendo.
+
+### 8.5 Outras frases da ficha que não batem com o app de loja de hoje
+
+Não foram o motivo desta recusa, mas são promessa na ficha que o avaliador não encontra no app. Decisão do David se saem agora:
+
+| Frase na ficha (todos os idiomas) | Como o app de loja está hoje |
+|---|---|
+| "Votação das melhores fotos de cada lugar" | Não existe na versão 1 (é da versão 2). |
+| "Idiomas: português, inglês, espanhol, árabe e chinês simplificado" | As telas do app são só em português. Esses idiomas, e outros, existem no Tradutor. |
+| "o valor total sempre antes de pagar" e "Por dia ou por mês, com o preço mostrado antes da compra" | O app de loja não mostra preço nem botão de compra (D-393). |
+| "Todos os níveis de alerta" | Os alertas vêm só do INMET. |

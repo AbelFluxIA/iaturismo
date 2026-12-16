@@ -2,6 +2,8 @@
 
 Atualizado em 10/12/2026. Versão do app: **1.13 (número 15)**, a mesma do Android.
 
+**16/12/2026: a versão 1.13 está publicada na App Store** (a Apple registra a publicação em 13/12/2026): <https://apps.apple.com/br/app/sol-sua-viagem-inteligente/id6842696589>. Conferido na consulta pública da Apple. O que vem abaixo descreve o caminho até aqui.
+
 Este guia cobre a parte técnica (compilar e enviar). Os textos da loja, as respostas de privacidade, a classificação etária e as regras de compra já estão no guia do David, `01_Sol_v1/04_Lojas/Sol_Publicacao_nas_Lojas` (seções 5, 7, 8.1, 9, 10 e 11). Aqui eu só aponto onde o app de hoje difere do que aquele guia prevê.
 
 ## 1. Situação em uma frase
