@@ -69,7 +69,7 @@ function EstaAberto() {
           <span className={`text-[15px] font-extrabold ${situacao.tom}`}>{situacao.texto}</span>
           {!d.fechadoDeVez && d.horarioHoje && <span className="text-[13px] text-sol-texto2">Hoje: {d.horarioHoje}</span>}
           {d.nota !== null && <span className="text-[13px] text-sol-texto2">Nota {d.nota.toFixed(1).replace(".", ",")}{d.avaliacoes ? ` (${d.avaliacoes} avaliações)` : ""}</span>}
-          {d.mapsUrl && /^https:\/\//.test(d.mapsUrl) && <a href={d.mapsUrl} target="_blank" rel="noopener noreferrer" className="self-start min-h-[36px] flex items-center text-[13px] font-bold text-sol-mar">Abrir no Google Maps</a>}
+          {d.mapsUrl && /^https:\/\//.test(d.mapsUrl) && <a href={d.mapsUrl} target="_blank" rel="noopener noreferrer" className="self-start min-h-[44px] flex items-center text-[13px] font-bold text-sol-mar">Abrir no Google Maps</a>}
           <span className="text-xs text-sol-texto2">Horário do <strong>Google Maps</strong>, agora.</span>
         </div>
       )}

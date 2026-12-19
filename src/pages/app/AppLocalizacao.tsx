@@ -86,9 +86,9 @@ export default function AppLocalizacao() {
         {erro && (
           <div role="alert" className="flex flex-col gap-2 px-3.5 py-3 rounded-[14px] border bg-sol-sos-claro border-[#F0B4AC] text-sm text-sol-sos">
             <span>{erro}</span>
-            {motivo === "desligada" && podeAbrirAjustesDoCelular() && <button type="button" onClick={() => mudar(true)} disabled={ocupado} className="self-start min-h-[40px] px-3 rounded-xl bg-sol-fundo text-white font-bold">Ligar a localização</button>}
-            {motivo === "desligada" && podeAbrirAjustesDoCelular() && <button type="button" onClick={abrirAjustesDeLocalizacaoDoCelular} className="self-start min-h-[36px] font-bold underline">Abrir os ajustes de localização do celular</button>}
-            {motivo === "negada" && ehNativo && <button type="button" onClick={abrirAjustesLocalizacao} className="self-start min-h-[40px] px-3 rounded-xl bg-sol-fundo text-white font-bold">Abrir os ajustes do app</button>}
+            {motivo === "desligada" && podeAbrirAjustesDoCelular() && <button type="button" onClick={() => mudar(true)} disabled={ocupado} className="self-start min-h-[44px] px-3 rounded-xl bg-sol-fundo text-white font-bold">Ligar a localização</button>}
+            {motivo === "desligada" && podeAbrirAjustesDoCelular() && <button type="button" onClick={abrirAjustesDeLocalizacaoDoCelular} className="self-start min-h-[44px] font-bold underline">Abrir os ajustes de localização do celular</button>}
+            {motivo === "negada" && ehNativo && <button type="button" onClick={abrirAjustesLocalizacao} className="self-start min-h-[44px] px-3 rounded-xl bg-sol-fundo text-white font-bold">Abrir os ajustes do app</button>}
           </div>
         )}
         <div className={primeira ? "sticky bottom-[calc(var(--sol-nav)+8px)] z-10 -mx-5 px-5 py-3 bg-sol-areia/95 backdrop-blur flex flex-col gap-2" : "flex flex-col gap-2"}>

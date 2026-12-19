@@ -111,7 +111,7 @@ export default function AvisosDaSol({ aoCarregar }: { aoCarregar?: (temClima: bo
             </button>
             {/* A fonte fica sempre à vista, mesmo com o aviso fechado (RA-ALE-09): órgão e link que abre o site original */}
             {externo && (oficial || a.tipo === "evento") && (
-              <a href={a.link!} target="_blank" rel="noopener noreferrer" data-fonte-do-aviso className="min-h-[36px] flex items-center gap-1.5 pl-[44px] pr-3.5 pb-1.5 text-[13px] font-bold underline text-inherit">
+              <a href={a.link!} target="_blank" rel="noopener noreferrer" data-fonte-do-aviso className="min-h-[44px] flex items-center gap-1.5 pl-[44px] pr-3.5 pb-1.5 text-[13px] font-bold underline text-inherit">
                 <ExternalLink size={14} className="flex-none" aria-hidden />
                 <span className="min-w-0 break-all">{oficial ? "Fonte oficial" : "Fonte"}: {nomeDaFonte(a.link!)}</span>
               </a>
@@ -121,8 +121,8 @@ export default function AvisosDaSol({ aoCarregar }: { aoCarregar?: (temClima: bo
                 <span className="text-[13px] leading-snug break-words">{a.texto}</span>
                 <span className="flex flex-wrap items-center gap-x-3 text-xs">
                   <span className="opacity-80">{rotulo}</span>
-                  {externo && !oficial && a.tipo !== "evento" && <a href={a.link!} target="_blank" rel="noopener noreferrer" className="min-h-[32px] flex items-center font-bold underline">Saber mais</a>}
-                  {interno && <Link to={a.link!} className="min-h-[32px] flex items-center font-bold underline">{a.tipo === "roteiro" ? "Ver e trocar a atividade" : "Abrir"}</Link>}
+                  {externo && !oficial && a.tipo !== "evento" && <a href={a.link!} target="_blank" rel="noopener noreferrer" className="min-h-[44px] flex items-center font-bold underline">Saber mais</a>}
+                  {interno && <Link to={a.link!} className="min-h-[44px] flex items-center font-bold underline">{a.tipo === "roteiro" ? "Ver e trocar a atividade" : "Abrir"}</Link>}
                 </span>
               </div>
             )}
@@ -131,7 +131,7 @@ export default function AvisosDaSol({ aoCarregar }: { aoCarregar?: (temClima: bo
         );
       })}
       {resto > 0 && (
-        <button type="button" onClick={() => setTodos(!todos)} className="self-start min-h-[40px] text-sm font-bold text-sol-mar">{todos ? "Mostrar menos" : `Ver mais ${resto} ${resto === 1 ? "aviso" : "avisos"}`}</button>
+        <button type="button" onClick={() => setTodos(!todos)} className="self-start min-h-[44px] text-sm font-bold text-sol-mar">{todos ? "Mostrar menos" : `Ver mais ${resto} ${resto === 1 ? "aviso" : "avisos"}`}</button>
       )}
     </section>
   );

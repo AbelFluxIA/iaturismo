@@ -78,7 +78,7 @@ function CompartilharViagem({ grupo }: { grupo: GrupoAlbum }) {
           </div>
           <p className="m-0 text-xs text-sol-texto2">
             Link desta viagem ativo até {formatarData(link.expiraEm)}.{" "}
-            <button type="button" disabled={ocupado} onClick={desligar} className="min-h-[32px] font-bold text-sol-mar underline">Desligar link</button>
+            <button type="button" disabled={ocupado} onClick={desligar} className="min-h-[44px] font-bold text-sol-mar underline">Desligar link</button>
           </p>
         </>
       ) : (

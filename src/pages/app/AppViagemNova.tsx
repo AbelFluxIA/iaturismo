@@ -154,7 +154,7 @@ export default function AppViagemNova() {
                   <strong>Pelas fotos:</strong>{" "}
                   {[sugestao.destino, sugestao.de ? (sugestao.de === (sugestao.ate ?? sugestao.de) ? formatarData(sugestao.de, { day: "2-digit", month: "2-digit", year: "numeric" }) : `${formatarData(sugestao.de, { day: "2-digit", month: "2-digit", year: "numeric" })} a ${formatarData(sugestao.ate!, { day: "2-digit", month: "2-digit", year: "numeric" })}`) : null].filter(Boolean).join(" · ")}
                 </span>
-                {sugestaoDiferente && <button type="button" onClick={usarSugestao} className="self-start min-h-[36px] font-bold underline">Usar esta sugestão</button>}
+                {sugestaoDiferente && <button type="button" onClick={usarSugestao} className="self-start min-h-[44px] font-bold underline">Usar esta sugestão</button>}
               </div>
             )}
             {fotos.length > 0 && !lendo && !sugestao && <p role="status" className="m-0 text-xs text-sol-texto2">Essas fotos não trazem data nem lugar. Preencha a cidade e as datas abaixo.</p>}

@@ -106,7 +106,7 @@ export default function PertoDeVoce({ pedirAoAbrir = false }: { pedirAoAbrir?: b
           </ul>
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-sol-texto2">
             <span>Lugares e horários do <strong>Google Maps</strong>, agora.</span>
-            <Link to={`/app/chat?texto=${encodeURIComponent("O que você recomenda perto de mim agora?")}`} className="min-h-[32px] flex items-center font-bold text-sol-mar no-underline">Perguntar à Sol</Link>
+            <Link to={`/app/chat?texto=${encodeURIComponent("O que você recomenda perto de mim agora?")}`} className="min-h-[44px] flex items-center font-bold text-sol-mar no-underline">Perguntar à Sol</Link>
           </div>
         </>
       )}

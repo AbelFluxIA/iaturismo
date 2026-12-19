@@ -29,14 +29,14 @@ export default function AvisoAppPrivado({ publico = false, curto = false }: { pu
       <ul className="m-0 p-0 list-none flex flex-col">
         {FONTES_OFICIAIS.map((f) => (
           <li key={f.url}>
-            <a href={f.url} target="_blank" rel="noopener noreferrer" className="min-h-[40px] flex items-center gap-1.5 text-[13px] leading-tight text-sol-mar">
+            <a href={f.url} target="_blank" rel="noopener noreferrer" className="min-h-[44px] flex items-center gap-1.5 text-[13px] leading-tight text-sol-mar">
               <ExternalLink size={14} className="flex-none" aria-hidden />
               <span className="min-w-0 break-words"><span className="font-bold text-sol-fundo">{NOMES[f.endereco] ?? f.orgao}:</span> <span className="font-bold underline">{f.endereco.split(" · ")[0]}</span></span>
             </a>
           </li>
         ))}
       </ul>
-      <Link to={publico ? "/fontes-oficiais" : "/app/fontes"} className="self-start min-h-[36px] flex items-center text-[13px] font-bold text-sol-mar underline">Ver o que vem de cada fonte</Link>
+      <Link to={publico ? "/fontes-oficiais" : "/app/fontes"} className="self-start min-h-[44px] flex items-center text-[13px] font-bold text-sol-mar underline">Ver o que vem de cada fonte</Link>
     </section>
   );
 }
