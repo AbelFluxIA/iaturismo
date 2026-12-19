@@ -153,6 +153,7 @@ const CHIPS = {
   cinza: "bg-[#EEF1F4] text-[#44565D]",
   vermelho: "bg-[#FDECEA] text-[#7A1A12]",
   azul: "bg-[#DFF3F7] text-[#0A4A6B]",
+  tracejado: "bg-transparent text-[#3D4C52] border-[1.5px] border-dashed border-[#8A9599] !py-[1.5px]", // ainda não liberado
 } as const;
 export function Chip({ tom = "cinza", children }: { tom?: keyof typeof CHIPS; children: ReactNode }) {
   return <span className={`flex-none self-start text-xs font-extrabold px-[9px] py-[3px] rounded-full whitespace-nowrap ${CHIPS[tom]}`}>{children}</span>;

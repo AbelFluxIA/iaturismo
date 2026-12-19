@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { CloudRain, MapPin, MessageSquare, Pencil, Phone, Plus, Shield, Trash2, X } from "lucide-react";
+import { CloudRain, MapPin, Pencil, Phone, Trash2 } from "lucide-react";
 import { paginaSol } from "@/lib/paginas";
 import { FONTE_INMET, FONTE_TELEFONES } from "@/lib/fontesOficiais";
 import AvisoAppPrivado from "@/components/app/AvisoAppPrivado";
 import { useClientAuth, API_URL } from "@/contexts/ClientAuthContext";
 import { useViagens } from "@/contexts/ViagensContext";
-import { TopBar, TituloSecao, btnPrimario, btnSecundario, cartao } from "@/components/app/ui";
+import { Aviso, TopBar, btnPrimario, btnSecundario, cartao } from "@/components/app/ui";
 import { geocode, posicaoAtual, previsao, type PrevisaoDia } from "@/lib/geo";
 import { hojeISO } from "@/lib/roteiro";
 
@@ -27,6 +27,12 @@ function ler<T>(chave: string, padrao: T): T {
 function gravar(chave: string, valor: unknown) {
   try { localStorage.setItem(chave, JSON.stringify(valor)); } catch { /* sem armazenamento */ }
 }
+// Peças visuais do protótipo: título de seção (20 px), campo de 48 px, número do contato e fundo rosado das telas do SOS
+const h2Tela = "m-0 font-display font-bold text-[20px] leading-tight";
+const campo = "h-12 px-3.5 rounded-xl border-[1.5px] border-sol-borda bg-white text-base focus:outline-none focus:border-sol-mar";
+const numero = "flex-none w-7 h-7 rounded-full bg-sol-fundo text-white flex items-center justify-center text-sm font-extrabold";
+const fundoSos = "flex flex-col min-h-screen -mb-[calc(var(--sol-nav)+16px)] pb-[calc(var(--sol-nav)+40px)] bg-sol-sos-claro min-[1024px]:bg-transparent";
+const ligarEmergencia = "flex items-center justify-center gap-2 min-h-[56px] px-2 rounded-[14px] bg-sol-fundo text-white font-extrabold no-underline";
 const soDigitos = (t: string) => t.replace(/\D/g, "");
 // Número no formato internacional para WhatsApp/SMS (assume Brasil sem DDI)
 const internacional = (t: string) => { const d = soDigitos(t); return d.length <= 11 ? `55${d}` : d; };
@@ -87,100 +93,107 @@ export default function AppSeguranca() {
   return (
     <div className="flex flex-col">
       <TopBar title="Segurança" back="/app" sos={false} />
-      <div className="flex flex-col gap-3 px-5">
+      <div className="flex flex-col gap-2.5 px-5 pt-1 pb-3">
 <div className="sol-duas">
 <div className="sol-col">
         <button type="button" onClick={() => (sosAceito ? setSos(true) : setPedindoAceite(true))} className="flex items-center gap-4 p-[18px] rounded-[20px] bg-sol-sos text-white text-left">
           <span className="flex-none w-16 h-16 rounded-full border-[3px] border-white flex items-center justify-center font-display font-extrabold text-lg">SOS</span>
           <span className="flex flex-col gap-1">
-            <span className="text-[17px] font-extrabold">Pedir ajuda</span>
-            <span className="text-sm leading-snug text-[#FFE3DF]">Avisa seus contatos com a sua localização e mostra polícia (190) e bombeiros (193).</span>
+            <span className="text-base font-extrabold">Pedir ajuda</span>
+            <span className="text-sm leading-[1.35]">Abre uma mensagem pronta com sua localização para você enviar aos seus contatos (até 3). Mostra polícia (190) e bombeiros (193). Não substitui os serviços de emergência.</span>
           </span>
         </button>
 
-        <div className="flex items-baseline justify-between">
-          <TituloSecao>Contatos de emergência</TituloSecao>
-          <span className="text-[13px] font-bold text-sol-texto2">{contatos.length} de 3</span>
+        <div className="flex items-baseline justify-between gap-3 mt-1.5">
+          <h2 className={h2Tela}>Contatos de emergência</h2>
+          <span className="flex-none text-sm font-semibold text-sol-texto2">{contatos.length} de 3</span>
         </div>
         {contatos.length > 0 && (
-          <ol className={`${cartao} m-0 p-0 list-none flex flex-col overflow-hidden`}>
+          <ol className="m-0 p-0 list-none flex flex-col gap-2">
             {contatos.map((c, i) => (
-              <li key={`${c.telefone}-${i}`} className="flex items-center gap-3 min-h-[60px] px-3.5 border-b border-[#EEF1F4] last:border-b-0">
-                <span className="flex-none w-8 h-8 rounded-full bg-sol-fundo text-white flex items-center justify-center text-sm font-extrabold">{i + 1}</span>
-                <span className="flex-1 min-w-0 flex flex-col">
-                  <span className="text-[15px] font-bold truncate">{c.nome}</span>
-                  <span className="text-[13px] text-sol-texto2">{[c.parentesco, mascarar(c.telefone)].filter(Boolean).join(" · ")}</span>
-                </span>
-                <button type="button" aria-label={`Remover ${c.nome}`} onClick={() => setContatos(contatos.filter((_, j) => j !== i))} className="flex-none w-11 h-11 flex items-center justify-center text-sol-texto2">
-                  <Trash2 size={18} />
-                </button>
+              <li key={`${c.telefone}-${i}`} className={`${cartao} flex flex-col gap-1 py-2.5 pl-3.5 pr-1.5`}>
+                <div className="flex items-center gap-3">
+                  <span className={numero}>{i + 1}</span>
+                  <span className="flex-1 min-w-0 flex flex-col">
+                    <span className="text-base font-bold truncate">{c.nome}</span>
+                    <span className="text-sm text-sol-texto2 break-words">{[c.parentesco, mascarar(c.telefone)].filter(Boolean).join(" · ")}</span>
+                  </span>
+                  <button type="button" aria-label={`Remover ${c.nome}`} onClick={() => setContatos(contatos.filter((_, j) => j !== i))} className="flex-none w-11 h-11 flex items-center justify-center text-sol-texto2">
+                    <Trash2 size={18} />
+                  </button>
+                </div>
+                <span className="pl-10 text-[13px] text-sol-texto2">Guardado só neste aparelho</span>
               </li>
             ))}
           </ol>
         )}
         {novo ? (
           <div className={`${cartao} flex flex-col gap-2.5 p-4`}>
-            <span className="text-[15px] font-extrabold">Novo contato</span>
+            <div className="flex flex-col">
+              <span className="text-xs font-semibold text-sol-texto2">{contatos.length + 1}º contato</span>
+              <span className="text-base font-extrabold leading-tight">Adicionar contato de emergência</span>
+            </div>
             {([["nome", "Nome", "text"], ["telefone", "Telefone com DDD", "tel"], ["parentesco", "Parentesco (opcional)", "text"]] as const).map(([k, rot, tipo]) => (
               <label key={k} className="flex flex-col gap-1">
                 <span className="text-[13px] font-bold">{rot}</span>
-                <input type={tipo} value={novo[k]} onChange={(e) => setNovo({ ...novo, [k]: e.target.value })} className="h-12 px-3.5 rounded-xl border-[1.5px] border-sol-borda bg-white text-[15px] focus:outline-none focus:border-sol-mar" />
+                <input type={tipo} value={novo[k]} onChange={(e) => setNovo({ ...novo, [k]: e.target.value })} className={campo} />
               </label>
             ))}
             {erroNovo && <span role="status" className="text-sm text-sol-sos">{erroNovo}</span>}
+            <p className="m-0 px-3 py-2 rounded-xl bg-sol-claro text-sol-claro-texto text-[13px] leading-[1.4]">
+              <strong className="block">Fica só no seu aparelho</strong>
+              O contato não recebe aviso do cadastro e não precisa aceitar. Ele só recebe a mensagem se você enviar no SOS.
+            </p>
             <div className="grid grid-cols-2 gap-2">
               <button type="button" onClick={() => { setNovo(null); setErroNovo(null); }} className={btnSecundario}>Cancelar</button>
               <button type="button" onClick={salvarNovo} className={btnPrimario}>Salvar</button>
             </div>
           </div>
         ) : contatos.length < 3 ? (
-          <button type="button" onClick={() => setNovo({ nome: "", telefone: "", parentesco: "" })} className={btnSecundario}>
-            <Plus size={18} /> Adicionar contato
-          </button>
+          <button type="button" onClick={() => setNovo({ nome: "", telefone: "", parentesco: "" })} className={btnPrimario}>Adicionar contato</button>
         ) : null}
-        <p className="m-0 text-xs text-sol-texto2">Até 3 pessoas de confiança. Os contatos ficam guardados neste celular.</p>
+        <p className="m-0 text-xs leading-[1.4] text-sol-texto2">Até 3 pessoas de confiança. Os contatos ficam guardados neste celular.</p>
 
-        <TituloSecao>Mensagem de socorro</TituloSecao>
+        <h2 className={`${h2Tela} mt-1.5`}>Mensagem de socorro</h2>
         {editandoMsg ? (
           <div className={`${cartao} flex flex-col gap-2 p-3`}>
-            <textarea value={mensagem} onChange={(e) => setMensagem(e.target.value)} maxLength={300} className="min-h-[96px] resize-none p-2 text-[15px] focus:outline-none" />
-            <span className="text-xs text-sol-texto2">"[link]" vira o link da sua localização na hora do envio.</span>
+            <textarea value={mensagem} onChange={(e) => setMensagem(e.target.value)} maxLength={300} aria-label="Mensagem de socorro" className="min-h-[96px] resize-none p-2 text-base leading-snug focus:outline-none" />
+            <span className="text-xs leading-[1.4] text-sol-texto2">"[link]" vira o link da sua localização na hora do envio.</span>
             <div className="grid grid-cols-2 gap-2">
               <button type="button" onClick={() => setMensagem(padraoMsg)} className={btnSecundario}>Texto padrão</button>
               <button type="button" onClick={() => { gravar(CHAVE_MENSAGEM, mensagem); setEditandoMsg(false); }} className={btnPrimario}>Salvar</button>
             </div>
           </div>
         ) : (
-          <button type="button" onClick={() => setEditandoMsg(true)} className={`${cartao} flex items-start gap-3 p-3.5 text-left`}>
-            <MessageSquare size={20} className="flex-none mt-0.5 text-sol-mar" />
-            <span className="flex-1 text-sm leading-snug">{mensagem}</span>
-            <Pencil size={16} className="flex-none text-sol-texto2" />
+          <button type="button" onClick={() => setEditandoMsg(true)} className={`${cartao} flex flex-col gap-1 px-3.5 pt-3.5 pb-1 text-left`}>
+            <span className="text-sm leading-snug break-words">{mensagem}</span>
+            <span className="flex items-center gap-1.5 min-h-[44px] text-[15px] font-bold text-sol-mar"><Pencil size={16} aria-hidden /> Editar mensagem de socorro</span>
           </button>
         )}
 
 </div>
 <div className="sol-col">
         <AvisoAppPrivado />
-        <TituloSecao>Tempo e alertas</TituloSecao>
+        <h2 className={`${h2Tela} mt-1.5`}>Tempo e alertas</h2>
         {chuva ? (
           <div className="flex items-start gap-2.5 p-3.5 rounded-2xl bg-sol-atencao border-[1.5px] border-sol-atencao-borda text-sol-atencao-texto text-sm leading-snug">
             <CloudRain size={20} className="flex-none" />
             <span><strong>Chuva</strong> · {chuva.chuva}% de chance {chuva.data === hojeISO() ? "hoje" : "nos próximos dias"} em {atual?.destination}. Em emergência, ligue 193 ou 199.<span className="block text-xs">Previsão do tempo, não é alerta oficial. Fonte: <a href="https://open-meteo.com" target="_blank" rel="noopener noreferrer" className="font-bold underline text-inherit">Open-Meteo (open-meteo.com)</a></span></span>
           </div>
         ) : (
-          <p className={`${cartao} m-0 p-3.5 text-sm text-sol-texto2`}>{atual ? `Sem previsão de chuva forte em ${atual.destination} nos próximos dias.` : "Os alertas aparecem quando você tem uma viagem marcada."}</p>
+          <p className={`${cartao} m-0 p-3.5 text-sm leading-snug text-sol-texto2`}>{atual ? `Sem previsão de chuva forte em ${atual.destination} nos próximos dias.` : "Os alertas aparecem quando você tem uma viagem marcada."}</p>
         )}
         <p className="m-0 text-sm leading-snug text-sol-fundo">
           Os alertas oficiais de tempo severo vêm do INMET e aparecem no Início, cada um com o link da fonte. Fonte:{" "}
           <a href={FONTE_INMET.url} target="_blank" rel="noopener noreferrer" className="font-bold text-sol-mar underline">INMET ({FONTE_INMET.endereco})</a>
         </p>
 
-        <TituloSecao>Telefones úteis</TituloSecao>
+        <h2 className={`${h2Tela} mt-1.5`}>Telefones úteis</h2>
         <div className="grid grid-cols-2 gap-2">
           {TELEFONES.map(([n, nomeTel]) => (
-            <a key={n} href={`tel:${n}`} className={`${cartao} flex items-center gap-2.5 min-h-[56px] px-3.5 text-sol-fundo no-underline`}>
-              <Phone size={18} className="text-sol-sos" />
-              <span className="flex flex-col"><span className="font-display font-extrabold text-lg leading-none">{n}</span><span className="text-xs text-sol-texto2">{nomeTel}</span></span>
+            <a key={n} href={`tel:${n}`} className={`${cartao} flex flex-col gap-0.5 px-3.5 py-3 text-sol-fundo no-underline`}>
+              <span className="font-display font-extrabold text-[22px] leading-none">{n}</span>
+              <span className="text-sm text-sol-texto2">{nomeTel}</span>
             </a>
           ))}
         </div>
@@ -188,7 +201,7 @@ export default function AppSeguranca() {
           Números nacionais de emergência. Fonte:{" "}
           <a href={FONTE_TELEFONES.url} target="_blank" rel="noopener noreferrer" className="font-bold text-sol-mar underline">Anatel ({FONTE_TELEFONES.endereco})</a>
         </p>
-        <p className="m-0 text-[13px] leading-snug text-sol-texto2">
+        <p className="m-0 text-[13px] leading-[1.45] text-sol-texto2">
           A Sol e a Guia são um apoio informativo. Não prestam atendimento de emergência, não enviam socorro e não substituem a orientação de autoridades.
         </p>
 </div>
@@ -203,20 +216,20 @@ const VERSAO_SOS = "sos-rascunho-1";
 
 function AceiteSOS({ aceitar, cancelar }: { aceitar: () => void; cancelar: () => void }) {
   return (
-    <div className="flex flex-col">
-      <div className="flex items-center gap-2 px-4 pt-6 pb-1.5">
-        <Shield size={22} className="text-sol-sos" />
-        <h1 className="flex-1 m-0 font-display font-extrabold text-[22px]">Antes de usar o SOS</h1>
-      </div>
-      <div className="flex flex-col gap-3 px-5">
-        <p className="m-0 text-[15px] leading-snug">O SOS avisa seus contatos de emergência e mostra os telefones da polícia e dos bombeiros. A Sol não presta atendimento de emergência nem envia socorro.</p>
-        <p className={`${cartao} m-0 p-4 text-sm leading-snug`}>
+    <div className={fundoSos}>
+      <div className="flex flex-col gap-4 px-6 pt-8">
+        <span aria-hidden className="self-start w-16 h-16 rounded-full bg-sol-sos text-white flex items-center justify-center text-base font-extrabold">SOS</span>
+        <h1 className="m-0 font-display font-extrabold text-2xl leading-[1.08]">Antes de usar o SOS</h1>
+        <p className="m-0 text-[15px] leading-normal">O SOS avisa seus contatos de emergência e mostra os telefones da polícia e dos bombeiros. A Sol não presta atendimento de emergência nem envia socorro.</p>
+        <p className="m-0 p-3.5 rounded-[14px] bg-white border border-[#F1CFCA] text-sm leading-[1.45]">
           Ao usar o SOS, você autoriza a Sol a preparar uma mensagem de socorro, com a sua localização atual, para os seus contatos de emergência. A Sol não é um serviço de emergência e não garante atendimento. Em risco imediato, ligue 190, 192 ou 193. Nesta versão, o SOS aciona apenas números do Brasil.
         </p>
-        <p className="m-0 text-xs text-sol-texto2">Regras completas nos <a href={paginaSol("termos")} target="_blank" rel="noopener noreferrer" className="font-bold text-sol-mar underline">Termos de Uso</a> (Segurança e SOS).</p>
-        <button type="button" onClick={aceitar} className="flex items-center justify-center min-h-[52px] rounded-[14px] bg-sol-sos text-white text-base font-extrabold">Aceitar e ativar o SOS</button>
-        <button type="button" onClick={cancelar} className={btnSecundario}>Agora não</button>
-        <p className="m-0 text-xs text-sol-texto2 text-center">Sem o aceite, 190 e 193 continuam em Telefones úteis.</p>
+        <p className="m-0 text-xs text-sol-texto2">Regras completas nos <a href={paginaSol("termos")} target="_blank" rel="noopener noreferrer" className="inline-block py-3.5 font-bold text-sol-mar underline">Termos de Uso</a> (Segurança e SOS).</p>
+        <div className="flex flex-col gap-2">
+          <button type="button" onClick={aceitar} className="flex items-center justify-center min-h-[48px] px-4 rounded-[14px] bg-sol-sos text-white text-[15px] font-bold active:scale-[.98] transition-transform">Aceitar e ativar o SOS</button>
+          <button type="button" onClick={cancelar} className="flex items-center justify-center min-h-[48px] px-4 text-[15px] font-bold text-sol-mar">Agora não</button>
+          <p className="m-0 text-[13px] text-sol-texto2 text-center">Sem o aceite, 190 e 193 continuam em Telefones úteis.</p>
+        </div>
       </div>
     </div>
   );
@@ -248,70 +261,93 @@ function TelaSOS({ contatos, mensagem, fechar }: { contatos: Contato[]; mensagem
   };
   useEffect(() => () => soltar(), []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const semContatos = <p className="m-0 text-sm leading-snug text-sol-texto2">Você ainda não tem contatos de emergência. Cadastre na tela de Segurança.</p>;
+
   return (
-    <div className="flex flex-col">
-      <div className="flex items-center gap-2 px-4 pt-6 pb-1.5">
-        <Shield size={22} className="text-sol-sos" />
-        <h1 className="flex-1 m-0 font-display font-extrabold text-[22px]">SOS</h1>
-        <button type="button" onClick={fechar} className="flex items-center gap-1 min-h-[44px] px-3 font-bold text-sol-fundo"><X size={18} /> Cancelar</button>
+    <div className={fundoSos}>
+      <div className="flex items-center justify-between gap-2 px-5 pt-6 pb-1">
+        <h1 className="m-0 font-display font-extrabold text-2xl text-[#7A1A12]">SOS</h1>
+        <button type="button" onClick={fechar} className="flex items-center min-h-[48px] px-1 text-base font-bold text-sol-fundo">Cancelar</button>
       </div>
       <div className="flex flex-col gap-3 px-5">
 <div className="sol-duas">
 <div className="sol-col">
-        <p className="m-0 text-sm leading-snug text-sol-texto2">O SOS prepara a mensagem com a sua localização para seus contatos e mostra os telefones da polícia e dos bombeiros. A Sol não presta atendimento de emergência nem envia socorro.</p>
+        <p className="m-0 px-3.5 py-3 rounded-[14px] bg-white border border-[#F1CFCA] text-sm leading-[1.45]">O SOS abre uma mensagem pronta no WhatsApp ou no SMS do seu celular, com sua localização, para você enviar a até 3 contatos. O app não envia sozinho. A Sol não presta atendimento de emergência nem envia socorro.</p>
 
         {!pronto ? (
           <>
-            <button
-              type="button"
-              onPointerDown={segurar}
-              onPointerUp={soltar}
-              onPointerLeave={soltar}
-              onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); segurar(); } }}
-              onKeyUp={soltar}
-              aria-label="Segure por 2 segundos para preparar o aviso aos contatos"
-              className="relative self-center w-52 h-52 rounded-full bg-sol-sos text-white flex flex-col items-center justify-center gap-1 select-none touch-none shadow-[0_8px_24px_rgba(180,35,24,0.35)]"
-            >
-              <svg className="absolute inset-0 -rotate-90" viewBox="0 0 100 100" aria-hidden>
-                <circle cx="50" cy="50" r="47" fill="none" stroke="rgba(255,255,255,.25)" strokeWidth="4" />
-                <circle cx="50" cy="50" r="47" fill="none" stroke="#fff" strokeWidth="4" strokeDasharray={`${progresso * 295} 295`} />
+            <div className="relative self-center flex-none w-[212px] h-[212px]">
+              <svg className="absolute inset-0 -rotate-90 pointer-events-none" viewBox="0 0 100 100" aria-hidden>
+                <circle cx="50" cy="50" r="47" fill="none" stroke="#F1CFCA" strokeWidth="4" />
+                <circle cx="50" cy="50" r="47" fill="none" stroke="#B42318" strokeWidth="4" strokeDasharray={`${progresso * 295} 295`} />
               </svg>
-              <span className="font-display font-extrabold text-2xl">{buscando ? "Localizando..." : "Avisar"}</span>
-              <span className="text-sm">meus contatos</span>
-            </button>
-            <p className="m-0 text-center text-sm text-sol-texto2">Segure por 2 segundos. Soltou antes? Nada acontece.</p>
+              <button
+                type="button"
+                onPointerDown={segurar}
+                onPointerUp={soltar}
+                onPointerLeave={soltar}
+                onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); segurar(); } }}
+                onKeyUp={soltar}
+                aria-label="Abrir mensagem de socorro. Segure por 2 segundos."
+                className="absolute left-[18px] top-[18px] w-[176px] h-[176px] rounded-full bg-sol-sos text-white flex flex-col items-center justify-center gap-1.5 p-[18px] select-none touch-none"
+              >
+                <span className="text-base font-extrabold leading-[1.2] text-center">{buscando ? "Localizando..." : "Abrir mensagem de socorro"}</span>
+                <span className="text-[13px] font-semibold">Segure por 2 segundos</span>
+              </button>
+            </div>
+            <p className="m-0 text-center text-[13px] leading-[1.45] text-sol-texto2">Soltou antes? Nada é enviado e o anel volta a zero.</p>
           </>
         ) : (
           <>
-            <div className="p-3.5 rounded-2xl bg-white border border-sol-linha text-sm leading-snug"><MapPin size={16} className="inline mr-1 text-sol-sos" />{pronto}</div>
-            {contatos.length === 0 ? (
-              <p className="m-0 text-sm text-sol-texto2">Você ainda não tem contatos de emergência. Cadastre na tela de Segurança.</p>
-            ) : (
+            <Aviso tom="ok">Mensagem pronta. Toque em WhatsApp ou SMS: a mensagem abre pronta e você só confirma o envio. O app não envia sozinho.</Aviso>
+            <div className="p-3.5 rounded-2xl bg-white border border-sol-linha text-sm leading-snug break-words"><MapPin size={16} className="inline mr-1 text-sol-sos" />{pronto}</div>
+            {contatos.length === 0 ? semContatos : (
               contatos.map((c, i) => (
-                <div key={i} className={`${cartao} flex flex-col gap-2 p-3.5`}>
-                  <span className="text-[15px] font-bold">{i + 1}. {c.nome}</span>
+                <div key={i} className={`${cartao} flex flex-col gap-2 px-4 py-3.5`}>
+                  <div className="flex items-center gap-3">
+                    <span className={numero}>{i + 1}</span>
+                    <span className="flex-1 min-w-0 text-[15px] font-bold truncate">{c.nome}</span>
+                  </div>
                   <div className="grid grid-cols-3 gap-1.5">
-                    <a href={`https://wa.me/${internacional(c.telefone)}?text=${encodeURIComponent(pronto)}`} target="_blank" rel="noopener noreferrer" className={`${btnPrimario} !min-h-[44px] !text-sm !px-2 no-underline`}>WhatsApp</a>
-                    <a href={`sms:+${internacional(c.telefone)}?&body=${encodeURIComponent(pronto)}`} className={`${btnSecundario} !min-h-[44px] !text-sm !px-2 no-underline`}>SMS</a>
-                    <a href={`tel:+${internacional(c.telefone)}`} className={`${btnSecundario} !min-h-[44px] !text-sm !px-2 no-underline`}>Ligar</a>
+                    <a href={`https://wa.me/${internacional(c.telefone)}?text=${encodeURIComponent(pronto)}`} target="_blank" rel="noopener noreferrer" className={`${btnPrimario} !text-sm !px-2 no-underline`}>WhatsApp</a>
+                    <a href={`sms:+${internacional(c.telefone)}?&body=${encodeURIComponent(pronto)}`} className={`${btnSecundario} !text-sm !px-2 no-underline`}>SMS</a>
+                    <a href={`tel:+${internacional(c.telefone)}`} className={`${btnSecundario} !text-sm !px-2 no-underline`}>Ligar</a>
                   </div>
                 </div>
               ))
             )}
-            <p className="m-0 text-xs text-sol-texto2">Toque em WhatsApp ou SMS: a mensagem abre pronta e você só confirma o envio.</p>
           </>
         )}
 
 </div>
 <div className="sol-col">
+        {/* Polícia e bombeiros ficam logo abaixo do botão, antes da lista de contatos: aparecem sem rolar a tela */}
         <div className="grid grid-cols-2 gap-2">
-          <a href="tel:190" className="flex items-center justify-center gap-2 min-h-[56px] rounded-2xl bg-sol-sos text-white font-extrabold no-underline"><Phone size={18} /> Polícia 190</a>
-          <a href="tel:193" className="flex items-center justify-center gap-2 min-h-[56px] rounded-2xl bg-sol-sos text-white font-extrabold no-underline"><Phone size={18} /> Bombeiros 193</a>
+          <a href="tel:190" className={ligarEmergencia}><Phone size={18} aria-hidden /> Polícia 190</a>
+          <a href="tel:193" className={ligarEmergencia}><Phone size={18} aria-hidden /> Bombeiros 193</a>
         </div>
         <p className="m-0 text-[13px] leading-snug text-sol-texto2">
           Números nacionais de emergência. Fonte:{" "}
           <a href={FONTE_TELEFONES.url} target="_blank" rel="noopener noreferrer" className="font-bold text-sol-mar underline">Anatel ({FONTE_TELEFONES.endereco})</a>. A Sol é um aplicativo privado, não é órgão do governo.
         </p>
+        {!pronto && (
+          <>
+            <h2 className={`${h2Tela} mt-1 text-sol-texto2`}>Seus contatos, nesta ordem</h2>
+            {contatos.length === 0 ? semContatos : (
+              <ol className="m-0 p-0 list-none flex flex-col gap-2">
+                {contatos.map((c, i) => (
+                  <li key={i} className="flex items-center gap-3 px-3.5 py-3 rounded-[14px] bg-white border border-[#F1CFCA]">
+                    <span className={numero}>{i + 1}</span>
+                    <span className="flex-1 min-w-0 flex flex-col">
+                      <span className="text-base font-bold truncate">{c.nome}</span>
+                      {c.parentesco && <span className="text-[13px] text-sol-texto2 break-words">{c.parentesco}</span>}
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </>
+        )}
 </div>
 </div>
       </div>

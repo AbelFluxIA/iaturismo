@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Bell, BellRing, X } from "lucide-react";
 import { useClientAuth } from "@/contexts/ClientAuthContext";
-import { cartao } from "@/components/app/ui";
+import { Chip, btnPrimario, btnSecundario, cartao } from "@/components/app/ui";
 import { desligarPush, estadoDoPush, ligarPush, type EstadoPush } from "@/lib/push";
 import { ehNativo } from "@/lib/nativo";
 
@@ -72,16 +72,17 @@ export default function AvisosNoCelular({ compacto = false, ligarAqui = false }:
   function agoraNao() { setDispensado(true); setAviso(null); try { localStorage.setItem(CHAVE, String(Date.now())); } catch { /* ok */ } }
 
   if (compacto) {
+    const nomeDoEstado = estado === "ligado" ? "Ligados" : estado === "bloqueado" ? "Bloqueados" : "Desligados";
     return (
-      <section aria-label="Avisos no celular" className={`${cartao} flex gap-3 p-4`}>
-        <span className="flex-none w-11 h-11 rounded-xl bg-sol-creme flex items-center justify-center"><BellRing size={22} /></span>
-        <div className="flex-1 min-w-0 flex flex-col gap-1.5">
-          <strong className="text-[15px] leading-tight">Avisos no celular{estado === "ligado" ? ": ligados" : ""}</strong>
-          <span className="text-[13px] leading-snug text-sol-texto2">{explicacao(estado)}</span>
-          {aviso && <span role="status" className="text-[13px] font-semibold text-sol-fundo">{aviso}</span>}
-          {estado === "desligado" && <button type="button" disabled={ocupado} onClick={ligar} className="self-start min-h-[44px] px-4 rounded-xl bg-sol-mar text-white text-sm font-bold disabled:opacity-50">{ocupado ? "Ligando…" : "Ligar avisos"}</button>}
-          {estado === "ligado" && <button type="button" disabled={ocupado} onClick={desligar} className="self-start min-h-[44px] px-4 rounded-xl border-[1.5px] border-sol-borda bg-white text-sm font-bold disabled:opacity-50">Desligar avisos</button>}
-        </div>
+      <section aria-label="Avisos no celular" data-avisos-estado={estado} className={`${cartao} flex flex-col gap-2 px-4 py-3.5`}>
+        <span className="flex items-center justify-between gap-2">
+          <strong className="text-base">Avisos no celular</strong>
+          <Chip tom={estado === "ligado" ? "verde" : "cinza"}>{nomeDoEstado}</Chip>
+        </span>
+        <span className="text-sm leading-[1.4]">{explicacao(estado)}</span>
+        {aviso && <span role="status" className="text-[13px] font-semibold text-sol-fundo">{aviso}</span>}
+        {estado === "desligado" && <button type="button" disabled={ocupado} onClick={ligar} className={`${btnPrimario} disabled:opacity-60`}>{ocupado ? "Ligando…" : "Ligar avisos"}</button>}
+        {estado === "ligado" && <button type="button" disabled={ocupado} onClick={desligar} className={`${btnSecundario} disabled:opacity-60`}>Desligar avisos</button>}
       </section>
     );
   }

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Car, ChevronDown, ChevronRight, Ticket, Utensils, Wallet } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { cartao } from "@/components/app/ui";
 
 // Estimativa de gasto calculada pelo servidor a partir do próprio roteiro (custo de cada parada e trechos de carro).
@@ -36,16 +36,27 @@ export const reais = (n: number) => `R$ ${Math.round(n).toLocaleString("pt-BR")}
 export const faixa = (f: Faixa) => (f.min === f.max ? `cerca de ${reais(f.max)}` : `${reais(f.min)} a ${reais(f.max)}`);
 const km = (n: number) => `${n.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} km`;
 
-function Linha({ Icone, rotulo, valor, detalhe }: { Icone: typeof Car; rotulo: string; valor: string; detalhe?: string }) {
+// Cartão da estimativa (protótipo: raio 16, padding 14 × 16, espaço 8) e o cabeçalho "título + ESTIMATIVA"
+const caixa = `${cartao} flex flex-col gap-2 px-4 py-3.5`;
+const nota = "m-0 text-xs leading-[1.4] text-sol-texto2";
+const linkDaConta = "self-start flex items-center gap-1 min-h-[44px] text-sm font-bold text-sol-mar no-underline";
+
+function Cabecalho({ titulo }: { titulo: string }) {
   return (
-    <div className="flex items-start gap-2.5">
-      <Icone size={18} className="flex-none mt-0.5 text-sol-mar" aria-hidden />
-      <span className="flex-1 min-w-0 flex flex-col">
-        <span className="text-[14px] font-semibold leading-snug">{rotulo}</span>
-        {detalhe && <span className="text-xs leading-snug text-sol-texto2">{detalhe}</span>}
-      </span>
-      <span className="flex-none text-[14px] font-extrabold text-right">{valor}</span>
+    <div className="flex items-center justify-between gap-2">
+      <h3 className="flex-1 min-w-0 m-0 text-base font-bold leading-tight">{titulo}</h3>
+      <span className="flex-none text-xs font-extrabold tracking-[0.04em] uppercase text-sol-texto2">Estimativa</span>
     </div>
+  );
+}
+
+// Linha "o que é · quanto" da grade de 2 colunas
+function Linha({ rotulo, valor }: { rotulo: string; valor: string }) {
+  return (
+    <>
+      <dt className="min-w-0">{rotulo}</dt>
+      <dd className="m-0 font-bold text-right">{valor}</dd>
+    </>
   );
 }
 
@@ -56,37 +67,38 @@ export function EstimativaDoDia({ estimativa, indice, contaEm }: { estimativa: E
   if (!estimativa || !d) return null;
   const semGasto = d.total.max === 0;
   return (
-    <section aria-label="Estimativa de gasto do dia" data-estimativa-dia={d.dia} className={`${cartao} flex flex-col gap-2.5 p-3.5`}>
-      <div className="flex items-center gap-2">
-        <Wallet size={18} className="flex-none" aria-hidden />
-        <h3 className="flex-1 m-0 text-[15px] font-extrabold leading-tight">Quanto pode custar este dia</h3>
-        <span className="flex-none px-2 py-0.5 rounded-full bg-sol-atencao text-sol-atencao-texto text-xs font-extrabold uppercase tracking-wide">Estimativa</span>
-      </div>
+    <section aria-label="Estimativa de gasto do dia" data-estimativa-dia={d.dia} className={caixa}>
+      <Cabecalho titulo="Quanto pode custar este dia" />
       {semGasto ? (
-        <p className="m-0 text-[14px] leading-snug">As paradas deste dia não têm custo de entrada. Leve dinheiro para o que você consumir.</p>
+        <p className="m-0 text-sm leading-snug">As paradas deste dia não têm custo de entrada. Leve dinheiro para o que você consumir.</p>
       ) : (
         <p className="m-0 flex flex-wrap items-baseline gap-x-2">
           <span className="font-display font-extrabold text-[22px] leading-tight">{faixa(d.total)}</span>
-          <span className="text-[13px] text-sol-texto2">{estimativa.pessoas.rotulo}</span>
+          <span className="text-sm font-semibold text-sol-texto2">{estimativa.pessoas.rotulo}</span>
         </p>
       )}
-      {d.comida && <Linha Icone={Utensils} rotulo="Comida" valor={faixa(d.comida)} />}
-      {d.passeios && <Linha Icone={Ticket} rotulo="Passeios e ingressos" valor={faixa(d.passeios)} />}
-      {d.transporte && (
-        <Linha Icone={Car} rotulo="Carro de aplicativo, se usar" valor={`+ ${faixa(d.transporte)}`}
-          detalhe={`${km(d.transporte.km)} de carro em ${d.transporte.trechos} ${d.transporte.trechos === 1 ? "trecho" : "trechos"} · muda com o horário e a procura`} />
+      {(d.comida || d.passeios || d.transporte) && (
+        <dl className="m-0 grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1.5 text-sm leading-snug">
+          {d.comida && <Linha rotulo="Comida" valor={faixa(d.comida)} />}
+          {d.passeios && <Linha rotulo="Passeios e ingressos" valor={faixa(d.passeios)} />}
+          {d.transporte && <Linha rotulo="Carro de aplicativo, se usar" valor={`+ ${faixa(d.transporte)}`} />}
+        </dl>
       )}
       {d.totalComTransporte && !semGasto && (
-        <p className="m-0 text-[13px] leading-snug">Com o carro de aplicativo: <strong>{faixa(d.totalComTransporte)}</strong></p>
+        <p className="m-0 text-sm leading-snug">Com o carro de aplicativo: <strong>{faixa(d.totalComTransporte)}</strong></p>
       )}
-      {estimativa.deCarro && <p className="m-0 text-xs leading-snug text-sol-texto2">Você vai de carro: combustível, pedágio e estacionamento não entram nesta conta.</p>}
-      {d.semPreco.length > 0 && <p className="m-0 text-xs leading-snug text-sol-texto2">Sem preço no roteiro (confira no local): {d.semPreco.join(", ")}.</p>}
+      {estimativa.deCarro && <p className={nota}>Você vai de carro: combustível, pedágio e estacionamento não entram nesta conta.</p>}
+      {d.semPreco.length > 0 && <p className={`${nota} break-words`}>Sem preço no roteiro (confira no local): {d.semPreco.join(", ")}.</p>}
+      <p className={nota}>
+        {d.transporte && `Carro de aplicativo: ${km(d.transporte.km)} em ${d.transporte.trechos} ${d.transporte.trechos === 1 ? "trecho" : "trechos"}; muda com o horário e a procura. `}
+        <span data-aviso-estimativa>{estimativa.aviso}</span>
+      </p>
       {d.itens.length > 0 && contaEm && (
-        <Link to={contaEm} data-ver-a-conta className="self-start flex items-center gap-1 min-h-[44px] text-[13px] font-bold text-sol-mar no-underline">Ver a conta <ChevronRight size={16} aria-hidden /></Link>
+        <Link to={contaEm} data-ver-a-conta className={linkDaConta}>Ver a conta</Link>
       )}
       {d.itens.length > 0 && !contaEm && (
         <>
-          <button type="button" aria-expanded={aberta} onClick={() => setAberta((v) => !v)} className="self-start flex items-center gap-1 min-h-[36px] text-[13px] font-bold text-sol-mar">
+          <button type="button" aria-expanded={aberta} onClick={() => setAberta((v) => !v)} className={linkDaConta}>
             {aberta ? "Esconder a conta" : "Ver a conta"} <ChevronDown size={16} className={aberta ? "rotate-180" : ""} aria-hidden />
           </button>
           {aberta && (
@@ -106,28 +118,24 @@ export function EstimativaDoDia({ estimativa, indice, contaEm }: { estimativa: E
           )}
         </>
       )}
-      <p className="m-0 pt-2 border-t border-sol-linha text-xs leading-snug text-sol-texto2" data-aviso-estimativa>{estimativa.aviso}</p>
     </section>
   );
 }
 
-// Resumo da viagem inteira (aba Info do roteiro)
+// Resumo da viagem inteira (aba Informações do roteiro)
 export function EstimativaDaViagem({ estimativa }: { estimativa: Estimativa | null | undefined }) {
   if (!estimativa || estimativa.total.max === 0) return null;
+  const n = estimativa.dias.length; // o servidor manda uma linha por dia do roteiro
+  const maiuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+  const rotulo = typeof estimativa.pessoas.rotulo === "string" ? estimativa.pessoas.rotulo : ""; // "para 1 pessoa", "por pessoa"...
+  const soma = n === 1 ? "no dia do roteiro" : `somando os ${n} dias`;
   return (
-    <section aria-label="Estimativa de gasto da viagem" data-estimativa-viagem className={`${cartao} flex flex-col gap-1.5 p-3.5`}>
-      <div className="flex items-center gap-2">
-        <Wallet size={18} className="flex-none" aria-hidden />
-        <h3 className="flex-1 m-0 text-[15px] font-extrabold leading-tight">Quanto pode custar a viagem</h3>
-        <span className="flex-none px-2 py-0.5 rounded-full bg-sol-atencao text-sol-atencao-texto text-xs font-extrabold uppercase tracking-wide">Estimativa</span>
-      </div>
-      <p className="m-0 flex flex-wrap items-baseline gap-x-2">
-        <span className="font-display font-extrabold text-[22px] leading-tight">{faixa(estimativa.total)}</span>
-        <span className="text-[13px] text-sol-texto2">{estimativa.pessoas.rotulo}, somando os dias do roteiro</span>
-      </p>
-      <p className="m-0 text-[13px] leading-snug">Comida, passeios e ingressos do roteiro. Hospedagem e passagens não entram.</p>
-      {estimativa.totalComTransporte && <p className="m-0 text-[13px] leading-snug">Com carro de aplicativo nos trechos de carro: <strong>{faixa(estimativa.totalComTransporte)}</strong></p>}
-      <p className="m-0 text-xs leading-snug text-sol-texto2">O detalhe de cada dia está na aba Dias. {estimativa.aviso}</p>
+    <section aria-label="Estimativa de gasto da viagem" data-estimativa-viagem className={caixa}>
+      <Cabecalho titulo="Quanto pode custar a viagem" />
+      <p className="m-0 font-display font-extrabold text-[22px] leading-tight">{faixa(estimativa.total)}</p>
+      <p className="m-0 text-sm leading-snug">{maiuscula(rotulo ? `${rotulo}, ${soma}` : soma)}. Comida, passeios e ingressos do roteiro; hospedagem e passagens não entram.</p>
+      {estimativa.totalComTransporte && <p className="m-0 text-sm font-bold leading-snug">Com carro de aplicativo nos trechos de carro: {faixa(estimativa.totalComTransporte)}</p>}
+      <p className={nota}>O detalhe de cada dia está em Dia a dia. {estimativa.aviso}</p>
     </section>
   );
 }
