@@ -403,7 +403,7 @@ const ENTRADA_PADRAO: BotaoPronto[] = [
   { texto: "Está aberto agora?" },
   { texto: "Como está o tempo?", local: true },
 ];
-const TELAS_DE_BOTAO = /^\/app\/(criar|roteiro|destinos|mural|guia|tradutor|seguranca)?(\?[\w=&-]*)?$/;
+const TELAS_DE_BOTAO = /^\/app\/(criar|roteiro|destinos|mural|guia|tradutor|seguranca|v2\/voos)?(\?[\w=&-]*)?$/; // v2/voos: "Abrir a tela de voos", da busca de passagens na conversa
 // Nenhum botão executa pagamento, compra, cancelamento ou SOS (RA-SOL-04): o servidor já filtra; aqui é a segunda barreira
 const BOTAO_PROIBIDO = /\bpag(ar|o|ue|amento)|compr(ar|a|e)\b|assin(ar|atura)|cancel|\bsos\b|\bpix\b|R\$/i;
 function botoesValidos(lista: unknown, max: number): BotaoPronto[] {
