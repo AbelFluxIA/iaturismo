@@ -9,6 +9,7 @@ import ProdutoAdicionar, { type NovoProduto } from "@/pages/app/AppProdutoAdicio
 import { copiarTexto } from "@/lib/copiar";
 import { urlSegura } from "@/lib/utils";
 import { temV2 } from "@/lib/v2";
+import { MeusVideos } from "@/pages/app/AppCriadorVideos";
 
 // V2 · Criadores e influencers (CRI-01, 02, 04, 05, 06 e 08), no formato do protótipo v2. Uma rota, /app/v2/criador,
 // com a tela escolhida pelo estado da conta e, para quem foi aprovado, pelo endereço (?tela=):
@@ -186,6 +187,7 @@ export default function AppCriador() {
   }
 
   if (tela === "produto") return <ProdutoAdicionar ocupado={ocupado} aviso={avisoDaTela} avisar={avisar} aoEnviar={enviarProduto} voltar={caminho("vitrine")} nomePublico={p.nomePublico} />;
+  if (tela === "videos") return <MeusVideos voltar={caminho()} />;
   if (tela === "vitrine") {
     return (
       <MinhaVitrine nomePublico={p.nomePublico} vitrine={vitrine} roteiros={roteiros} produtos={produtos} ocupado={ocupado} aviso={avisoDaTela}
@@ -227,6 +229,7 @@ export default function AppCriador() {
 
         <LinhaNav data-abrir-vitrine to={caminho("vitrine")} titulo="Minha vitrine" detalhe="Roteiros e produtos" />
         {vitrine && <LinhaNav data-ver-vitrine href={vitrine} titulo="Ver a vitrine" detalhe="Como quem visita vê" />}
+        <LinhaNav data-abrir-videos to={caminho("videos")} titulo="Meus vídeos" detalhe="Estado de cada um e toques em “Assistir”" />
         <LinhaNav data-abrir-publicados to={`/app/v2?tela=publicados&voltar=${encodeURIComponent(caminho())}`} titulo="Roteiros publicados" detalhe="Publicar, ver os números e tirar do ar" />
       </div>
     </div>
