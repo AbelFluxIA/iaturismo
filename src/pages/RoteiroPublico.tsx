@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { AlertTriangle, BadgeCheck, Car } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { API_URL } from "@/contexts/ClientAuthContext";
 import { guardarConvite } from "@/lib/convite";
-import { btnPrimario, Carregando } from "@/components/app/ui";
+import { btnPrimario, btnSecundario, CabecalhoWeb, Carregando, Chip, H1 } from "@/components/app/ui";
 import { Reportar } from "@/components/app/Reportar";
 
 // V2 · Roteiro público compartilhável (RPU-02 e RPU-03): quem recebe o link vê o roteiro sem instalar nada
@@ -85,6 +85,14 @@ const TEXTOS: Record<Idioma, {
     erroTexto: "请检查网络后重试。", foraTexto: "分享者可能已撤下链接。不如创建您自己的行程？", criar: "在 Sol 创建我的行程",
   },
 };
+// Textos da moldura no desenho do protótipo v2 (cabeçalho "Página pública", botões no corpo da página)
+const EXTRA: Record<Idioma, { pagina: string; usarNasDatas: string; jaTenho: string; nDias: (n: number) => string; vitrine: (nome: string) => string; vitrineSub: string; semContato: string; denunciarCurto: string; roteiroDe: (a: string | null, d: string) => string }> = {
+  pt: { pagina: "Página pública", usarNasDatas: "Usar este roteiro nas minhas datas", jaTenho: "Já tenho a Sol: abrir no app", nDias: (n) => `${n} ${n === 1 ? "dia" : "dias"}`, vitrine: (n) => `Ver a vitrine de ${n}`, vitrineSub: "Roteiros e produtos", semContato: "Hospedagem e dados de contato não aparecem nesta página. O roteiro foi montado por inteligência artificial e pode conter erros.", denunciarCurto: "Denunciar", roteiroDe: (a, d) => `Roteiro${a ? ` de ${a}` : ""} · conferido em ${d}` },
+  en: { pagina: "Public page", usarNasDatas: "Use this itinerary on my dates", jaTenho: "I already have Sol: open in the app", nDias: (n) => `${n} ${n === 1 ? "day" : "days"}`, vitrine: (n) => `See ${n}'s page`, vitrineSub: "Itineraries and products", semContato: "Accommodation and contact details are not shown on this page. The itinerary was built by artificial intelligence and may contain errors.", denunciarCurto: "Report", roteiroDe: (a, d) => `Itinerary${a ? ` by ${a}` : ""} · verified on ${d}` },
+  es: { pagina: "Página pública", usarNasDatas: "Usar este itinerario en mis fechas", jaTenho: "Ya tengo Sol: abrir en la app", nDias: (n) => `${n} ${n === 1 ? "día" : "días"}`, vitrine: (n) => `Ver la página de ${n}`, vitrineSub: "Itinerarios y productos", semContato: "El alojamiento y los datos de contacto no aparecen en esta página. El itinerario fue creado por inteligencia artificial y puede contener errores.", denunciarCurto: "Denunciar", roteiroDe: (a, d) => `Itinerario${a ? ` de ${a}` : ""} · verificado el ${d}` },
+  ar: { pagina: "صفحة عامة", usarNasDatas: "استخدم هذا البرنامج في تواريخي", jaTenho: "لدي Sol: افتح في التطبيق", nDias: (n) => `${n} ${n === 1 ? "يوم" : "أيام"}`, vitrine: (n) => `عرض صفحة ${n}`, vitrineSub: "برامج ومنتجات", semContato: "لا تظهر في هذه الصفحة الإقامة ولا بيانات الاتصال. أُعدّ البرنامج بالذكاء الاصطناعي وقد يحتوي على أخطاء.", denunciarCurto: "إبلاغ", roteiroDe: (a, d) => `برنامج${a ? ` ${a}` : ""} · تم التحقق في ${d}` },
+  zh: { pagina: "公开页面", usarNasDatas: "按我的日期使用此行程", jaTenho: "我已有 Sol：在应用中打开", nDias: (n) => `${n} 天`, vitrine: (n) => `查看 ${n} 的主页`, vitrineSub: "行程和产品", semContato: "本页面不显示住宿和联系方式。行程由人工智能生成，可能存在错误。", denunciarCurto: "举报", roteiroDe: (a, d) => `${a ? `${a} 的` : ""}行程 · 核实日期：${d}` },
+};
 const LOCALE: Record<Idioma, string> = { pt: "pt-BR", en: "en-US", es: "es", ar: "ar", zh: "zh-CN" };
 
 function idiomaDoAparelho(): Idioma {
@@ -131,73 +139,82 @@ export default function RoteiroPublico() {
   }
 
   const dir = idioma === "ar" ? "rtl" : "ltr";
+  const x = EXTRA[idioma];
+  const moldura = "min-h-screen bg-sol-areia font-corpo text-sol-fundo";
+  const coluna = "w-full max-w-[560px] mx-auto flex flex-col gap-3 px-5 pb-[max(24px,env(safe-area-inset-bottom))]";
   if (estado === "carregando") return <Carregando />;
   if (estado !== "ok" || !r) {
     const titulo = estado === "fora" ? t.fora : estado === "nao" ? t.naoEncontrado : t.erro;
     return (
-      <div dir={dir} lang={LOCALE[idioma]} className="min-h-screen flex flex-col items-center justify-center gap-4 px-6 text-center bg-sol-areia font-corpo text-sol-fundo">
-        <img src="/sol-mark.png" alt="Sol" className="w-16 h-16 object-contain" />
-        <h1 className="m-0 font-display font-extrabold text-[24px]">{titulo}</h1>
-        <p className="m-0 text-[15px] text-sol-texto2">{estado === "erro" ? t.erroTexto : t.foraTexto}</p>
-        <Link to="/app/criar" className={`${btnPrimario} no-underline`}>{t.criar}</Link>
+      <div dir={dir} lang={LOCALE[idioma]} className={moldura}>
+        <div className={coluna}>
+          <CabecalhoWeb rotulo={x.pagina} />
+          <H1>{titulo}</H1>
+          <p className="m-0 text-[15px] leading-snug text-sol-texto2">{estado === "erro" ? t.erroTexto : t.foraTexto}</p>
+          <Link to="/app/criar" className={`${btnPrimario} no-underline mt-1`}>{t.criar}</Link>
+        </div>
       </div>
     );
   }
 
   const conferido = new Date(r.conferidoEm).toLocaleDateString(LOCALE[idioma]);
+  const logado = Object.keys(quemSou()).length > 0;
   return (
-    <div dir={dir} lang={LOCALE[idioma]} className="min-h-screen bg-sol-areia font-corpo text-sol-fundo">
-      <div className="w-full max-w-[560px] mx-auto flex flex-col gap-4 px-5 pt-6 pb-[max(112px,env(safe-area-inset-bottom))]">
+    <div dir={dir} lang={LOCALE[idioma]} className={moldura}>
+      <div className={coluna}>
+        <CabecalhoWeb rotulo={x.pagina} />
         {/* Alerta urgente em vigor no destino: sempre no topo (RA-V2-07) */}
         {(r.alertas ?? []).map((a) => (
-          <div key={a.titulo} role="alert" lang="pt-BR" dir="ltr" className="flex gap-2.5 p-3.5 rounded-2xl bg-sol-sos-claro border-[1.5px] border-sol-sos text-sol-fundo">
-            <AlertTriangle size={20} className="flex-none mt-0.5 text-sol-sos" aria-hidden />
-            <span className="flex flex-col gap-0.5 text-sm leading-snug">
-              <strong>{t.alerta}: {a.titulo}</strong>
-              <span>{a.texto}</span>
-              {a.link && /^https:\/\//.test(a.link) && <a href={a.link} target="_blank" rel="noopener noreferrer" className="font-bold text-sol-mar underline">{a.link.replace(/^https:\/\//, "").slice(0, 40)}</a>}
-            </span>
+          <div key={a.titulo} role="alert" lang="pt-BR" dir="ltr" className="px-3.5 py-3 rounded-[14px] bg-[#FDECEA] text-[#7A1A12] text-sm leading-snug">
+            <strong>{t.alerta}: {a.titulo}</strong><br />{a.texto}{" "}
+            {a.link && /^https:\/\//.test(a.link) && <a href={a.link} target="_blank" rel="noopener noreferrer" className="font-extrabold text-[#7A1A12] underline">{a.link.replace(/^https:\/\//, "").slice(0, 40)}</a>}
           </div>
         ))}
-        <header className="flex items-center gap-3">
-          <img src="/sol-mark.png" alt="Sol" className="flex-none w-11 h-11 object-contain" />
-          <div className="flex flex-col min-w-0">
-            <span className="text-xs font-bold text-sol-texto2">{r.criador ? <Link to={`/c/${r.criador.slug}`} className="text-sol-mar underline">{t.feitoNaSol(r.criador.nomePublico)}</Link> : t.feitoNaSol(r.apelido)}</span>
-            <h1 className="m-0 font-display font-extrabold text-[24px] leading-tight">{t.titulo(r.destino, r.dias)}</h1>
-          </div>
-        </header>
-        {r.parceriaPaga && <p className="m-0 self-start px-2.5 py-1 rounded-full bg-[#FFF1D6] text-xs font-extrabold text-[#7A4B00]" lang="pt-BR">Publicidade: este roteiro tem parceria paga</p>}
-        <p className="m-0 flex items-center gap-1.5 text-[13px] font-bold text-sol-ok"><BadgeCheck size={16} aria-hidden /> {t.conferidoEm(conferido)}</p>
-        <p className="m-0 text-[13px] leading-snug text-sol-texto2">{t.mudam} {t.emPortugues}</p>
+        <span className="text-[13px] text-sol-texto2">
+          {/* o caminho para a vitrine é o cartão "Ver a vitrine de …", mais abaixo (toque de 44 px) */}
+          {x.roteiroDe(r.criador ? r.criador.nomePublico : r.apelido, conferido)}
+        </span>
+        <H1>{t.titulo(r.destino, r.dias)}</H1>
+        <div className="flex flex-wrap gap-1.5">
+          <Chip tom="azul">{x.nDias(r.dias)}</Chip>
+          {r.parceriaPaga && <span lang="pt-BR"><Chip tom="amarelo">Publicidade: parceria paga</Chip></span>}
+        </div>
+        <div className="flex flex-col gap-2 mt-1">
+          <button type="button" data-usar onClick={usar} className={btnPrimario}>{x.usarNasDatas}</button>
+          {!logado && <button type="button" onClick={usar} className={btnSecundario}>{x.jaTenho}</button>}
+          <span className="text-[13px] leading-snug text-sol-texto2">{t.mudam} {t.emPortugues}</span>
+        </div>
 
         {r.roteiro.map((d) => (
-          <section key={d.numero} aria-label={t.dia(d.numero)} className="flex flex-col gap-2">
-            <h2 className="m-0 text-base font-extrabold">{t.dia(d.numero)}</h2>
-            <ol className="m-0 p-0 list-none flex flex-col rounded-[18px] bg-white border border-sol-linha overflow-hidden">
-              {d.paradas.map((p, i) => (
-                <li key={`${p.hora}-${i}`} className="flex gap-3 px-4 py-3 border-t border-sol-linha first:border-t-0">
-                  <span className="flex-none w-12 pt-0.5 text-sm font-extrabold" dir="ltr">{p.hora}</span>
-                  <span className="flex-1 min-w-0 flex flex-col gap-0.5">
-                    <strong className="text-[15px] leading-snug [overflow-wrap:anywhere]" lang="pt-BR" dir="auto">{p.nome}</strong>
-                    {p.deslocamento && <span className="flex items-start gap-1.5 text-xs text-sol-texto2 [overflow-wrap:anywhere]" lang="pt-BR" dir="auto"><Car size={13} className="flex-none mt-0.5" aria-hidden />{p.deslocamento}</span>}
-                    <span className="text-xs text-sol-texto2">{p.conferido && <span className="font-bold text-sol-ok">{t.conferido}</span>}{p.conferido && p.custo ? " · " : ""}<span className="[overflow-wrap:anywhere]" lang="pt-BR" dir="auto">{p.custo}</span></span>
+          <section key={d.numero} aria-label={t.dia(d.numero)} className="flex flex-col px-4 pt-3.5 pb-1 rounded-2xl bg-white border border-sol-linha">
+            <h2 className="m-0 pb-2 text-base font-bold">{t.dia(d.numero)}</h2>
+            {d.paradas.map((p, i) => (
+              <div key={`${p.hora}-${i}`} className="flex gap-2.5 items-start py-2.5 border-t border-sol-linha">
+                <span className="flex-none w-[46px] text-sm font-extrabold" dir="ltr">{p.hora}</span>
+                <span className="flex-1 min-w-0 flex flex-col">
+                  <span className="text-[15px] font-bold leading-snug [overflow-wrap:anywhere]" lang="pt-BR" dir="auto">{p.nome}</span>
+                  <span className="text-xs text-sol-texto2 [overflow-wrap:anywhere]" lang="pt-BR" dir="auto">
+                    {[p.deslocamento, p.custo].filter(Boolean).join(" · ")}
+                    {p.conferido && <span className="font-bold text-sol-ok">{p.deslocamento || p.custo ? " · " : ""}{t.conferido}</span>}
                   </span>
-                </li>
-              ))}
-            </ol>
+                </span>
+              </div>
+            ))}
           </section>
         ))}
-        <p className="m-0 text-xs leading-snug text-sol-texto2">{t.rodape}</p>
+        {r.criador && (
+          <Link to={`/c/${r.criador.slug}`} className="flex items-center gap-3 min-h-[56px] px-4 py-2.5 rounded-2xl bg-white border border-sol-linha text-sol-fundo no-underline">
+            <span className="flex-1 min-w-0 flex flex-col"><strong className="text-[15px] [overflow-wrap:anywhere]">{x.vitrine(r.criador.nomePublico)}</strong><span className="text-xs text-sol-texto2">{x.vitrineSub}</span></span>
+            <ChevronRight size={18} className="flex-none text-sol-texto2" aria-hidden />
+          </Link>
+        )}
         {/* Todo conteúdo público tem "Denunciar" (RA-V2-04) */}
-        <button type="button" data-denunciar onClick={() => setDenunciando(true)} className="self-start min-h-[44px] text-[13px] font-bold text-sol-mar underline">{t.denunciar}</button>
+        <p className="m-0 text-[13px] leading-snug text-sol-texto2">
+          {x.semContato}
+        </p>
+        <button type="button" data-denunciar onClick={() => setDenunciando(true)} className="self-start -mt-2 min-h-[44px] text-[13px] font-bold text-sol-mar underline">{x.denunciarCurto}</button>
       </div>
       {denunciando && <Reportar alvo="pagina_publica" referencia={{ roteiro: r.codigo, onde: "roteiro público" }} fechar={() => setDenunciando(false)} />}
-      <div className="fixed inset-x-0 bottom-0 z-20 bg-white border-t border-sol-linha px-5 pt-3 pb-[max(12px,env(safe-area-inset-bottom))]">
-        <div className="w-full max-w-[560px] mx-auto flex flex-col gap-1.5">
-          <button type="button" onClick={usar} className={btnPrimario}>{t.usar}</button>
-          <span className="text-center text-xs text-sol-texto2">{t.refaz}</span>
-        </div>
-      </div>
     </div>
   );
 }
