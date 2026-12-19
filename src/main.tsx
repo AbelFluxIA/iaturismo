@@ -11,6 +11,7 @@ iniciarCapturaDeErros();
 // iPhone e iPad: a tela não amplia sozinha ao tocar num campo (ela ficava ampliada e cortada).
 // No Safari o gesto de ampliar com os dedos continua valendo; no app instalado da loja, a tela fica fixa.
 if (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) {
+  document.documentElement.classList.add("ios"); // campos com letra de 16 px (index.css)
   document.querySelector('meta[name="viewport"]')?.setAttribute("content", "width=device-width, initial-scale=1.0, maximum-scale=1.0");
 }
 iniciarInstalacao(); // guarda o convite de instalação do navegador para o botão "Instalar o app"
