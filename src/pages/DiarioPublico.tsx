@@ -13,6 +13,7 @@ export default function DiarioPublico() {
   const [estado, setEstado] = useState<"carregando" | "ok" | "analise" | "fora" | "nao" | "erro">("carregando");
   const [d, setD] = useState<Dados | null>(null);
   const [reportar, setReportar] = useState<{ url: string; legenda: string | null } | null>(null);
+  const [denunciando, setDenunciando] = useState(false);
 
   useEffect(() => {
     let vivo = true;
@@ -78,11 +79,14 @@ export default function DiarioPublico() {
           </section>
         ))}
         <p className="m-0 text-xs leading-snug text-sol-texto2">Esta página não mostra a localização exata, a hospedagem, o nome completo nem o contato de quem compartilhou.</p>
+        {/* Todo conteúdo público tem "Denunciar" (RA-V2-04): aqui vale para o diário inteiro, inclusive as notas */}
+        <button type="button" data-denunciar onClick={() => setDenunciando(true)} className="self-start min-h-[44px] text-[13px] font-bold text-sol-mar underline">Denunciar este diário</button>
       </div>
+      {denunciando && <Reportar alvo="pagina_publica" referencia={{ diario: codigo, onde: "diário público" }} fechar={() => setDenunciando(false)} rotuloVoltar="Voltar para o diário" />}
       <div className="fixed inset-x-0 bottom-0 z-20 bg-white border-t border-sol-linha px-5 pt-3 pb-[max(12px,env(safe-area-inset-bottom))]">
         <div className="w-full max-w-[560px] mx-auto flex flex-col gap-1.5">
           <Link to={`/app/criar?destino=${encodeURIComponent(d.destino)}`} onClick={() => { if (d.convite) guardarConvite(d.convite); }} className={`${btnPrimario} no-underline`}>Criar o meu</Link>
-          <span className="text-center text-xs text-sol-texto2">A Sol monta o seu roteiro em poucos minutos. Grátis para começar.</span>
+          <span className="text-center text-xs text-sol-texto2">A Sol monta o seu roteiro em poucos minutos.</span>
         </div>
       </div>
     </div>

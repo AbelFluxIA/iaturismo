@@ -48,7 +48,7 @@ export function ModoEquipe() {
           ? "Roteiros sem limite e sem cobrança, Guia ativa sem pagamento, conversa sem limite diário e os recursos da V2 liberados."
           : "Sua conta está funcionando como a de qualquer pessoa: cota semanal, cobrança e Guia só com pagamento. Ligue para testar tudo sem limite."}
       </p>
-      {ligado && profile.equipe?.v2 && <Link to="/app/v2" className="self-start min-h-[36px] flex items-center text-[13px] font-bold text-sol-mar underline">Abrir os recursos da V2</Link>}
+      {ligado && profile.equipe?.v2 && <Link to="/app/v2" className="self-start min-h-[36px] flex items-center text-[13px] font-bold text-sol-mar underline">Abrir diário e criadores</Link>}
       {erro && <p role="alert" className="m-0 text-[13px] font-bold text-sol-sos">{erro}</p>}
     </section>
   );

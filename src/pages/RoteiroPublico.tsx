@@ -4,6 +4,7 @@ import { AlertTriangle, BadgeCheck, Car } from "lucide-react";
 import { API_URL } from "@/contexts/ClientAuthContext";
 import { guardarConvite } from "@/lib/convite";
 import { btnPrimario, Carregando } from "@/components/app/ui";
+import { Reportar } from "@/components/app/Reportar";
 
 // V2 · Roteiro público compartilhável (RPU-02 e RPU-03): quem recebe o link vê o roteiro sem instalar nada
 // e pode levá-lo para as próprias datas. Não mostra hospedagem, nome completo nem contato do dono.
@@ -26,7 +27,7 @@ type Idioma = "pt" | "en" | "es" | "ar" | "zh";
 const TEXTOS: Record<Idioma, {
   feitoNaSol: (apelido: string | null) => string; titulo: (destino: string, dias: number) => string; conferidoEm: (data: string) => string
   mudam: string; dia: (n: number) => string; conferido: string; rodape: string; usar: string; refaz: string; alerta: string; emPortugues: string
-  fora: string; naoEncontrado: string; erro: string; erroTexto: string; foraTexto: string; criar: string
+  fora: string; naoEncontrado: string; erro: string; erroTexto: string; foraTexto: string; criar: string; denunciar: string
 }> = {
   pt: {
     feitoNaSol: (a) => `Roteiro feito na Sol${a ? ` por ${a}` : ""}`,
@@ -35,7 +36,7 @@ const TEXTOS: Record<Idioma, {
     mudam: "Horários e preços mudam. Ao usar este roteiro, a Sol confere tudo de novo para as suas datas.",
     dia: (n) => `Dia ${n}`, conferido: "Conferido",
     rodape: "Esta página não mostra a hospedagem, o nome completo nem o contato de quem compartilhou. O roteiro foi montado por inteligência artificial e pode conter erros.",
-    usar: "Usar este roteiro", refaz: "A Sol refaz o roteiro para as suas datas. Grátis para começar.", alerta: "Alerta", emPortugues: "",
+    usar: "Usar este roteiro", refaz: "A Sol refaz o roteiro para as suas datas.", denunciar: "Denunciar este roteiro", alerta: "Alerta", emPortugues: "",
     fora: "Este roteiro não está mais disponível", naoEncontrado: "Roteiro não encontrado", erro: "Não consegui abrir o roteiro",
     erroTexto: "Confira a internet e tente de novo.", foraTexto: "Quem compartilhou pode ter tirado o link do ar. Que tal montar o seu?", criar: "Criar o meu roteiro na Sol",
   },
@@ -46,7 +47,7 @@ const TEXTOS: Record<Idioma, {
     mudam: "Opening hours and prices change. When you use this itinerary, Sol checks everything again for your dates.",
     dia: (n) => `Day ${n}`, conferido: "Verified",
     rodape: "This page does not show the accommodation, full name or contact of the person who shared it. The itinerary was built by artificial intelligence and may contain errors.",
-    usar: "Use this itinerary", refaz: "Sol rebuilds the itinerary for your dates. Free to start.", alerta: "Alert", emPortugues: "The details of each stop are in Portuguese.",
+    usar: "Use this itinerary", refaz: "Sol rebuilds the itinerary for your dates.", denunciar: "Report this itinerary", alerta: "Alert", emPortugues: "The details of each stop are in Portuguese.",
     fora: "This itinerary is no longer available", naoEncontrado: "Itinerary not found", erro: "Could not open the itinerary",
     erroTexto: "Check your connection and try again.", foraTexto: "The person who shared it may have taken the link down. How about building your own?", criar: "Create my itinerary with Sol",
   },
@@ -57,7 +58,7 @@ const TEXTOS: Record<Idioma, {
     mudam: "Los horarios y los precios cambian. Al usar este itinerario, Sol lo verifica todo de nuevo para tus fechas.",
     dia: (n) => `Día ${n}`, conferido: "Verificado",
     rodape: "Esta página no muestra el alojamiento, el nombre completo ni el contacto de quien lo compartió. El itinerario fue creado por inteligencia artificial y puede contener errores.",
-    usar: "Usar este itinerario", refaz: "Sol rehace el itinerario para tus fechas. Gratis para empezar.", alerta: "Alerta", emPortugues: "Los detalles de cada parada están en portugués.",
+    usar: "Usar este itinerario", refaz: "Sol rehace el itinerario para tus fechas.", denunciar: "Denunciar este itinerario", alerta: "Alerta", emPortugues: "Los detalles de cada parada están en portugués.",
     fora: "Este itinerario ya no está disponible", naoEncontrado: "Itinerario no encontrado", erro: "No se pudo abrir el itinerario",
     erroTexto: "Revisa tu conexión e inténtalo de nuevo.", foraTexto: "Quien lo compartió puede haber retirado el enlace. ¿Qué tal crear el tuyo?", criar: "Crear mi itinerario en Sol",
   },
@@ -68,7 +69,7 @@ const TEXTOS: Record<Idioma, {
     mudam: "مواعيد العمل والأسعار تتغير. عند استخدام هذا البرنامج، تتحقق Sol من كل شيء مجددًا وفق تواريخك.",
     dia: (n) => `اليوم ${n}`, conferido: "تم التحقق",
     rodape: "لا تعرض هذه الصفحة مكان الإقامة ولا الاسم الكامل ولا وسيلة الاتصال لمن شارك البرنامج. أُعدّ البرنامج بالذكاء الاصطناعي وقد يحتوي على أخطاء.",
-    usar: "استخدم هذا البرنامج", refaz: "تعيد Sol إعداد البرنامج وفق تواريخك. البداية مجانية.", alerta: "تنبيه", emPortugues: "تفاصيل كل محطة مكتوبة بالبرتغالية.",
+    usar: "استخدم هذا البرنامج", refaz: "تعيد Sol إعداد البرنامج وفق تواريخك.", denunciar: "الإبلاغ عن هذا البرنامج", alerta: "تنبيه", emPortugues: "تفاصيل كل محطة مكتوبة بالبرتغالية.",
     fora: "هذا البرنامج لم يعد متاحًا", naoEncontrado: "البرنامج غير موجود", erro: "تعذّر فتح البرنامج",
     erroTexto: "تحقق من الاتصال وحاول مرة أخرى.", foraTexto: "ربما أزال صاحب البرنامج الرابط. ما رأيك في إعداد برنامجك؟", criar: "أنشئ برنامج رحلتي على Sol",
   },
@@ -79,7 +80,7 @@ const TEXTOS: Record<Idioma, {
     mudam: "营业时间和价格会变动。使用此行程时，Sol 会按您的日期重新核实全部内容。",
     dia: (n) => `第 ${n} 天`, conferido: "已核实",
     rodape: "本页面不显示分享者的住宿、全名或联系方式。行程由人工智能生成，可能存在错误。",
-    usar: "使用此行程", refaz: "Sol 会按您的日期重新制作行程。免费开始。", alerta: "警报", emPortugues: "各站点的详细信息为葡萄牙语。",
+    usar: "使用此行程", refaz: "Sol 会按您的日期重新制作行程。", denunciar: "举报此行程", alerta: "警报", emPortugues: "各站点的详细信息为葡萄牙语。",
     fora: "此行程已不可用", naoEncontrado: "未找到行程", erro: "无法打开行程",
     erroTexto: "请检查网络后重试。", foraTexto: "分享者可能已撤下链接。不如创建您自己的行程？", criar: "在 Sol 创建我的行程",
   },
@@ -101,6 +102,7 @@ export default function RoteiroPublico() {
   const [estado, setEstado] = useState<"carregando" | "ok" | "fora" | "nao" | "erro">("carregando");
   const [r, setR] = useState<Dados | null>(null);
   const [idioma] = useState<Idioma>(idiomaDoAparelho);
+  const [denunciando, setDenunciando] = useState(false);
   const t = TEXTOS[idioma];
 
   useEffect(() => {
@@ -186,7 +188,10 @@ export default function RoteiroPublico() {
           </section>
         ))}
         <p className="m-0 text-xs leading-snug text-sol-texto2">{t.rodape}</p>
+        {/* Todo conteúdo público tem "Denunciar" (RA-V2-04) */}
+        <button type="button" data-denunciar onClick={() => setDenunciando(true)} className="self-start min-h-[44px] text-[13px] font-bold text-sol-mar underline">{t.denunciar}</button>
       </div>
+      {denunciando && <Reportar alvo="pagina_publica" referencia={{ roteiro: r.codigo, onde: "roteiro público" }} fechar={() => setDenunciando(false)} />}
       <div className="fixed inset-x-0 bottom-0 z-20 bg-white border-t border-sol-linha px-5 pt-3 pb-[max(12px,env(safe-area-inset-bottom))]">
         <div className="w-full max-w-[560px] mx-auto flex flex-col gap-1.5">
           <button type="button" onClick={usar} className={btnPrimario}>{t.usar}</button>

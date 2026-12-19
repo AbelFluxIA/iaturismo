@@ -3,9 +3,10 @@ import { Navigate, useParams } from "react-router-dom";
 import { Eye, EyeOff } from "lucide-react";
 import { API_URL, useClientAuth } from "@/contexts/ClientAuthContext";
 import { Aviso, Carregando, TopBar, btnPrimario, btnSecundario, cartao } from "@/components/app/ui";
+import { temV2 } from "@/lib/v2";
 
 // V2 · Diário da viagem (DIA-01 e DIA-02): junta o roteiro com as fotos do álbum e uma nota curta por parada.
-// Nasce privado; publicar é escolha do dono e a equipe aprova antes de o link funcionar. Só para a equipe por enquanto.
+// Nasce privado; publicar é escolha do dono e a equipe aprova antes de o link funcionar.
 interface Foto { url: string; legenda: string | null; oculta: boolean }
 interface Parada { chave: string; hora: string; nome: string; nota: string; fotos: Foto[] }
 interface Diario { itineraryId: string; destino: string | null; estado: "privado" | "analise" | "publico" | "recusado"; url: string | null; motivo: string | null; desatualizado?: boolean; noAr?: boolean; totalFotos: number; dias: { numero: number; data: string | null; paradas: Parada[] }[] }
@@ -36,9 +37,9 @@ export default function AppDiario() {
       setMudou(false);
     } catch { setErro("Sem conexão."); }
   }, [id, token]);
-  useEffect(() => { if (profile?.equipe?.v2) void carregar(); }, [profile?.equipe?.v2, carregar]);
+  useEffect(() => { if (temV2(profile)) void carregar(); }, [temV2(profile), carregar]);
 
-  if (profile && !profile.equipe?.v2) return <Navigate to="/app/perfil" replace />;
+  if (profile && !temV2(profile)) return <Navigate to="/app/perfil" replace />;
   if (erro) return <div className="flex flex-col"><TopBar title="Diário da viagem" back="/app/v2" /><p role="alert" className="mx-5 text-sm font-bold text-sol-sos">{erro}</p></div>;
   if (!d) return <Carregando />;
 

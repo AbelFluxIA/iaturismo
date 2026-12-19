@@ -6,10 +6,10 @@ import { Estado, Etiqueta, Secao, dataHora, fone, useAdmin, type AbaAdmin } from
 // Prazo combinado com quem reporta: análise em até 2 dias úteis.
 interface Reporte {
   id: number; numero: string; phone: string | null; origem: string; alvo: string; motivo: string; detalhe: string | null;
-  referencia: { texto?: string; foto?: string; viagem?: string; diario?: string; onde?: string };
+  referencia: { texto?: string; foto?: string; viagem?: string; diario?: string; roteiro?: string; criador?: string; onde?: string };
   criadoEm: string; resolvidoEm: string | null; resolvidoPor: string | null; nota: string | null;
 }
-const ALVO: Record<string, string> = { resposta: "Resposta da Sol", foto: "Foto do álbum", foto_compartilhada: "Foto de viagem compartilhada" };
+const ALVO: Record<string, string> = { resposta: "Resposta da Sol", foto: "Foto do álbum", foto_compartilhada: "Foto de viagem compartilhada", pagina_publica: "Página pública (denúncia)" };
 
 export default function Reportes({ ir }: { ir: (aba: AbaAdmin, extra?: Record<string, string>) => void }) {
   const { token } = useClientAuth();
@@ -26,6 +26,22 @@ export default function Reportes({ ir }: { ir: (aba: AbaAdmin, extra?: Record<st
     } catch { /* a lista recarregada mostra o estado real */ }
     setOcupado(null);
     recarregar();
+  }
+
+  // Denúncia aceita: a equipe tira do ar o roteiro público, o diário ou a vitrine (sai na hora, RA-V2-04)
+  async function retirar(r: Reporte) {
+    const tipo = r.referencia.roteiro ? "roteiro" : r.referencia.criador ? "criador" : "diario";
+    const alvo = r.referencia.roteiro ?? r.referencia.criador ?? r.referencia.diario ?? "";
+    const nome = tipo === "roteiro" ? "o roteiro público" : tipo === "criador" ? `a vitrine de ${alvo} (e os roteiros públicos dela)` : "o diário";
+    const motivo = window.prompt(`Tirar do ar ${nome}? Sai na hora. Escreva o motivo (o dono vê):`, "");
+    if (motivo === null) return;
+    setOcupado(r.id);
+    try {
+      const res = await fetch(`${API_URL}/api/app/admin/v2/retirar`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ tipo, alvo, motivo }) });
+      const d = await res.json().catch(() => null);
+      window.alert(res.ok ? "Tirado do ar." : d?.error ?? "Não consegui tirar do ar agora.");
+    } catch { window.alert("Sem conexão."); }
+    setOcupado(null);
   }
 
   if (!dados) return <Estado carregando={carregando} erro={erro} aoTentar={recarregar} />;
@@ -47,7 +63,10 @@ export default function Reportes({ ir }: { ir: (aba: AbaAdmin, extra?: Record<st
             {r.detalhe && <p className="m-0 whitespace-pre-wrap [overflow-wrap:anywhere]"><strong>O que a pessoa contou:</strong> {r.detalhe}</p>}
             {r.referencia.texto && <p className="m-0 p-2.5 rounded-xl bg-sol-areia whitespace-pre-wrap [overflow-wrap:anywhere]"><strong>Texto reportado:</strong> {r.referencia.texto}</p>}
             {r.referencia.foto && <a href={r.referencia.foto} target="_blank" rel="noopener noreferrer" className="self-start"><img src={r.referencia.foto} alt="Foto reportada" loading="lazy" className="w-32 h-32 object-cover rounded-xl border border-sol-linha" /></a>}
-            {r.referencia.onde && <p className="m-0 text-xs text-sol-texto2">Onde: {r.referencia.onde}{r.referencia.viagem ? ` · link ${r.referencia.viagem.slice(0, 8)}…` : ""}{r.referencia.diario ? <> · <a className="underline" href={`/diario/${r.referencia.diario}`} target="_blank" rel="noreferrer">diário {r.referencia.diario.slice(0, 8)}…</a></> : null}</p>}
+            {r.referencia.onde && <p className="m-0 text-xs text-sol-texto2">Onde: {r.referencia.onde}{r.referencia.viagem ? ` · link ${r.referencia.viagem.slice(0, 8)}…` : ""}{r.referencia.diario ? <> · <a className="underline" href={`/diario/${r.referencia.diario}`} target="_blank" rel="noreferrer">diário {r.referencia.diario.slice(0, 8)}…</a></> : null}{r.referencia.roteiro ? <> · <a className="underline" href={`/roteiro/${r.referencia.roteiro}`} target="_blank" rel="noreferrer">roteiro público {r.referencia.roteiro.slice(0, 8)}…</a></> : null}{r.referencia.criador ? <> · <a className="underline" href={`/c/${r.referencia.criador}`} target="_blank" rel="noreferrer">vitrine de {r.referencia.criador}</a></> : null}</p>}
+            {!r.resolvidoEm && (r.referencia.roteiro || r.referencia.criador || r.referencia.diario) && (
+              <button type="button" disabled={ocupado === r.id} onClick={() => retirar(r)} className="self-start min-h-[40px] px-3.5 rounded-xl border-[1.5px] border-sol-sos bg-white text-sol-sos text-sm font-bold disabled:opacity-50">Tirar do ar</button>
+            )}
             {r.resolvidoEm ? <p className="m-0 text-xs text-sol-texto2">Resolvido em {dataHora(r.resolvidoEm)} por {fone(r.resolvidoPor)}{r.nota ? `: ${r.nota}` : ""}</p>
               : <button type="button" disabled={ocupado === r.id} onClick={() => resolver(r)} className="self-start min-h-[40px] px-3.5 rounded-xl bg-sol-mar text-white text-sm font-bold disabled:opacity-50">{ocupado === r.id ? "Gravando…" : "Marcar como resolvido"}</button>}
           </div>

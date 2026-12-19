@@ -4,6 +4,7 @@ import { ChevronRight, ExternalLink } from "lucide-react";
 import { API_URL } from "@/contexts/ClientAuthContext";
 import { guardarConvite } from "@/lib/convite";
 import { btnPrimario, btnSecundario, Carregando } from "@/components/app/ui";
+import { Reportar } from "@/components/app/Reportar";
 
 // V2 · Vitrine pública do criador (CRI-03, 05 e 07): roteiros e produtos indicados. O link de produto leva
 // para fora da Sol; antes de abrir, a pessoa é avisada (RA-CRI-10) e vê o aviso de publicidade quando há (RA-CRI-12).
@@ -16,6 +17,7 @@ export default function VitrinePublica() {
   const [estado, setEstado] = useState<"carregando" | "ok" | "nao" | "erro">("carregando");
   const [d, setD] = useState<Dados | null>(null);
   const [saindo, setSaindo] = useState<Produto | null>(null);
+  const [denunciando, setDenunciando] = useState(false);
 
   useEffect(() => {
     let vivo = true;
@@ -94,7 +96,10 @@ export default function VitrinePublica() {
           </section>
         )}
         <Link to="/app/criar" className={`${btnPrimario} no-underline`}>Criar o meu roteiro na Sol</Link>
+        {/* Todo conteúdo público tem "Denunciar" (RA-V2-04) */}
+        <button type="button" data-denunciar onClick={() => setDenunciando(true)} className="self-center min-h-[44px] text-[13px] font-bold text-sol-mar underline">Denunciar esta página</button>
       </div>
+      {denunciando && <Reportar alvo="pagina_publica" referencia={{ criador: d.slug, onde: "vitrine do criador" }} fechar={() => setDenunciando(false)} />}
 
       {saindo && (
         <div role="dialog" aria-modal="true" aria-labelledby="sair-titulo" className="fixed inset-0 z-[90] flex items-end sm:items-center justify-center bg-black/50" onClick={() => setSaindo(null)}>

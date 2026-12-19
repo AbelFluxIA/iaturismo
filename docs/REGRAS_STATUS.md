@@ -887,3 +887,30 @@ Observações para o David:
 | 14.2 (TODO-710) | O app atende aos requisitos de memória e de código? | Código: o app tem 7,3 MB de código DEX (medido no arquivo 1.15), abaixo dos 10 MB a partir dos quais o Google exige os 25% de otimização; hoje a exigência não se aplica. Memória: só dá para ver no painel "Android vitals" do Play Console, a que a Flux não tem acesso; precisa de usuários reais para ter medição |
 | 15 (TODO-720) | Fonte e aviso de app privado dentro do app | Já existiam, escondidos; ficaram no primeiro nível na 1.15. Ver `GOOGLE_PLAY_RESPOSTAS_DA_FLUX.md`, seção 9 |
 
+## V2 liberada para todas as contas (19/12, ordem do Abel; D-516: só a v2 vai para as lojas)
+
+Versão do app: **1.16 (código 18)**, Android e iPhone. No navegador (painel.tripsol.com.br) já está no ar.
+
+Até 18/12 as áreas da V2 apareciam só para a equipe. A partir desta versão aparecem para todo mundo, em Perfil → "Diário da viagem e criadores", na tela da viagem ("Diário da viagem") e no Álbum ("Tirar foto para a Sol").
+
+| Área da V2 | Situação | Regras que valem desde o primeiro dia |
+|---|---|---|
+| DIA · Diário da viagem | No ar para todos | Nasce privado (RA-V2-01); menor não publica (RA-V2-02, RA-DIA-03); só vai ao ar depois da aprovação da equipe (RA-V2-05); foto sem GPS (RA-V2-03) |
+| IMP · Importar de vídeo ou link | No ar para todos | Só vídeo enviado pela pessoa e página com texto público (RA-IMP-01); a Sol não guarda o vídeo (RA-IMP-05); 10 importações por dia; conta na cota de roteiros (RA-IMP-06) |
+| CRI · Criadores e vitrine | No ar para todos pedirem; a equipe aprova cada criador, cada roteiro da vitrine e cada link de produto | Aviso de publicidade (RA-CRI-12); menor não vê links de produto (RA-CRI-14) |
+| RPU · Roteiro público | Só criador aprovado publica (RA-RPU-09, D-420); a conta comum nem vê o botão | Sem hospedagem, nome completo ou contato (RA-RPU-02); alerta urgente no topo (RA-V2-07) |
+| CAM · Câmera direta | No ar para todos | Foto vai para o álbum da viagem |
+| Denunciar (RA-V2-04) | **Novo na 1.16:** botão "Denunciar" no roteiro público, na vitrine do criador e no diário público (inteiro, além de cada foto) | A denúncia cai em Administração → Reportes; ali a equipe tem o botão **"Tirar do ar"**, que retira na hora o roteiro, o diário ou a vitrine |
+
+Também saiu "Grátis para começar" das páginas públicas de roteiro e de diário (D-326).
+
+**Para a equipe (rotina nova):** com a V2 aberta, as filas de Administração → **Diários**, **Criadores** e **Reportes** passam a receber pedidos de pessoas de fora. Nada vai ao ar sem a aprovação; o prazo prometido a quem denuncia é de 2 dias úteis.
+
+**Pontos para o David decidir ou conferir:**
+
+- **Termos de Uso e Política de Privacidade.** As páginas legais publicadas são as de antes da V2. Publicar diário, pedir para ser criador e indicar produtos são usos novos; a versão 1.1 das páginas continua parada, esperando a sua liberação.
+- **Ficha das lojas.** Com conteúdo publicado por usuários, o questionário de classificação do Google Play e as perguntas da App Store sobre conteúdo gerado por usuários precisam ser respondidos de novo (há moderação antes de publicar, denúncia e retirada).
+- **Roteiro público e a fila de aprovação.** O critério 2 da RPU fala em fila de aprovação para o roteiro público. Hoje a aprovação é do criador (uma vez) e de cada roteiro que entra na vitrine; o link direto do roteiro de um criador aprovado abre na hora. Se quiser aprovação roteiro a roteiro também para o link, é só dizer.
+- **TODO-678** (o que a conta comum faz no lugar do roteiro público): hoje ela envia o roteiro pelo link de sempre e pode publicar o diário.
+
+**Áreas da V2 ainda não construídas** (cada uma depende de conta, chave ou decisão de fora): grupos (GRU), dicas dos viajantes (DIC), Instagram (INS), widget (WID), vídeos do YouTube nos lugares (VID), venda de roteiros (MKT/VEN), voz (VOZ), voo (VOO), parceiros de reserva (INT), entrar com conta Google ou Apple (CTA), compra pela loja, até 3 responsáveis por menor (RA-V2-11), perfil público e encontros (Futuro).

@@ -1,6 +1,8 @@
 # Sol para iPhone: o que está pronto e como enviar para a App Store
 
-Atualizado em 19/12/2026. Versão do projeto: **1.15 (número 17)**, a mesma do Android. Na App Store está a 1.13 (15).
+Atualizado em 19/12/2026. Versão do projeto: **1.16 (número 18)**, a mesma do Android. Na App Store está a 1.13 (15). A 1.15 (17) foi enviada ao TestFlight em 19/12 (não enviada para revisão).
+
+**19/12/2026: versão 1.16 (18) preparada.** É a 1.15 com a V2 aberta para todas as contas (diário da viagem, importar de vídeo ou link, criadores) e o botão "Denunciar" nas páginas públicas. Detalhes em `REGRAS_STATUS.md`, seção "V2 liberada para todas as contas".
 
 **19/12/2026: versão 1.15 (17) preparada.** Corrige a tela que ficava ampliada e cortada no iPhone (ao tocar num campo de texto), deixa o aviso de app privado e as fontes oficiais à vista e troca os textos apontados pelo David em 16/12. O envio para análise da Apple é do David; na mesma edição da ficha vale aplicar o texto das fontes oficiais (TODO-707).
 

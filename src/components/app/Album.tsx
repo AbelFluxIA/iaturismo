@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Link } from "react-router-dom";
 import { btnPrimario, btnSecundario, cartao, formatarData } from "@/components/app/ui";
 import { urlSegura } from "@/lib/utils";
+import { temV2 } from "@/lib/v2";
 
 // Álbum: todas as fotos que a pessoa mandou para a Sol (WhatsApp ou app), por
 // viagem. As que entraram no mural trazem o comentário da Sol.
@@ -176,14 +177,14 @@ function EnviarFotosLiberado({ aoTerminar, token, isDemo }: { aoTerminar?: () =>
         <Camera size={18} />
         {progresso ? `Enviando ${Math.min(progresso.feitas + 1, progresso.total)} de ${progresso.total}...` : "Enviar fotos"}
       </button>
-      {profile?.equipe?.v2 && (
+      {temV2(profile) && (
         <>
           <input ref={camera} type="file" accept="image/*" capture="environment" className="hidden"
             onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) setPrevia({ arquivo: f, url: URL.createObjectURL(f) }); }} />
           <button type="button" disabled={!!progresso} onClick={() => camera.current?.click()} className={btnSecundario}>
             <Camera size={18} /> Tirar foto para a Sol
           </button>
-          <p className="m-0 text-xs text-sol-texto2">Recurso da V2, em testes. A foto vai direto para o álbum, sem ficar na galeria. Se a câmera não abrir, use "Enviar fotos".</p>
+          <p className="m-0 text-xs text-sol-texto2">A foto vai direto para o álbum, sem ficar na galeria. Se a câmera não abrir, use "Enviar fotos".</p>
         </>
       )}
       {previa && (

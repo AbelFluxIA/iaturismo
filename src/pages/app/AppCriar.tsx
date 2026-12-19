@@ -12,6 +12,7 @@ import { BuscaCidade } from "@/components/app/BuscaCidade";
 import { posicaoSePermitida } from "@/lib/geo";
 import { diasDaViagem, hojeISO, TIPOS_PASSEIO } from "@/lib/roteiro";
 import { esquecerDestinoDoSite } from "@/lib/destinoDoSite";
+import { temV2 } from "@/lib/v2";
 
 // Criar roteiro pelo app: destino → dados → hospedagem → revisão → gerando.
 // O pedido vai para o bot (/api/app/roteiros/criar), que gera em segundo plano.
@@ -200,7 +201,7 @@ export default function AppCriar() {
       return g && Array.isArray(g.lugares) && g.lugares.length ? { origem: String(g.origem || ""), destino: String(g.destino || ""), lugares: g.lugares.map(String) } : null;
     } catch { return null; }
   }, [params]);
-  const importacaoAtiva = importacao && profile?.equipe?.v2 && r.destino.trim() === importacao.destino.trim() ? importacao : null;
+  const importacaoAtiva = importacao && temV2(profile) && r.destino.trim() === importacao.destino.trim() ? importacao : null;
   const avisoDaImportacao = !importacao ? null : importacaoAtiva
     ? <Aviso>A partir de {importacao.origem}: {importacao.lugares.length === 1 ? "1 lugar confirmado entra" : `${importacao.lugares.length} lugares confirmados entram`} no pedido. A Sol organiza e confere cada um para as suas datas.</Aviso>
     : <Aviso>Você trocou o destino, então os lugares importados de {importacao.origem} não entram neste roteiro.</Aviso>;
@@ -337,7 +338,7 @@ export default function AppCriar() {
     );
   }
 
-  if (etapa === "inicio") return <Inicio r={r} set={set} cota={cota} importar={!!profile?.equipe?.v2} irPara={setEtapa} rapido={() => { set({ ...padrao(r.destino, profile?.touristProfile), destino: r.destino, tipos: r.tipos, custos: r.custos, quemVai: r.quemVai }); setEtapa("revisao"); }} />;
+  if (etapa === "inicio") return <Inicio r={r} set={set} cota={cota} importar={!!temV2(profile)} irPara={setEtapa} rapido={() => { set({ ...padrao(r.destino, profile?.touristProfile), destino: r.destino, tipos: r.tipos, custos: r.custos, quemVai: r.quemVai }); setEtapa("revisao"); }} />;
 
   if (etapa === "dados") {
     const dias = r.chegada && r.saida ? diasEntre(r.chegada, r.saida) : 0;

@@ -11,6 +11,7 @@ import { Instalar } from "@/components/Instalar";
 import AvisoAppPrivado from "@/components/app/AvisoAppPrivado";
 import { paginaSol } from "@/lib/paginas";
 import { lerPreferencias } from "@/pages/app/AppCriar";
+import { temV2 } from "@/lib/v2";
 
 const SOL_WHATSAPP = import.meta.env.VITE_SOL_PHONE as string | undefined;
 
@@ -151,7 +152,7 @@ export default function AppPerfil() {
           <Instalar>{(instalar, rotulo) => <LinhaMenu onClick={instalar} titulo={rotulo} detalhe="Abre direto pelo ícone" />}</Instalar>
           <LinhaMenu to="/app/chat" titulo="Ajuda e suporte" detalhe="Pergunte à Sol" />
           {profile?.admin && <LinhaMenu to="/app/admin" titulo="Administração" selo="interno" />}
-          {profile?.equipe?.v2 && <LinhaMenu to="/app/v2" titulo="Recursos da V2" selo="em testes" />}
+          {temV2(profile) && <LinhaMenu to="/app/v2" titulo="Diário da viagem e criadores" detalhe="Diário, importar de vídeo, vitrine" selo="novo" />}
           <LinhaMenu to="/app/perfil/excluir" titulo="Excluir minha conta" tom="perigo" />
         </nav>
 

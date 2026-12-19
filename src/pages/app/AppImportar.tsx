@@ -4,11 +4,11 @@ import { Check, Film, Link2, X } from "lucide-react";
 import { API_URL, useClientAuth } from "@/contexts/ClientAuthContext";
 import { Aviso, Selo, TopBar, btnPrimario, btnSecundario, cartao } from "@/components/app/ui";
 import { BuscaCidade } from "@/components/app/BuscaCidade";
+import { temV2 } from "@/lib/v2";
 
 // V2 · Importar de vídeo ou link (IMP-01 a 03). A pessoa cola o link de uma página com texto ou envia um vídeo
 // dela; a Sol lista os lugares citados e confere cada um; só o que a pessoa confirma segue para o roteiro.
 // Nada do texto ou do vídeo de origem aparece aqui: só os nomes dos lugares e de onde vieram.
-// Por enquanto só a equipe, com os recursos desbloqueados, chega nesta tela.
 type Estado = "pendente" | "confirmado" | "removido";
 interface Lugar { nome: string; cidade: string; tipo: string; identificado: boolean; estado: Estado; conferindo?: boolean }
 interface Leitura { origem: string; destino: string | null; lugares: Lugar[] }
@@ -26,7 +26,7 @@ export default function AppImportar() {
   const [destino, setDestino] = useState("");
   const arquivo = useRef<HTMLInputElement>(null);
 
-  if (profile && !profile.equipe?.v2) return <Navigate to="/app/perfil" replace />;
+  if (profile && !temV2(profile)) return <Navigate to="/app/perfil" replace />;
 
   async function receber(r: Response) {
     const d = await r.json().catch(() => null);

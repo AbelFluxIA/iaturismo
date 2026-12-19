@@ -2,9 +2,10 @@ import { useCallback, useEffect, useState } from "react";
 import { Navigate } from "react-router-dom";
 import { API_URL, useClientAuth } from "@/contexts/ClientAuthContext";
 import { Aviso, Carregando, TopBar, btnPrimario, btnSecundario, cartao } from "@/components/app/ui";
+import { temV2 } from "@/lib/v2";
 
 // V2 · Criadores e influencers (CRI-01, 02, 04, 05, 06 e 08): pedido para ser criador, painel com o link da
-// vitrine, roteiros na vitrine e links de produtos. Por enquanto só a equipe chega aqui.
+// vitrine, roteiros na vitrine e links de produtos.
 interface Roteiro { codigo: string; url: string; destino: string | null; aberturas: number; usos: number; parceriaPaga: boolean; vitrine: string | null }
 interface Produto { id: number; titulo: string; descricao: string | null; site: string; imagem: string | null; publicidade: boolean; estado: string; motivo: string | null; cliques: number }
 interface Painel { estado: "nenhum" | "analise" | "aprovado" | "recusado"; motivo?: string | null; nomePublico?: string; bio?: string | null; especialidade?: string | null; redes?: Record<string, string>; vitrine?: string; cadastrosPeloLink?: number; roteiros?: Roteiro[]; produtos?: Produto[] }
@@ -23,9 +24,9 @@ export default function AppCriador() {
   const carregar = useCallback(async () => {
     try { const r = await fetch(`${API_URL}/api/app/v2/criador`, { headers: { Authorization: `Bearer ${token}` } }); setP(r.ok ? await r.json() : { estado: "nenhum" }); } catch { setP({ estado: "nenhum" }); }
   }, [token]);
-  useEffect(() => { if (profile?.equipe?.v2) void carregar(); }, [profile?.equipe?.v2, carregar]);
+  useEffect(() => { if (temV2(profile)) void carregar(); }, [temV2(profile), carregar]);
 
-  if (profile && !profile.equipe?.v2) return <Navigate to="/app/perfil" replace />;
+  if (profile && !temV2(profile)) return <Navigate to="/app/perfil" replace />;
   if (!p) return <Carregando />;
 
   async function chamar(caminho: string, corpo: Record<string, unknown>): Promise<boolean> {
@@ -43,7 +44,7 @@ export default function AppCriador() {
 
   return (
     <div className="flex flex-col">
-      <TopBar title="Criador" step="V2 em testes" back="/app/v2" />
+      <TopBar title="Área do criador" back="/app/v2" />
       <div className="flex flex-col gap-4 px-5 pb-8">
         {aviso && <p role="status" className="m-0 text-sm font-bold [overflow-wrap:anywhere]">{aviso}</p>}
 
@@ -87,7 +88,7 @@ export default function AppCriador() {
 
             <section className="flex flex-col gap-2">
               <h2 className="m-0 text-base font-extrabold">Roteiros na vitrine</h2>
-              {(p.roteiros ?? []).length === 0 && <p className={`${cartao} m-0 p-4 text-sm text-sol-texto2`}>Publique um roteiro em Recursos da V2, "Roteiro público compartilhável". Ele aparece aqui para você pôr na vitrine.</p>}
+              {(p.roteiros ?? []).length === 0 && <p className={`${cartao} m-0 p-4 text-sm text-sol-texto2`}>Publique um roteiro em "Diário e criadores", na parte "Roteiro público compartilhável". Ele aparece aqui para você pôr na vitrine.</p>}
               {(p.roteiros ?? []).map((r) => (
                 <div key={r.codigo} className={`${cartao} flex flex-col gap-2 p-3.5`}>
                   <div className="flex items-baseline justify-between gap-2"><strong className="text-[15px]">{r.destino ?? "Roteiro"}</strong><span className="text-xs text-sol-texto2">{r.vitrine ? ESTADO_ITEM[r.vitrine] ?? r.vitrine : "fora da vitrine"}</span></div>
