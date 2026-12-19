@@ -151,7 +151,7 @@ export default function AppEnviarRoteiro() {
             <button type="button" data-gerar-link className={btnPrimario} disabled={ocupado || p.paradas === 0} onClick={() => void pedir("/api/app/v2/roteiro/link-privado", { itineraryId: id })}>{ocupado ? "Gerando..." : "Gerar link"}</button>
           </div>
         </div>
-        <p className="m-0 text-[13px] leading-snug text-sol-texto2">Publicar para qualquer pessoa é só para criadores aprovados. <Link to="/app/v2/criador" className="font-bold text-sol-mar underline">Saiba mais</Link></p>
+        <p className="m-0 text-[13px] leading-snug text-sol-texto2">Publicar para qualquer pessoa é só para criadores aprovados. <Link to={`/app/v2?tela=so-criador&id=${encodeURIComponent(id ?? "")}&voltar=${encodeURIComponent(`/app/v2/enviar/${id ?? ""}`)}`} className="inline-flex items-center min-h-[44px] font-bold text-sol-mar underline">Saiba mais</Link></p>
       </div>
     </div>
   );

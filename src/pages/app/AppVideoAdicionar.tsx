@@ -75,7 +75,7 @@ export default function AppVideoAdicionar() {
           <p role="status" className={`${cartao} m-0 p-4 text-sm leading-[1.45] [overflow-wrap:anywhere]`}>
             {semLugar ? "Abra um lugar de um roteiro seu e toque em \"Adicionar vídeo\"." : pode === "sem-internet" ? "Vídeos precisam de internet." : SEM_PERMISSAO[pode as Exclude<PorQueNao, null>]}
           </p>
-          {!semLugar && pode === "nao-criador" && <Link to="/app/v2/criador" className={`${btnSecundario} no-underline`}>Abrir a Área do criador</Link>}
+          {!semLugar && pode === "nao-criador" && <Link to="/app/v2/criador" className={`${btnSecundario} no-underline`}>Pedir para ser criador</Link>}
         </div>
       </div>
     );

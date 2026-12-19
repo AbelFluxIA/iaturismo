@@ -168,7 +168,7 @@ export default function AppPerfil() {
           {temV2(profile) && (
             <Grupo titulo="Criador e redes">
               <LinhaMenu to="/app/v2" titulo="Roteiros publicados e diário" detalhe="Links, grupo, importar" />
-              <LinhaMenu to="/app/v2/criador" titulo={criador === "aprovado" ? "Área do criador" : "Pedido de criador"} detalhe={criador === "analise" ? "Em análise" : criador === "aprovado" ? "Aprovado" : criador === "recusado" ? "Recusado" : undefined} />
+              <LinhaMenu to="/app/v2/criador" titulo={criador === "aprovado" ? "Painel do criador" : "Pedido de criador"} detalhe={criador === "analise" ? "Em análise" : criador === "aprovado" ? "Aprovado" : criador === "recusado" ? "Recusado" : undefined} />
             </Grupo>
           )}
           <Grupo titulo="Conta e acesso">
