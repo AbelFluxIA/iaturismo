@@ -37,13 +37,14 @@ const LARGURA_COLUNA = "max-w-[480px] min-[720px]:max-w-[680px]";
 const TELAS_DE_PAINEL = /^\/app(\/(perfil|roteiro|seguranca|mural|creditos))?$/;
 
 const ESQUERDA: Aba[] = [
-  { to: "/app", label: "Início", Icon: Home, ativa: (c) => c === "/app" || c.startsWith("/app/destinos") || c.startsWith("/app/v2/voo") || c.startsWith("/app/perfil") || c.startsWith("/app/seguranca") || c === "/app/tradutor" || c.startsWith("/app/v2/codigo") || c.startsWith("/app/v2/criador") },
+  { to: "/app", label: "Início", Icon: Home, ativa: (c) => c === "/app" || c.startsWith("/app/destinos") || c.startsWith("/app/v2/voo") || c.startsWith("/app/perfil") || c.startsWith("/app/seguranca") || c === "/app/tradutor" || c.startsWith("/app/v2/codigo") || c.startsWith("/app/v2/criador") || c.startsWith("/app/v2/padroes") || c.startsWith("/app/v2/widget") },
   {
     to: "/app/roteiro",
     label: "Roteiros",
     Icon: Map,
     ativa: (c, b) => (c === "/app/roteiro" && !temViagemAberta(b)) || c === "/app/mural"
-      || /^\/app\/v2\/(diario|grupo|dicas|publico|video|enviar)/.test(c),
+      || /^\/app\/v2\/(diario|grupo|dicas|publico|video|enviar)/.test(c)
+      || c === "/app/v2" || c === "/app/v2/", // índice da V2, "Roteiros publicados" e "Publicar roteiro" (?tela=)
   },
 ];
 const GUIA: Aba = { to: "/app/guia", label: "Guia", Icon: Compass, ativa: (c) => c.startsWith("/app/guia") };
