@@ -182,7 +182,7 @@ export default function AppPerfil() {
             {!ehNativo && <LinhaMenu titulo="Idioma" detalhe="Português" emBreve />}
             {!ehNativo && <LinhaMenu titulo="Aparência" detalhe="Automático" emBreve />}
             <LinhaMenu to="/app/notificacoes" titulo="Configurações e notificações" />
-            <LinhaMenu to="/app/v2/widget" titulo="Widget da Sol" detalhe={widgetDisponivel ? "Tela inicial do celular" : "Só no app Android"} />
+            <LinhaMenu to="/app/v2/widget" titulo="Widget da Sol" detalhe={widgetDisponivel ? "Tela inicial do celular" : "Só nos apps de Android e iPhone"} />
           </Grupo>
           <Grupo titulo="Privacidade e ajuda">
             <LinhaMenu to="/app/localizacao" titulo="Localização durante a viagem" detalhe={profile?.consentimentos?.localizacao_viagem?.aceito ? "Ligada" : "Desligada"} />

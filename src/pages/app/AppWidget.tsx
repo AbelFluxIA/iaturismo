@@ -7,6 +7,7 @@ import { useAlbum } from "@/components/app/Album";
 import { Aviso, TituloSecao, TopBar, btnPrimario, btnSecundario, cartao } from "@/components/app/ui";
 import { Interruptor, nota } from "@/pages/app/AppCriadorPecas";
 import { geocode, tempoAgora } from "@/lib/geo";
+import { plataforma } from "@/lib/nativo";
 import { parseItinerary, situacao } from "@/lib/roteiro";
 import {
   WIDGET_MUDOU, alertaSeveroDosAvisos, aoTocarNoWidget, apagarFotosDoWidget, atualizarWidget, avisosEmMaosDoWidget, cidadeCurta, cidadeParaOWidget,
@@ -16,16 +17,17 @@ import {
 
 // V2 · WID: Widget da Sol na tela inicial do celular (telas V2_Widgets e V2_WidgetConfig do protótipo).
 // Uma página com duas telas, escolhidas pelo endereço (?tela=), como nas outras páginas da v2:
-//   /app/v2/widget                  "Widget da Sol": o que ele mostra, como colocar no Android e os estados
+//   /app/v2/widget                  "Widget da Sol": o que ele mostra, como colocar na tela inicial e os estados
 //   /app/v2/widget?tela=configurar  "Configurar widget": ligar e desligar os blocos e escolher as viagens das fotos
-// O widget existe só no app Android, por enquanto. No iPhone e no navegador a página diz isso com clareza.
+// O widget existe nos apps de Android e de iPhone. No navegador a página diz isso com clareza.
 //
 // Este arquivo também traz o WidgetDaSol: peça sem tela, montada no layout do app, que mantém o widget
 // do celular em dia com o que o app já tem (tempo, próxima viagem, paradas de hoje, alerta severo, fotos).
 
 const TELA_SOBRE = "/app/v2/widget";
 const TELA_CONFIGURAR = "/app/v2/widget?tela=configurar";
-const SO_ANDROID = "Por enquanto, o widget existe só no app da Sol para Android. No iPhone e no navegador ele ainda não está disponível.";
+const SO_ANDROID = "O widget existe nos apps da Sol para Android e para iPhone. No navegador ele não está disponível.";
+const NO_IPHONE = plataforma === "ios";
 
 // ─── Peça sem tela: mantém o widget do celular em dia ────────────────────────────────────────
 
@@ -276,7 +278,7 @@ function Sobre() {
         </Exemplo>
 
         <TituloSecao>O médio</TituloSecao>
-        <Exemplo legenda="À esquerda, o tempo da cidade onde você está e a próxima cidade. À direita, a contagem da viagem ou, se você ligar, as suas fotos de viagem. As setas trocam a foto sem abrir o app.">
+        <Exemplo legenda={`À esquerda, o tempo da cidade onde você está e a próxima cidade. À direita, a contagem da viagem ou, se você ligar, as suas fotos de viagem. ${NO_IPHONE ? "A foto troca sozinha, de meia em meia hora." : "As setas trocam a foto sem abrir o app."}`}>
           <ExemploMedio />
         </Exemplo>
 
@@ -293,21 +295,31 @@ function Sobre() {
           <ExemploAlerta />
         </Exemplo>
 
-        <TituloSecao>Como colocar no Android</TituloSecao>
-        <ol className={`${cartao} m-0 list-none flex flex-col gap-2.5 p-4`}>
-          <Passo n={1}>Na tela inicial do celular, toque e segure num espaço vazio.</Passo>
-          <Passo n={2}>Toque em <strong>Widgets</strong>.</Passo>
-          <Passo n={3}>Procure <strong>Sol</strong> na lista.</Passo>
-          <Passo n={4}>Escolha <strong>Tempo</strong>, <strong>Próxima viagem</strong> ou <strong>Tempo e viagem</strong>. Toque e segure o widget e arraste para a tela.</Passo>
-          <Passo n={5}>Abra a Sol uma vez, com a sua conta, para o widget receber os dados.</Passo>
-        </ol>
+        <TituloSecao>{NO_IPHONE ? "Como colocar no iPhone" : "Como colocar no Android"}</TituloSecao>
+        {NO_IPHONE ? (
+          <ol data-passos-widget="ios" className={`${cartao} m-0 list-none flex flex-col gap-2.5 p-4`}>
+            <Passo n={1}>Na tela de Início do iPhone, toque e segure num espaço vazio até os apps tremerem.</Passo>
+            <Passo n={2}>Toque em <strong>Editar</strong> e depois em <strong>Adicionar widget</strong> (ou no <strong>+</strong>, no canto de cima).</Passo>
+            <Passo n={3}>Procure <strong>Sol</strong> na lista.</Passo>
+            <Passo n={4}>Escolha <strong>Tempo</strong>, <strong>Próxima viagem</strong> ou <strong>Tempo e viagem</strong> e toque em <strong>Adicionar widget</strong>.</Passo>
+            <Passo n={5}>Abra a Sol uma vez, com a sua conta, para o widget receber os dados.</Passo>
+          </ol>
+        ) : (
+          <ol data-passos-widget="android" className={`${cartao} m-0 list-none flex flex-col gap-2.5 p-4`}>
+            <Passo n={1}>Na tela inicial do celular, toque e segure num espaço vazio.</Passo>
+            <Passo n={2}>Toque em <strong>Widgets</strong>.</Passo>
+            <Passo n={3}>Procure <strong>Sol</strong> na lista.</Passo>
+            <Passo n={4}>Escolha <strong>Tempo</strong>, <strong>Próxima viagem</strong> ou <strong>Tempo e viagem</strong>. Toque e segure o widget e arraste para a tela.</Passo>
+            <Passo n={5}>Abra a Sol uma vez, com a sua conta, para o widget receber os dados.</Passo>
+          </ol>
+        )}
         <p className="m-0 text-xs leading-[1.45] text-sol-texto2">O caminho muda um pouco de um celular para outro. A Sol nunca coloca o widget sozinha: é você quem decide.</p>
 
         <TituloSecao>O que cada toque abre</TituloSecao>
         <div className={`${cartao} flex flex-col px-4 py-1.5`}>
           <Situacao quando="No tempo">Abre a Previsão do tempo.</Situacao>
           <Situacao quando="Na próxima viagem ou na próxima parada">Abre o roteiro.</Situacao>
-          <Situacao quando="Na foto">Abre o seu álbum. As setas só trocam a foto, sem abrir o app.</Situacao>
+          <Situacao quando="Na foto">{NO_IPHONE ? "Abre o seu álbum. A foto troca sozinha, de meia em meia hora." : "Abre o seu álbum. As setas só trocam a foto, sem abrir o app."}</Situacao>
           <Situacao quando="No alerta">Abre o aviso, com o link da fonte oficial.</Situacao>
         </div>
 
@@ -446,7 +458,7 @@ function Configurar() {
             <ViagensDoCarrossel config={config} aoMudar={(viagens) => mudar({ viagensDasFotos: viagens })} desabilitado={parado} />
             <Interruptor
               ligado={config.ocultarFotosNoBloqueio} aoMudar={(v) => mudar({ ocultarFotosNoBloqueio: v })} titulo="Ocultar fotos com o celular bloqueado"
-              detalhe="No Android o widget fica na tela inicial, que só aparece com o celular desbloqueado. Se o seu celular mostrar widgets na tela de bloqueio, as fotos não aparecem lá"
+              detalhe={NO_IPHONE ? "Com o iPhone bloqueado, o widget mostra a viagem no lugar das fotos" : "No Android o widget fica na tela inicial, que só aparece com o celular desbloqueado. Se o seu celular mostrar widgets na tela de bloqueio, as fotos não aparecem lá"}
               desabilitado={parado} data-widget-bloco="ocultar"
             />
             <div role="note" className={nota}>

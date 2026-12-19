@@ -53,7 +53,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 // areia do app. Assim nenhum cabeçalho, botão ou barra de abas fica escondido atrás do relógio.
 class SolViewController: UIViewController {
 
-    private let ponte = CAPBridgeViewController()
+    private let ponte = SolPonteViewController()
 
     override func viewDidLoad() {
         super.viewDidLoad()

@@ -56,6 +56,8 @@ jobs:
             || { echo "== ERROS =="; grep -n "error:" fotos/compilacao.log | head -80; echo "== FIM DO REGISTRO =="; tail -40 fotos/compilacao.log; exit 1; }
           grep -n "warning:" fotos/compilacao.log | grep -v "/Pods/\|node_modules" | head -30 || true
           tail -3 fotos/compilacao.log
+          test -d build/ios/simulador/Build/Products/Debug-iphonesimulator/App.app/PlugIns/SolWidgetExtension.appex \
+            || { echo "O widget não entrou no app."; exit 1; }
       - name: Abrir no simulador e fotografar a tela
         run: |
           APP=build/ios/simulador/Build/Products/Debug-iphonesimulator/App.app
@@ -121,6 +123,31 @@ jobs:
             archive > "$RUNNER_TEMP/pacote.log" 2>&1 \
             || { echo "== ERROS AO MONTAR O PACOTE =="; grep -n "error:" "$RUNNER_TEMP/pacote.log" | head -40; tail -25 "$RUNNER_TEMP/pacote.log"; exit 1; }
           tail -3 "$RUNNER_TEMP/pacote.log"
+          # 1b) O app e o widget dividem uma área do iPhone ("grupo de apps"). Essa permissão viaja dentro da
+          #     assinatura, e o pacote acima sai sem assinatura nenhuma. Então entra aqui uma assinatura provisória,
+          #     sem certificado, só para carregar as permissões; a assinatura de loja do passo 2 fica no lugar dela.
+          APP="$RUNNER_TEMP/Sol.xcarchive/Products/Applications/App.app"
+          test -d "$APP/PlugIns/SolWidgetExtension.appex" || { echo "O widget não entrou no pacote."; exit 1; }
+          find "$APP/Frameworks" -maxdepth 1 -name '*.framework' -exec codesign --force --sign - {} \;
+          codesign --force --sign - --entitlements ios/App/SolWidget/SolWidget.entitlements "$APP/PlugIns/SolWidgetExtension.appex"
+          codesign --force --sign - --entitlements ios/App/App/App.entitlements "$APP"
+          # 1c) Ensaio: assina como a loja, mas guarda o arquivo aqui em vez de enviar, e confere que o app e o
+          #     widget saíram com o grupo de apps. Sem isso o widget ficaria vazio no iPhone; melhor parar antes.
+          ENSAIO="$RUNNER_TEMP/ExportOptionsEnsaio.plist"
+          sed -e "s/__EQUIPE__/$EQUIPE_APPLE/" -e "s/__DESTINO__/export/" scripts/ios/ExportOptions.plist > "$ENSAIO"
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Sol.xcarchive" -exportOptionsPlist "$ENSAIO" \
+            -exportPath "$RUNNER_TEMP/ensaio" -allowProvisioningUpdates \
+            -authenticationKeyPath "$CHAVE_ARQUIVO" -authenticationKeyID "$CHAVE_ID" -authenticationKeyIssuerID "$CHAVE_EMISSOR" \
+            > "$RUNNER_TEMP/ensaio.log" 2>&1 \
+            || { echo "== ERROS AO ASSINAR (ENSAIO) =="; grep -n -i "error" "$RUNNER_TEMP/ensaio.log" | head -40; tail -40 "$RUNNER_TEMP/ensaio.log"; rm -f "$CHAVE_ARQUIVO"; exit 1; }
+          IPA="$(ls "$RUNNER_TEMP"/ensaio/*.ipa | head -1)"
+          mkdir -p "$RUNNER_TEMP/aberto" && unzip -q "$IPA" -d "$RUNNER_TEMP/aberto"
+          for PECA in App.app App.app/PlugIns/SolWidgetExtension.appex; do
+            codesign -d --entitlements - --xml "$RUNNER_TEMP/aberto/Payload/$PECA" 2>/dev/null | grep -q "group.br.com.tripsol.sol" \
+              || { echo "A assinatura de $PECA saiu sem o grupo de apps: o widget não leria os dados. Nada foi enviado."; rm -f "$CHAVE_ARQUIVO"; exit 1; }
+          done
+          echo "Grupo de apps presente no app e no widget."
+          rm -rf "$RUNNER_TEMP/ensaio" "$RUNNER_TEMP/aberto"
           # 2) Assina com a assinatura "de loja" (a Apple cria e guarda o certificado) e envia.
           xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Sol.xcarchive" -exportOptionsPlist "$OPCOES" \
             -exportPath "$RUNNER_TEMP/loja" -allowProvisioningUpdates \

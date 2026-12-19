@@ -6,13 +6,13 @@ import type { Coord, TempoAgora } from "@/lib/geo";
 import type { Album } from "@/components/app/Album";
 import type { ClientProfile } from "@/contexts/ClientAuthContext";
 
-// Widget da Sol na tela inicial do celular (V2 · WID, RA-WID-01 a 20). Primeira versão: só no app Android.
+// Widget da Sol na tela inicial do celular (V2 · WID, RA-WID-01 a 20). Existe nos apps de Android e de iPhone.
 //
 // Como funciona: o widget NÃO busca nada na internet. O app monta um "retrato" pequeno com o que ele já
 // tem em mãos (tempo da cidade atual, próxima viagem, paradas de hoje, alerta severo oficial, escolhas da
 // pessoa) e entrega ao celular pelo plugin SolWidget. O widget só desenha esse retrato e, de 30 em 30
 // minutos, redesenha para a frase "atualizado há ..." continuar verdadeira (RA-WID-10 e RA-WID-14).
-// No site e no iPhone todas as funções daqui não fazem nada.
+// No site todas as funções daqui não fazem nada.
 //
 // O que fica guardado no celular (RA-WID-13): o retrato (texto curto) e as miniaturas das fotos que a
 // pessoa escolheu. Sai tudo ao sair da conta (limparWidget, chamado no "sair" do app).
@@ -30,8 +30,8 @@ interface SolWidgetPlugin {
 }
 const nativo = () => registerPlugin<SolWidgetPlugin>("SolWidget");
 
-/** O widget só existe no app Android das lojas. */
-export const widgetDisponivel = ehNativo && plataforma === "android";
+/** O widget existe nos apps das lojas (Android e iPhone); no navegador, não. */
+export const widgetDisponivel = ehNativo && (plataforma === "android" || plataforma === "ios");
 
 /** Aviso entre as telas do app: as escolhas do widget ou os avisos em mãos mudaram. */
 export const WIDGET_MUDOU = "sol-widget";
