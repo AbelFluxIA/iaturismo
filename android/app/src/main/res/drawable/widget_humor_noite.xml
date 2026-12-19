@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Figura da Sol à noite (RA-WID-12): lua dormindo, com estrelas -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="48dp" android:height="48dp" android:viewportWidth="48" android:viewportHeight="48">
+    <path android:fillColor="#FFF7C948" android:pathData="M28,9.5A15,15 0,1 0,38.5 28A12,12 0,0 1,28 9.5Z" />
+    <path android:strokeColor="#FF0E2F45" android:strokeWidth="1.5" android:strokeLineCap="round" android:fillColor="#00000000" android:pathData="M15,23.5Q17,25.5 19,23.5M16,29.5Q18.5,31.5 21,29.5" />
+    <path android:fillColor="#FFF7C948" android:pathData="M37,8l1.2,2.8l2.8,1.2l-2.8,1.2l-1.2,2.8l-1.2,-2.8l-2.8,-1.2l2.8,-1.2zM42,20l0.8,1.9l1.9,0.8l-1.9,0.8l-0.8,1.9l-0.8,-1.9l-1.9,-0.8l1.9,-0.8z" />
+</vector>

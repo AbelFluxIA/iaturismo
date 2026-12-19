@@ -25,6 +25,7 @@ import AppCodigo from "./pages/app/AppCodigo";
 import AppGrupo from "./pages/app/AppGrupo";
 import AppDicas from "./pages/app/AppDicas";
 import AppPadroes from "./pages/app/AppPadroes";
+import AppWidget from "./pages/app/AppWidget";
 import AppDicaEscrever from "./pages/app/AppDicaEscrever";
 import AppVoos from "./pages/app/AppVoos";
 import AppVooAdicionar from "./pages/app/AppVooAdicionar";
@@ -283,6 +284,7 @@ const router = createBrowserRouter([
           { path: "v2/codigo", element: <AppCodigo /> },
           { path: "v2/dicas", element: <AppDicas /> },
           { path: "v2/padroes", element: <AppPadroes /> },
+          { path: "v2/widget", element: <AppWidget /> },
           { path: "v2/dicas/escrever", element: <AppDicaEscrever /> },
           { path: "v2/grupo/roteiro/:id", element: <AppGrupo /> },
           { path: "v2/grupo/:codigo", element: <AppGrupo /> },

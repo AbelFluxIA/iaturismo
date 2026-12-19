@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { ChevronDown, ExternalLink, Megaphone, TriangleAlert, Ticket, X } from "lucide-react";
 import { useClientAuth, API_URL } from "@/contexts/ClientAuthContext";
 import { ehLinkOficial } from "@/lib/fontesOficiais";
+import { informarAvisosAoWidget } from "@/lib/widget";
 
 // "https://avisos.inmet.gov.br/..." → "INMET (avisos.inmet.gov.br)"
 const nomeDaFonte = (link: string) => { try { const h = new URL(link).hostname.replace(/^www\./, ""); return /inmet\.gov\.br$/.test(h) ? `INMET (${h})` : h; } catch { return "abrir"; } };
@@ -52,6 +53,7 @@ export default function AvisosDaSol({ aoCarregar }: { aoCarregar?: (temClima: bo
         const lista: Aviso[] = Array.isArray(d?.avisos) ? d.avisos.filter((a: Aviso) => a && typeof a.id === "string" && typeof a.titulo === "string" && typeof a.texto === "string" && a.tipo !== "guia") : [];
         if (!vivo.current) return;
         setAvisos(lista);
+        informarAvisosAoWidget(lista);
         avisar.current?.(lista.some((a) => a.tipo === "clima"));
       } catch { /* sem conexão: sem avisos */ }
     };
@@ -71,6 +73,7 @@ export default function AvisosDaSol({ aoCarregar }: { aoCarregar?: (temClima: bo
   async function dispensar(id: string) {
     const resto = avisos.filter((a) => a.id !== id);
     setAvisos(resto);
+    informarAvisosAoWidget(resto);
     avisar.current?.(resto.some((a) => a.tipo === "clima"));
     fetch(`${API_URL}/api/app/avisos/lido`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ id }) }).catch(() => { /* volta na próxima abertura */ });
   }

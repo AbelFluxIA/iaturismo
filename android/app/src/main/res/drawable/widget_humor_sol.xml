@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Figura da Sol em dia de sol (RA-WID-12): sol sorrindo -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="48dp" android:height="48dp" android:viewportWidth="48" android:viewportHeight="48">
+    <path android:strokeColor="#FFF5B40F" android:strokeWidth="3" android:strokeLineCap="round" android:fillColor="#00000000"
+        android:pathData="M24,4L24,9M24,39L24,44M4,24L9,24M39,24L44,24M9.9,9.9L13.4,13.4M34.6,34.6L38.1,38.1M9.9,38.1L13.4,34.6M34.6,13.4L38.1,9.9" />
+    <path android:fillColor="#FFF5B40F" android:pathData="M13,24a11,11 0,1 0,22 0a11,11 0,1 0,-22 0" />
+    <path android:fillColor="#FF0E2F45" android:pathData="M18.6,22a1.4,1.4 0,1 0,2.8 0a1.4,1.4 0,1 0,-2.8 0M26.6,22a1.4,1.4 0,1 0,2.8 0a1.4,1.4 0,1 0,-2.8 0" />
+    <path android:strokeColor="#FF0E2F45" android:strokeWidth="1.6" android:strokeLineCap="round" android:fillColor="#00000000" android:pathData="M19.5,26.5Q24,31 28.5,26.5" />
+</vector>

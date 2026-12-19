@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from "react";
 import { DEMO_TOKEN } from "@/lib/demo";
 import { API_NATIVA, ehNativo } from "@/lib/nativo";
+import { limparWidget } from "@/lib/widget";
 
 // No site, as chamadas são relativas (a Vercel repassa /api/app para o bot).
 // No app nativo não há Vercel: vai direto para o endereço do bot.
@@ -116,6 +117,7 @@ export function ClientAuthProvider({ children }: { children: ReactNode }) {
       sessionStorage.clear();
       if (opcoes?.expirou) sessionStorage.setItem("sol_sessao_expirou", "1");
     } catch { /* sem armazenamento */ }
+    void limparWidget(); // widgets da tela inicial voltam a "Entre na Sol" (RA-WID-13)
     setToken(null);
     setPhone(null);
     setName(null);

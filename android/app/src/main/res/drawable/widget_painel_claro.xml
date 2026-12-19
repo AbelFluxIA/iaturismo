@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Caixa clara do lado direito do widget médio (figura da Sol) -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/widget_painel" />
+    <stroke android:width="1dp" android:color="@color/widget_linha" />
+    <corners android:radius="14dp" />
+</shape>

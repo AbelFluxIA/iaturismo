@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Figura da Sol em dia de chuva (RA-WID-12): nuvem com gotas -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="48dp" android:height="48dp" android:viewportWidth="48" android:viewportHeight="48">
+    <path android:fillColor="#FFB7C6D1"
+        android:pathData="M10,24a7,7 0,1 0,14 0a7,7 0,1 0,-14 0M16,20a9,9 0,1 0,18 0a9,9 0,1 0,-18 0M27,25a6,6 0,1 0,12 0a6,6 0,1 0,-12 0M17,24h16v7h-16z" />
+    <path android:fillColor="#FF0E2F45" android:pathData="M20.7,23a1.3,1.3 0,1 0,2.6 0a1.3,1.3 0,1 0,-2.6 0M27.7,23a1.3,1.3 0,1 0,2.6 0a1.3,1.3 0,1 0,-2.6 0" />
+    <path android:strokeColor="#FF0E2F45" android:strokeWidth="1.5" android:strokeLineCap="round" android:fillColor="#00000000" android:pathData="M23,27Q25.5,29 28,27" />
+    <path android:strokeColor="#FF4FA8D1" android:strokeWidth="2.4" android:strokeLineCap="round" android:fillColor="#00000000"
+        android:pathData="M18,35L16.5,39M25.5,35L24,39M33,35L31.5,39M21.5,41L20.5,44M29,41L28,44" />
+</vector>

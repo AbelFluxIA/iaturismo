@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Atrás da foto do carrossel (aparece enquanto a foto não desenha) e molde dos cantos arredondados -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient android:angle="315" android:startColor="@color/widget_foto_inicio" android:endColor="@color/widget_foto_fim" />
+    <corners android:radius="14dp" />
+</shape>

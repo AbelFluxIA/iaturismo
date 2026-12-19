@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Widget pequeno "Sol · Tempo" (2 x 2).
+     updatePeriodMillis de 30 minutos (o mínimo do Android, RA-WID-14): só redesenha com o que está guardado
+     no celular, para o "atualizado há ..." continuar verdadeiro. O widget não usa a internet.
+     Só na tela inicial (home_screen). targetCell*, previewLayout e description valem do Android 12 em diante;
+     nos anteriores o celular usa minWidth/minHeight e mostra o ícone do app na lista de widgets. -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="110dp"
+    android:minHeight="110dp"
+    android:targetCellWidth="2"
+    android:targetCellHeight="2"
+    android:minResizeWidth="110dp"
+    android:minResizeHeight="110dp"
+    android:resizeMode="horizontal|vertical"
+    android:updatePeriodMillis="1800000"
+    android:initialLayout="@layout/widget_entrar"
+    android:previewLayout="@layout/widget_tempo"
+    android:description="@string/widget_desc_tempo"
+    android:widgetCategory="home_screen" />

@@ -27,6 +27,20 @@
             android:grantUriPermissions="true">
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths" />
         </provider>
+
+        <!-- Widgets da Sol na tela inicial (V2 · WID). Não exportados: só o sistema e o próprio app falam com eles. -->
+        <receiver android:name=".widget.SolWidgetTempo" android:exported="false" android:label="@string/widget_nome_tempo">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_info_tempo" />
+        </receiver>
+        <receiver android:name=".widget.SolWidgetViagem" android:exported="false" android:label="@string/widget_nome_viagem">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_info_viagem" />
+        </receiver>
+        <receiver android:name=".widget.SolWidgetMedio" android:exported="false" android:label="@string/widget_nome_medio">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_info_medio" />
+        </receiver>
     </application>
 
     <!-- Permissions -->

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Cores dos widgets da Sol (tema claro). As do tema escuro estão em values-night/widget_colors.xml.
+     As cores do alerta e do cartão da viagem são as mesmas nos dois temas (RA-WID-11). -->
+<resources>
+    <color name="widget_fundo">#FFFFFF</color>
+    <color name="widget_fundo_tempo_inicio">#E8F6FB</color>
+    <color name="widget_fundo_tempo_fim">#FFFFFF</color>
+    <color name="widget_texto">#0E2F45</color>
+    <color name="widget_texto2">#44565D</color>
+    <color name="widget_destaque">#0B5F8A</color>
+    <color name="widget_painel">#F3F5F7</color>
+    <color name="widget_linha">#E6EAEE</color>
+
+    <color name="widget_viagem_inicio">#0B5F8A</color>
+    <color name="widget_viagem_fim">#0E2F45</color>
+    <color name="widget_viagem_texto">#FFFFFF</color>
+    <color name="widget_alerta_inicio">#C4321F</color>
+    <color name="widget_alerta_fim">#8A1C1C</color>
+    <color name="widget_alerta_texto">#FFFFFF</color>
+    <color name="widget_foto_inicio">#B5E2EC</color>
+    <color name="widget_foto_fim">#0B5F8A</color>
+</resources>

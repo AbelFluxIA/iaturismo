@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Textos dos widgets da Sol na tela inicial (V2 · WID). Só em português, como o app hoje. -->
+<resources>
+    <!-- Nomes e descrições na lista de widgets do celular -->
+    <string name="widget_nome_tempo">Sol · Tempo</string>
+    <string name="widget_nome_viagem">Sol · Próxima viagem</string>
+    <string name="widget_nome_medio">Sol · Tempo e viagem</string>
+    <string name="widget_desc_tempo">Temperatura, chance de chuva e a hora da última atualização.</string>
+    <string name="widget_desc_viagem">Quantos dias faltam para a próxima viagem. Durante a viagem, a próxima parada de hoje.</string>
+    <string name="widget_desc_medio">O tempo da sua cidade e a próxima viagem. Se você ligar, suas fotos de viagem.</string>
+
+    <!-- Estados (RA-WID-10) -->
+    <string name="widget_marca">Sol</string>
+    <string name="widget_abrir">Toque para abrir</string>
+    <string name="widget_entrar_titulo">Entre na Sol</string>
+    <string name="widget_entrar_texto">Toque para abrir</string>
+    <string name="widget_sem_dados">Não há dados disponíveis</string>
+    <string name="widget_abrir_sol">Toque para abrir a Sol</string>
+    <string name="widget_atualizado_as">Atualizado às %1$s</string>
+    <string name="widget_atualizado_horas">atualizado há %1$d h</string>
+    <string name="widget_atualizado_dia">atualizado há 1 dia</string>
+    <string name="widget_atualizado_dias">atualizado há %1$d dias</string>
+
+    <!-- Tempo -->
+    <string name="widget_tempo_titulo">Tempo</string>
+    <string name="widget_onde_estou">%1$s · onde você está</string>
+    <string name="widget_chuva">chuva %1$d%%</string>
+    <string name="widget_cond_sol">Sol</string>
+    <string name="widget_cond_limpo">Céu limpo</string>
+    <string name="widget_cond_nuvens">Parcialmente nublado</string>
+    <string name="widget_cond_nublado">Nublado</string>
+    <string name="widget_cond_chuva">Chuva</string>
+    <string name="widget_cond_trovoada">Trovoadas</string>
+
+    <!-- Próxima viagem e paradas -->
+    <string name="widget_proxima_viagem">PRÓXIMA VIAGEM</string>
+    <string name="widget_proxima_parada">PRÓXIMA PARADA</string>
+    <string name="widget_em_andamento">VIAGEM EM ANDAMENTO</string>
+    <string name="widget_seu_roteiro">SEU ROTEIRO</string>
+    <string name="widget_dia_para">dia para %1$s</string>
+    <string name="widget_dias_para">dias para %1$s</string>
+    <string name="widget_abrir_roteiro">Abrir o roteiro</string>
+    <string name="widget_sem_viagem">Sem viagem marcada</string>
+    <string name="widget_planejar">Toque para planejar</string>
+    <string name="widget_prox">Próx. %1$s · %2$s</string>
+    <string name="widget_hoje_em">Hoje em %1$s</string>
+
+    <!-- Alerta severo oficial (RA-WID-05) -->
+    <string name="widget_alerta_rotulo">ALERTA SEVERO · %1$s</string>
+    <string name="widget_alerta_fonte">Fonte oficial: %1$s</string>
+    <string name="widget_alerta_fonte_hora">Fonte oficial: %1$s · registrado às %2$s</string>
+    <string name="widget_alerta_fonte_generica">fonte oficial</string>
+    <string name="widget_alerta_toque">Toque para ver o aviso</string>
+
+    <!-- Blocos desligados e conta de menor (RA-WID-02 e RA-WID-15) -->
+    <string name="widget_tempo_desligado">Tempo desligado</string>
+    <string name="widget_viagem_desligada">Viagem desligada</string>
+    <string name="widget_configurar">Toque para configurar</string>
+    <string name="widget_menor_titulo">Só tempo e alertas</string>
+    <string name="widget_menor_texto">Nesta conta, o widget mostra o tempo e os alertas severos.</string>
+
+    <!-- Fotos (RA-WID-06) -->
+    <string name="widget_fotos_vazio">Suas fotos de viagem aparecem aqui</string>
+    <string name="widget_cd_foto">Foto da sua viagem. Toque para abrir o álbum</string>
+    <string name="widget_cd_foto_anterior">Foto anterior</string>
+    <string name="widget_cd_foto_proxima">Próxima foto</string>
+    <string name="widget_cd_sol">Sol</string>
+    <string name="widget_cd_alerta">Alerta</string>
+</resources>
