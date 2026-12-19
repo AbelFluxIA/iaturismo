@@ -1,7 +1,7 @@
 import { useMemo, useEffect, useRef, useState } from "react";
 import AvisosNoCelular from "@/components/app/AvisosNoCelular";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { Check, ChevronRight, MessageCircle, Minus, Pencil, Plus, Sparkles, SlidersHorizontal } from "lucide-react";
+import { Check, ChevronRight, Minus, Pencil, Plus, Sparkles } from "lucide-react";
 import { useClientAuth, API_URL } from "@/contexts/ClientAuthContext";
 import { semCompraNoApp, textoSemCobranca } from "@/lib/loja";
 import { useViagens } from "@/contexts/ViagensContext";
@@ -327,10 +327,12 @@ export default function AppCriar() {
           )}
           {gerando.estado === "erro" && (
             <>
-              <h2 className="m-0 font-display font-extrabold text-2xl">Não consegui pedir agora</h2>
+              <h2 className="m-0 font-display font-extrabold text-2xl">Não consegui gerar agora</h2>
               <p className="m-0 text-[15px] text-sol-texto2">{gerando.texto ?? "Confira sua internet."} Nada foi cobrado.</p>
-              <button type="button" onClick={gerar} className={`${btnPrimario} w-full`}>Tentar de novo</button>
-              <button type="button" onClick={() => setEtapa("revisao")} className={`${btnSecundario} w-full`}>Revisar o pedido</button>
+              <div className="w-full grid grid-cols-2 gap-2">
+                <button type="button" onClick={() => setEtapa("revisao")} className={btnSecundario}>Revisar o pedido</button>
+                <button type="button" onClick={gerar} className={btnPrimario}>Tentar de novo</button>
+              </div>
             </>
           )}
         </div>
@@ -551,6 +553,8 @@ function Inicio({ r, set, cota, irPara, rapido, importar }: {
     window.setTimeout(() => montar.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 150);
   };
   const temDestino = r.destino.trim().length >= 2;
+  // Sem destino, o toque nos modos de montar leva de volta ao campo, com o aviso
+  const comDestino = (acao: () => void) => { if (!temDestino) { setTentou(true); topo.current?.scrollIntoView({ behavior: "smooth", block: "start" }); return; } acao(); };
 
   return (
     <div className="flex flex-col">
@@ -577,42 +581,40 @@ function Inicio({ r, set, cota, irPara, rapido, importar }: {
             ))}
           </div>
         )}
-        <Link to="/app/destinos" className="flex items-center gap-1 min-h-[44px] text-sm font-bold text-sol-mar no-underline">Ver destinos sugeridos <ChevronRight size={16} /></Link>
+        <div className="flex flex-wrap items-center gap-x-4">
+          <Link to="/app/destinos" className="flex items-center gap-1 min-h-[44px] text-sm font-bold text-sol-mar no-underline">Ver destinos sugeridos <ChevronRight size={16} /></Link>
+          {importar && <Link to="/app/v2/importar" data-importar className="flex items-center min-h-[44px] text-sm font-bold text-sol-mar underline">Importar de vídeo ou link</Link>}
+        </div>
 
-        <section className={`${cartao} flex flex-col gap-1.5 p-4`}>
-          <div className="flex items-center justify-between">
-            <h2 className="m-0 text-xs font-extrabold tracking-[0.06em] uppercase text-sol-texto2">Suas preferências</h2>
-            <button type="button" onClick={() => irPara("dados")} className="text-sm font-bold text-sol-mar min-h-[44px] px-2">Editar</button>
+        <section className={`${cartao} flex flex-col gap-0.5 px-4 py-2.5`} aria-label="Suas preferências" data-preferencias>
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="m-0 text-xs font-extrabold tracking-[0.04em] uppercase text-sol-texto2">Suas preferências</h2>
+            <button type="button" onClick={() => irPara("dados")} className="min-h-[44px] px-2 -mr-2 text-[13px] font-extrabold text-sol-mar underline">Editar</button>
           </div>
-          <dl className="m-0 grid grid-cols-[88px_1fr] gap-x-2 gap-y-1 text-sm">
-            <dt className="text-sol-texto2">Tipos</dt><dd className="m-0 font-bold">{r.tipos.join(", ")}</dd>
-            <dt className="text-sol-texto2">Custos</dt><dd className="m-0 font-bold">{CUSTOS.find(([v]) => v === r.custos)?.[1] ?? r.custos}</dd>
-            <dt className="text-sol-texto2">Quem vai</dt><dd className="m-0 font-bold">{textoQuemVai(r)}</dd>
-          </dl>
-          <p className="m-0 text-xs text-sol-texto2">Padrão do seu perfil. Editar aqui muda só esta busca.</p>
+          <p className="m-0 text-[13px] font-bold leading-snug [overflow-wrap:anywhere]">{[r.tipos.join(", "), CUSTOS.find(([v]) => v === r.custos)?.[1] ?? r.custos, textoQuemVai(r)].filter(Boolean).join(" · ")}</p>
+          <p className="m-0 mt-1 text-xs leading-[1.35] text-sol-texto2">Padrão do seu perfil. Editar muda só esta busca.</p>
         </section>
 
-        <h2 ref={montar} className="m-0 mt-1 text-base font-extrabold scroll-mt-4">Como você quer montar?</h2>
-        {[
-          { titulo: "Roteiro rápido", texto: "A Sol completa com padrões: começa daqui a 1 hora e termina às 22h (à noite, fica para amanhã às 9h), com as preferências acima. Você revisa antes de gerar.", Icon: Sparkles, acao: rapido },
-          { titulo: "Personalizar", texto: "Escolha datas, quem vai, tipos de passeio e custos.", Icon: SlidersHorizontal, acao: () => irPara("dados") },
-        ].map(({ titulo, texto, Icon, acao }) => (
-          <button key={titulo} type="button" onClick={() => { if (!temDestino) { setTentou(true); topo.current?.scrollIntoView({ behavior: "smooth", block: "start" }); return; } acao(); }} className={`${cartao} flex items-start gap-3 p-4 text-left`}>
-            <span className="flex-none w-11 h-11 rounded-xl bg-sol-creme flex items-center justify-center"><Icon size={22} /></span>
-            <span className="flex-1 flex flex-col gap-0.5"><span className="text-base font-extrabold">{titulo}</span><span className="text-[13px] leading-snug text-sol-texto2">{texto}</span></span>
-            <ChevronRight size={20} className="flex-none self-center text-sol-texto2" />
+        <h2 ref={montar} className="m-0 mt-0.5 text-xs font-extrabold tracking-[0.04em] uppercase text-sol-texto2 scroll-mt-4">Como você quer montar?</h2>
+        <button type="button" data-roteiro-rapido onClick={() => comDestino(rapido)} className="flex items-center gap-3 min-h-[64px] px-3.5 py-2 rounded-2xl bg-sol-mar text-white text-left active:scale-[.99] transition-transform">
+          <span className="flex-1 flex flex-col gap-0.5">
+            <span className="text-base font-extrabold">Roteiro rápido</span>
+            <span className="text-xs leading-[1.35] text-[#CDE6F0]">Começa em 1 hora e vai até as 22h (à noite, fica para amanhã às 9h), com as preferências acima. Você revisa antes de gerar.</span>
+          </span>
+          <ChevronRight size={20} className="flex-none" aria-hidden />
+        </button>
+        <div className="grid grid-cols-2 gap-2">
+          <button type="button" data-personalizar onClick={() => comDestino(() => irPara("dados"))} className="flex flex-col justify-center gap-1 min-h-[84px] px-3 py-2.5 rounded-2xl bg-white border-[1.5px] border-sol-borda text-left text-sol-fundo">
+            <span className="text-[15px] font-extrabold">Personalizar</span>
+            <span className="text-xs leading-[1.35] text-sol-texto2">Datas, quem vai, tipos e custos</span>
           </button>
-        ))}
-        <Link
-          to={`/app/chat?texto=${encodeURIComponent(temDestino ? `Quero um roteiro para ${r.destino}` : "Quero montar um roteiro")}`}
-          className={`${cartao} flex items-start gap-3 p-4 text-sol-fundo no-underline`}
-        >
-          <span className="flex-none w-11 h-11 rounded-xl bg-sol-claro flex items-center justify-center"><MessageCircle size={22} /></span>
-          <span className="flex-1 flex flex-col gap-0.5"><span className="text-base font-extrabold">Pedir conversando</span><span className="text-[13px] leading-snug text-sol-texto2">Escreva ou mande um áudio no chat e a Sol pergunta o que faltar.</span></span>
-          <ChevronRight size={20} className="flex-none self-center text-sol-texto2" />
-        </Link>
-        {importar && <Link to="/app/v2/importar" className="self-start min-h-[44px] flex items-center text-sm font-bold text-sol-mar underline">Importar de vídeo ou link</Link>}
-        {cota && <p className="m-0 text-xs text-sol-texto2">{cota}</p>}
+          <Link data-conversar to={`/app/chat?texto=${encodeURIComponent(temDestino ? `Quero um roteiro para ${r.destino}` : "Quero montar um roteiro")}`}
+            className="flex flex-col justify-center gap-1 min-h-[84px] px-3 py-2.5 rounded-2xl bg-white border-[1.5px] border-sol-borda text-sol-fundo no-underline">
+            <span className="text-[15px] font-extrabold">Conversar com a Sol</span>
+            <span className="text-xs leading-[1.35] text-sol-texto2">Escreva ou mande um áudio; a Sol pergunta o que faltar</span>
+          </Link>
+        </div>
+        {cota && <p data-cota className={`${cartao} m-0 px-3 py-2 text-[13px] leading-snug text-sol-texto2`}>{cota}</p>}
       </div>
     </div>
   );
