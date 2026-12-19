@@ -936,3 +936,38 @@ Até a 1.16, os apps de loja não mostravam nenhuma notificação com o app fech
 **O que ainda não chega nos apps de loja com o app fechado:** os avisos mandados pelo servidor (Alerta Severo, chuva forte, lugar fechado, evento do dia). Esses dependem do serviço de notificações do Google (Firebase) e do da Apple, e cada um precisa de uma chave criada na conta da empresa. No navegador (painel.tripsol.com.br) esses avisos já chegam. Enquanto as chaves não existem, nos apps de loja eles aparecem no Início ao abrir o app, e a tela de Notificações diz isso.
 
 **Widget da tela inicial (WID):** ainda não construído. É código nativo próprio em cada sistema (não é a tela do app) e, no iPhone, exige um cadastro extra na conta da Apple.
+
+## V2 completa nas três frentes: navegador, Android e iPhone (19/12, ordem do Abel: "implementa tudo, atualiza o PWA, gera Android e iPhone e envia")
+
+Versão do app: **1.18 (código 20)**, Android e iPhone. O servidor foi atualizado junto: as telas novas dependem dele.
+
+**O que entrou (áreas da V2 e telas do protótipo):**
+
+| Área | O que a pessoa vê |
+|---|---|
+| Dicas (DIC) | Dicas de quem esteve no lugar, com "útil", escrever dica e análise |
+| Grupo (GRU) | Convite por link, "Quem vai", sugestões e votos |
+| Voos (VOO) | Adicionar voo, tela do voo, busca de passagens na tela e dentro da conversa com a Sol |
+| Roteiro por link privado (RPU-05) | "Enviar roteiro" e página `/p/código` |
+| Vídeos nos lugares (VID) | Vídeos aprovados pela equipe; "Meus vídeos" no painel do criador |
+| Código promocional (COD) | Resgate de código e faixa "Patrocinado" no Início |
+| Padrões e detalhes da viagem (PRD) | "Padrões da viagem" no Perfil e "Detalhes da viagem" em Nova viagem |
+| Usar este roteiro | Tela com as datas de quem vai usar e a conferência de cada parada |
+| Convite | Tela de boas-vindas com o primeiro nome de quem convidou |
+| Diário | Telas próprias, "Baixar PDF" (montado na hora; não fica guardado) |
+| Álbum | Fotos agrupadas por dia e por parada; câmera com visor dentro do app |
+| Widget (WID) | Três widgets na tela inicial: tempo, próxima viagem e médio (Android e iPhone) |
+| Telas no desenho do protótipo | Início, conversa, Guia ("Guia ao vivo"), Notificações, Créditos, Segurança, estimativa de gastos, páginas públicas |
+
+**Regras que continuam valendo:** sem a palavra "grátis" até 31/12 (D-326); sem preço nem compra nos apps de loja (D-393); busca de passagens só para maior de idade; o widget não usa a internet e não pede permissão.
+
+**Limites conhecidos desta versão:**
+
+- Widget: sem eventos, promoções, maré e mapa (não existe fonte desses dados no app). No iPhone a foto troca sozinha; não há setas.
+- Câmera com visor: vale no navegador e no iPhone. No app Android abre a câmera do aparelho, porque o app não declara a permissão de câmera (decisão de loja).
+- "Usar este roteiro": a conferência usa o horário de funcionamento do Google para o dia e a hora de cada parada. A conferência completa continua sendo feita quando o roteiro é montado.
+- Continuam fora, por dependerem de conta, chave ou decisão: avisos do servidor nos apps de loja (Firebase e chave da Apple), voz, Instagram, login com Google/Apple, venda de roteiros e pontos, situação do voo, menores com responsável, cadastro em 3 passos.
+
+**Para as fichas das lojas (David):** a faixa "Patrocinado" é propaganda. Marcar "contém anúncios" no Google Play e na App Store antes de enviar esta versão para análise.
+
+**iPhone:** o widget é uma extensão do app (`br.com.tripsol.sol.widget`) que divide com ele o grupo `group.br.com.tripsol.sol`. O projeto do Xcode é ligado por `scripts/ios/ligar-widget.py`. O fluxo "iPhone" do GitHub confere, antes de enviar, que o app e o widget saíram com o grupo; sem isso, nada é enviado.
