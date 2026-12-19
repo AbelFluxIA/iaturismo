@@ -145,16 +145,22 @@ export default function AppCriar() {
   useEffect(() => { if (isDemo || (profile && (!profile.cadastro || profile.cadastro.concluidoEm))) esquecerDestinoDoSite(); }, [isDemo, profile]);
   const [r, setR] = useState<Rascunho>(() => {
     const vindo = params.get("destino");
-    try {
-      const salvo = JSON.parse(sessionStorage.getItem(CHAVE) || "null") as Rascunho | null;
-      if (salvo && "adultos" in salvo && (!vindo || salvo.destino === vindo)) return salvo;
-    } catch { /* sem rascunho */ }
-    // Datas vindas do onboarding ("já tem uma viagem em mente")
     const iso = /^\d{4}-\d{2}-\d{2}$/;
     const chegadaQ = params.get("chegada") ?? "";
     const saidaQ = params.get("saida") ?? "";
+    // "Usar este roteiro" (V2): as datas e a hospedagem escolhidas lá valem mais do que um rascunho antigo
+    const daTelaUsar = (x: Rascunho): Rascunho => {
+      if (!params.get("modelo") || !iso.test(chegadaQ)) return x;
+      const hosp = (params.get("hospedagem") ?? "").replace(/[\u0000-\u001f<>]/g, " ").trim().slice(0, 120);
+      return { ...x, chegada: chegadaQ, saida: iso.test(saidaQ) && saidaQ >= chegadaQ ? saidaQ : chegadaQ, ...(hosp ? { temHospedagem: "sim" as const, hospedagem: hosp } : {}) };
+    };
+    try {
+      const salvo = JSON.parse(sessionStorage.getItem(CHAVE) || "null") as Rascunho | null;
+      if (salvo && "adultos" in salvo && (!vindo || salvo.destino === vindo)) return daTelaUsar(salvo);
+    } catch { /* sem rascunho */ }
+    // Datas vindas do onboarding ("já tem uma viagem em mente")
     const base = padrao(vindo ?? "", profile?.touristProfile);
-    return iso.test(chegadaQ) ? { ...base, chegada: chegadaQ, saida: iso.test(saidaQ) && saidaQ >= chegadaQ ? saidaQ : chegadaQ } : base;
+    return daTelaUsar(iso.test(chegadaQ) ? { ...base, chegada: chegadaQ, saida: iso.test(saidaQ) && saidaQ >= chegadaQ ? saidaQ : chegadaQ } : base);
   });
   const set = (p: Partial<Rascunho>) => setR((x) => ({ ...x, ...p }));
   // "Padrões da viagem" (V2): com a viagem em outro dia, as horas que a pessoa não mexeu à mão passam a ser as do padrão dela.

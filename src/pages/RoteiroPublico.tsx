@@ -138,6 +138,14 @@ export default function RoteiroPublico() {
     navegar(`/app/criar?destino=${encodeURIComponent(r.destino)}&modelo=${encodeURIComponent(r.codigo)}`);
   }
 
+  // Quem já tem a Sol escolhe as datas na tela "Usar este roteiro" do app (a contagem do uso acontece lá, ao montar).
+  // Sem conta aberta neste aparelho, o app pede a entrada e volta para essa mesma tela.
+  function abrirNoApp() {
+    if (!r) return;
+    if (r.convite) guardarConvite(r.convite);
+    navegar(`/app/v2/usar/${encodeURIComponent(r.codigo)}`, { state: { roteiro: r } });
+  }
+
   const dir = idioma === "ar" ? "rtl" : "ltr";
   const x = EXTRA[idioma];
   const moldura = "min-h-screen bg-sol-areia font-corpo text-sol-fundo";
@@ -180,8 +188,8 @@ export default function RoteiroPublico() {
           {r.parceriaPaga && <span lang="pt-BR"><Chip tom="amarelo">Publicidade: parceria paga</Chip></span>}
         </div>
         <div className="flex flex-col gap-2 mt-1">
-          <button type="button" data-usar onClick={usar} className={btnPrimario}>{x.usarNasDatas}</button>
-          {!logado && <button type="button" onClick={usar} className={btnSecundario}>{x.jaTenho}</button>}
+          <button type="button" data-usar onClick={logado ? abrirNoApp : usar} className={btnPrimario}>{x.usarNasDatas}</button>
+          {!logado && <button type="button" data-abrir-no-app onClick={abrirNoApp} className={btnSecundario}>{x.jaTenho}</button>}
           <span className="text-[13px] leading-snug text-sol-texto2">{t.mudam} {t.emPortugues}</span>
         </div>
 
