@@ -6,6 +6,7 @@ import { AvisosDaSituacao, EtiquetaEstado, diaPorExtenso, foiEnviado, type Aviso
 import DiarioParada, { LIMITE_DA_NOTA } from "@/pages/app/AppDiarioParada";
 import DiarioPublicar, { DiarioLink } from "@/pages/app/AppDiarioPublicar";
 import { temV2 } from "@/lib/v2";
+import { urlSegura } from "@/lib/utils";
 
 // V2 · Diário da viagem (DIA-01 e DIA-02): junta o roteiro com as fotos do álbum e uma nota curta por parada.
 // Nasce privado; publicar é escolha do dono e a equipe aprova antes de o link funcionar.
@@ -15,6 +16,9 @@ import { temV2 } from "@/lib/v2";
 //   ?tela=publicar     → revisão antes de pedir a publicação (V2_DiarioPublicar, em AppDiarioPublicar.tsx)
 //   ?tela=link         → depois do pedido: situação, link, compartilhar e tirar do ar
 // As notas e as fotos ocultas ficam aqui, para não se perderem ao trocar de tela antes de salvar.
+
+// O endereço do PDF vale 10 minutos no servidor; aqui ele é reaproveitado por 9
+const VALIDADE_DO_PDF_MS = 9 * 60_000;
 
 // Linha de baixo de cada parada na lista: "3 fotos · sem nota", "3 fotos · “Céu laranja”", "Nenhuma foto ainda"
 function resumoDaParada(p: Parada, nota: string, ocultas: Set<string>) {
@@ -39,6 +43,17 @@ export default function AppDiario() {
   const [ocultas, setOcultas] = useState<Set<string>>(new Set());
   const [mudou, setMudou] = useState(false);
   const [ocupado, setOcupado] = useState(false);
+  // "Baixar PDF": o servidor monta o arquivo com o que está salvo e devolve um endereço temporário
+  const [preparandoPdf, setPreparandoPdf] = useState(false);
+  const [pdfErro, setPdfErro] = useState("");
+  const [pdf, setPdf] = useState<{ url: string; ate: number } | null>(null);
+  // Mudou o diário ou o endereço venceu: o PDF pronto deixa de valer
+  useEffect(() => { if (mudou) setPdf(null); }, [mudou]);
+  useEffect(() => {
+    if (!pdf) return;
+    const fim = window.setTimeout(() => setPdf(null), Math.max(0, pdf.ate - Date.now()));
+    return () => window.clearTimeout(fim);
+  }, [pdf]);
 
   const carregar = useCallback(async () => {
     try {
@@ -112,6 +127,26 @@ export default function AppDiario() {
     if (mudou && !(await salvar())) return;
     if (await chamar("publicar", {})) trocar("tela=link", { texto: jaNoAr ? "Nova versão enviada. A versão anterior segue no ar até a equipe aprovar a nova." : "Pedido enviado. O link passa a funcionar quando a equipe aprovar.", tom: "ok" });
   }
+  // Abre como o PDF do roteiro: em outra aba no navegador, fora do app nos aparelhos
+  const abrirPdf = (url: string) => { try { window.open(url, "_blank", "noopener"); } catch { /* o link "Abrir o PDF" continua na tela */ } };
+  async function baixarPdf() {
+    if (preparandoPdf || ocupado) return;
+    setPdfErro("");
+    if (pdf && !mudou && Date.now() < pdf.ate) { abrirPdf(pdf.url); return; }
+    setPdf(null); setPreparandoPdf(true);
+    try {
+      // O PDF sai do que está salvo: mudanças pendentes são salvas antes
+      if (mudou && !(await salvar())) { setPdfErro("Não consegui salvar as mudanças, por isso o PDF não foi preparado. Tente de novo."); return; }
+      const r = await fetch(`${API_URL}/api/app/v2/diario/pdf`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ id: d!.itineraryId }) });
+      const j = await r.json().catch(() => null);
+      const recebido = r.ok && j?.ok && typeof j.url === "string" ? j.url.trim() : "";
+      const url = urlSegura(recebido) ?? (/^\/(?!\/)/.test(recebido) ? `${API_URL}${recebido}` : null);
+      if (!url) { setPdfErro((typeof j?.error === "string" && j.error) || "Não consegui preparar o PDF agora. Tente de novo."); return; }
+      setPdf({ url, ate: Date.now() + VALIDADE_DO_PDF_MS });
+      abrirPdf(url);
+    } catch { setPdfErro("Sem conexão. Tente de novo."); }
+    finally { setPreparandoPdf(false); }
+  }
   async function tirarDoAr() { if (await chamar("despublicar", {})) paraLista({ texto: "O link do diário saiu do ar.", tom: "ok" }); }
   const alternar = (url: string) => { setOcultas((s) => { const n = new Set(s); if (n.has(url)) n.delete(url); else n.add(url); return n; }); setMudou(true); };
   const mudarNota = (chave: string, texto: string) => { setNotas((n) => ({ ...n, [chave]: texto.slice(0, LIMITE_DA_NOTA) })); setMudou(true); };
@@ -127,6 +162,11 @@ export default function AppDiario() {
   if (tela === "link") return <DiarioLink d={d} mudou={mudou} ocupado={ocupado} aviso={avisoDaqui} avisar={avisar} aoNovaVersao={() => trocar("tela=publicar")} aoTirarDoAr={tirarDoAr} voltar={() => paraLista()} />;
 
   // ── Lista de dias e paradas ──
+  const botaoPdf = (
+    <button type="button" data-baixar-pdf disabled={ocupado || preparandoPdf} aria-busy={preparandoPdf} onClick={baixarPdf} className={`${btnSecundario} !px-2 text-center disabled:opacity-60`}>
+      {preparandoPdf ? "Preparando o PDF…" : "Baixar PDF"}
+    </button>
+  );
   return (
     <div className="flex flex-col">
       <TopBar title="Diário da viagem" step={d.destino ?? undefined} back={doRoteiro} />
@@ -170,14 +210,30 @@ export default function AppDiario() {
 
         <div className="flex flex-col gap-2 mt-1">
           {!enviado ? (
-            <button type="button" data-abrir-publicar disabled={ocupado} onClick={() => abrir("tela=publicar")} className={btnPrimario}>Publicar diário</button>
-          ) : precisaEnviarDeNovo ? (
             <div className="grid grid-cols-2 gap-2">
-              <button type="button" data-abrir-link disabled={ocupado} onClick={() => abrir("tela=link")} className={`${btnSecundario} !px-2 text-center`}>Link do diário</button>
-              <button type="button" data-nova-versao disabled={ocupado} onClick={() => abrir("tela=publicar")} className={`${btnPrimario} !px-2 text-center`}>Enviar nova versão</button>
+              {botaoPdf}
+              <button type="button" data-abrir-publicar disabled={ocupado || preparandoPdf} onClick={() => abrir("tela=publicar")} className={`${btnPrimario} !px-2 text-center`}>Publicar diário</button>
             </div>
+          ) : precisaEnviarDeNovo ? (
+            <>
+              <div className="grid grid-cols-2 gap-2">
+                <button type="button" data-abrir-link disabled={ocupado} onClick={() => abrir("tela=link")} className={`${btnSecundario} !px-2 text-center`}>Link do diário</button>
+                <button type="button" data-nova-versao disabled={ocupado} onClick={() => abrir("tela=publicar")} className={`${btnPrimario} !px-2 text-center`}>Enviar nova versão</button>
+              </div>
+              {botaoPdf}
+            </>
           ) : (
-            <button type="button" data-abrir-link disabled={ocupado} onClick={() => abrir("tela=link")} className={btnPrimario}>Link do diário</button>
+            <div className="grid grid-cols-2 gap-2">
+              {botaoPdf}
+              <button type="button" data-abrir-link disabled={ocupado || preparandoPdf} onClick={() => abrir("tela=link")} className={`${btnPrimario} !px-2 text-center`}>Link do diário</button>
+            </div>
+          )}
+          {pdfErro && <div data-pdf-erro><Aviso tom="erro">{pdfErro}</Aviso></div>}
+          {pdf && !pdfErro && (
+            <div data-pdf-pronto className="flex flex-col">
+              <p role="status" className="m-0 text-[13px] leading-[1.45] text-sol-texto2">O PDF está pronto. Se ele não abriu sozinho, toque em “Abrir o PDF”. O endereço vale por alguns minutos.</p>
+              <a data-abrir-pdf href={pdf.url} target="_blank" rel="noopener noreferrer" className="self-start inline-flex items-center min-h-[44px] text-sm font-bold text-sol-mar underline">Abrir o PDF</a>
+            </div>
           )}
         </div>
       </div>

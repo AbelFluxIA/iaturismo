@@ -7,6 +7,7 @@ import { Link } from "react-router-dom";
 import { btnPrimario, btnSecundario, cartao, formatarData } from "@/components/app/ui";
 import { urlSegura } from "@/lib/utils";
 import { temV2 } from "@/lib/v2";
+import CameraDaSol, { PreviaDaFoto, cameraDoAppDisponivel, useCameraNegada } from "@/components/app/CameraDaSol";
 
 // Álbum: todas as fotos que a pessoa mandou para a Sol (WhatsApp ou app), por
 // viagem. As que entraram no mural trazem o comentário da Sol.
@@ -125,14 +126,19 @@ export function EnviarFotos({ aoTerminar, envio }: { aoTerminar?: () => void; en
       </div>
     );
   }
-  return <EnviarFotosLiberado aoTerminar={aoTerminar} token={token} isDemo={isDemo} />;
+  return <EnviarFotosLiberado aoTerminar={aoTerminar} token={token} isDemo={isDemo} destino={envio?.viagem?.destino ?? null} />;
 }
 
-function EnviarFotosLiberado({ aoTerminar, token, isDemo }: { aoTerminar?: () => void; token: string | null; isDemo: boolean }) {
+function EnviarFotosLiberado({ aoTerminar, token, isDemo, destino }: { aoTerminar?: () => void; token: string | null; isDemo: boolean; destino?: string | null }) {
   const entrada = useRef<HTMLInputElement>(null);
-  // V2 · câmera direta (RA-CAM-01 a 05): o botão abre a câmera do aparelho, mostra a prévia e manda a foto
-  // para o álbum sem passar pela galeria. Por enquanto só para a equipe.
+  // V2 · câmera direta (RA-CAM-01 a 05): o botão abre a câmera da Sol (visor dentro do app), mostra a prévia e
+  // manda a foto para o álbum sem passar pela galeria. Onde a câmera do app não funciona (app Android das lojas,
+  // navegador sem câmera, permissão recusada), o mesmo botão abre a câmera do aparelho, como antes.
   const camera = useRef<HTMLInputElement>(null);
+  const [cameraAberta, setCameraAberta] = useState(false);
+  const [cameraNegada, marcarCameraNegada] = useCameraNegada();
+  const abrirCameraDoAparelho = () => camera.current?.click();
+  const tirarFoto = () => { if (cameraDoAppDisponivel() && !cameraNegada) setCameraAberta(true); else abrirCameraDoAparelho(); };
   const { profile } = useClientAuth();
   const [previa, setPrevia] = useState<{ arquivo: File; url: string } | null>(null);
   const fecharPrevia = () => { if (previa) URL.revokeObjectURL(previa.url); setPrevia(null); };
@@ -182,7 +188,7 @@ function EnviarFotosLiberado({ aoTerminar, token, isDemo }: { aoTerminar?: () =>
             onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) setPrevia({ arquivo: f, url: URL.createObjectURL(f) }); }} />
           {/* Protótipo v2: "Tirar foto" é o botão principal, à esquerda de "Enviar fotos" */}
           <div className="grid grid-cols-2 gap-2">
-            <button type="button" data-tirar-foto disabled={!!progresso} onClick={() => camera.current?.click()} className={`${btnPrimario} disabled:opacity-60`}>
+            <button type="button" data-tirar-foto disabled={!!progresso} onClick={tirarFoto} className={`${btnPrimario} disabled:opacity-60`}>
               <Camera size={18} aria-hidden /> Tirar foto
             </button>
             <button type="button" data-enviar-fotos disabled={!!progresso} onClick={() => entrada.current?.click()} className={`${btnSecundario} disabled:opacity-60`}>
@@ -190,6 +196,16 @@ function EnviarFotosLiberado({ aoTerminar, token, isDemo }: { aoTerminar?: () =>
             </button>
           </div>
           <p className="m-0 text-xs leading-[1.45] text-sol-texto2">“Tirar foto” manda a foto direto para o álbum, sem ficar na galeria. Se a câmera não abrir, use “Enviar fotos”.</p>
+          {cameraNegada && cameraDoAppDisponivel() && (
+            <p role="status" data-camera-sem-permissao className="m-0 text-xs leading-[1.45] text-sol-texto2">A Sol está sem permissão para usar a câmera, por isso “Tirar foto” abre a câmera do aparelho.</p>
+          )}
+          {cameraAberta && (
+            <CameraDaSol destino={destino}
+              aoUsar={(arquivo) => { setCameraAberta(false); void enviar([arquivo]); }}
+              aoFechar={() => setCameraAberta(false)}
+              aoNegar={marcarCameraNegada}
+              aoAbrirCameraDoAparelho={() => { setCameraAberta(false); abrirCameraDoAparelho(); }} />
+          )}
         </>
       ) : (
         <button type="button" data-enviar-fotos disabled={!!progresso} onClick={() => entrada.current?.click()} className={btnPrimario}>
@@ -198,22 +214,10 @@ function EnviarFotosLiberado({ aoTerminar, token, isDemo }: { aoTerminar?: () =>
         </button>
       )}
       {previa && (
-        <div role="dialog" aria-modal="true" aria-labelledby="previa-titulo" data-previa-da-foto className="fixed inset-0 z-[85] flex flex-col bg-sol-areia text-sol-fundo font-corpo">
-          <div className="flex-none w-full max-w-[480px] mx-auto flex flex-col px-5 pt-[max(24px,env(safe-area-inset-top))] pb-1.5">
-            <span className="text-xs font-semibold text-sol-texto2">Câmera</span>
-            <h2 id="previa-titulo" className="m-0 font-display font-extrabold text-[21px] leading-[1.15] tracking-[-0.01em]">Prévia</h2>
-          </div>
-          <div className="flex-1 min-h-0 w-full max-w-[480px] mx-auto flex items-center justify-center px-5 py-2">
-            <img src={previa.url} alt="Foto que você acabou de tirar" className="max-w-full max-h-full object-contain rounded-[18px] bg-[#EEF1F4]" />
-          </div>
-          <div className="flex-none w-full max-w-[480px] mx-auto flex flex-col gap-2 px-5 pt-2 pb-[max(16px,env(safe-area-inset-bottom))]">
-            <div className="grid grid-cols-2 gap-2">
-              <button type="button" data-tirar-de-novo onClick={() => { fecharPrevia(); camera.current?.click(); }} className={btnSecundario}>Tirar de novo</button>
-              <button type="button" data-usar-foto onClick={() => { const f = previa.arquivo; fecharPrevia(); void enviar([f]); }} className={btnPrimario}>Usar foto</button>
-            </div>
-            <p className="m-0 text-xs leading-[1.45] text-sol-texto2">“Usar foto” envia a foto para o álbum, reduzida como as outras. “Tirar de novo” descarta esta.</p>
-          </div>
-        </div>
+        <PreviaDaFoto url={previa.url} quando={previa.arquivo.lastModified}
+          aoVoltar={fecharPrevia}
+          aoTirarDeNovo={() => { fecharPrevia(); abrirCameraDoAparelho(); }}
+          aoUsar={() => { const f = previa.arquivo; fecharPrevia(); void enviar([f]); }} />
       )}
       {progresso && (
         <div className="h-1.5 rounded-full bg-[#E6EAEE] overflow-hidden" aria-hidden>

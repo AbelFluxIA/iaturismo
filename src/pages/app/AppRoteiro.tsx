@@ -9,6 +9,7 @@ import { useFeitas, useRoteiro, useViagens } from "@/contexts/ViagensContext";
 import { Aviso, Carregando, Segmentos, TituloSecao, Vazio, btnPrimario, btnSecundario, cartao, formatarData } from "@/components/app/ui";
 import { ViagemFotos } from "@/components/app/ViagemFotos";
 import { EnviarFotos, GradeFotos, type GrupoAlbum, useAlbum } from "@/components/app/Album";
+import AlbumPorLugar from "@/components/app/AlbumPorLugar";
 import { AbrirRota } from "@/components/app/AbrirRota";
 import { MiniFotoParada, localDaParada, useFotosLocaisLigadas } from "@/components/app/FotoParada";
 import type { PontoMapa, TrechoMapa } from "@/components/app/MapaRoteiro";
@@ -500,7 +501,7 @@ function RoteiroDetalhe() {
 
         </div>
         </div>
-        {aba === "album" && <AbaAlbum chegada={chegada} saida={saida} />}
+        {aba === "album" && <AbaAlbum chegada={chegada} saida={saida} roteiroId={idParam} />}
 
         {aba === "info" && <AbaInfo destino={destino} chegada={chegada} saida={saida} pdfUrl={dados?.pdfUrl ?? null} chave={chave} roteiroId={idParam} estimativa={dados?.estimativa} />}
       </div>
@@ -693,7 +694,7 @@ function AbaMapa({ destino, atividades, estado, chaveDia }: {
 
 // ─── Álbum desta viagem ───────────────────────────────────────────────────────
 
-function AbaAlbum({ chegada, saida }: { chegada: string | null; saida: string | null }) {
+function AbaAlbum({ chegada, saida, roteiroId }: { chegada: string | null; saida: string | null; roteiroId?: string | null }) {
   const { album, loading, recarregar, apagar } = useAlbum();
   if (loading) return <Carregando />;
   // Fotos tiradas entre a véspera da chegada e o dia seguinte à saída
@@ -711,7 +712,10 @@ function AbaAlbum({ chegada, saida }: { chegada: string | null; saida: string | 
       </div>
       <EnviarFotos aoTerminar={recarregar} envio={album?.envio} />
       {fotos.length > 0 ? (
-        <GradeFotos fotos={fotos} aoApagar={apagar} />
+        // V2: as fotos agrupadas por dia e por parada (as mesmas do diário); sem isso, a grade corrida de sempre
+        <AlbumPorLugar itineraryId={roteiroId} fotos={fotos} aoApagar={apagar}>
+          <GradeFotos fotos={fotos} aoApagar={apagar} />
+        </AlbumPorLugar>
       ) : (
         <p className="m-0 text-sm text-sol-texto2 text-center py-3">Ainda não há fotos desta viagem. As fotos que você manda para a Sol aparecem aqui.</p>
       )}
