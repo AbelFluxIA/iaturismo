@@ -177,6 +177,7 @@ export default function AppPerfil() {
             <Instalar>{(instalar, rotulo) => <LinhaMenu onClick={instalar} titulo={rotulo} detalhe="Abre direto pelo ícone" />}</Instalar>
           </Grupo>
           <Grupo titulo="Preferências">
+            {temV2(profile) && <LinhaMenu to="/app/v2/padroes" titulo="Padrões da viagem" detalhe="Origem, horários" />}
             {!ehNativo && <LinhaMenu titulo="Idioma" detalhe="Português" emBreve />}
             {!ehNativo && <LinhaMenu titulo="Aparência" detalhe="Automático" emBreve />}
             <LinhaMenu to="/app/notificacoes" titulo="Configurações e notificações" />

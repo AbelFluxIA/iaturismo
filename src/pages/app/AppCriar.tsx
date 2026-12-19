@@ -1,5 +1,6 @@
 import { useMemo, useEffect, useRef, useState } from "react";
 import AvisosNoCelular from "@/components/app/AvisosNoCelular";
+import { buscarPadroes, padroesGuardados } from "@/lib/padroes";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Check, ChevronRight, Minus, Pencil, Plus, Sparkles } from "lucide-react";
 import { useClientAuth, API_URL } from "@/contexts/ClientAuthContext";
@@ -89,7 +90,7 @@ function padrao(destino: string, perfil?: string | null): Rascunho {
     horaChegada: tarde ? "09:00" : daquiAUmaHora(),
     saida: dia,
     horaVolta: "22:00",
-    quemVai: prefs?.quemVai ?? "sozinho",
+    quemVai: padroesGuardados()?.quemVai ?? prefs?.quemVai ?? "sozinho", // "Padrões da viagem" da conta vêm antes da última escolha neste aparelho
     adultos: 2,
     criancas: 0,
     pet: null,
@@ -137,6 +138,8 @@ export default function AppCriar() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const [etapa, setEtapa] = useState<Etapa>("inicio");
+  const etapaRef = useRef<Etapa>("inicio");
+  etapaRef.current = etapa;
   // O destino trazido do site já cumpriu o papel quando esta tela abre de verdade.
   // Conta nova ainda vai ser levada ao cadastro (que usa o destino guardado), então só esquece com o cadastro concluído.
   useEffect(() => { if (isDemo || (profile && (!profile.cadastro || profile.cadastro.concluidoEm))) esquecerDestinoDoSite(); }, [isDemo, profile]);
@@ -154,6 +157,24 @@ export default function AppCriar() {
     return iso.test(chegadaQ) ? { ...base, chegada: chegadaQ, saida: iso.test(saidaQ) && saidaQ >= chegadaQ ? saidaQ : chegadaQ } : base;
   });
   const set = (p: Partial<Rascunho>) => setR((x) => ({ ...x, ...p }));
+  // "Padrões da viagem" (V2): com a viagem em outro dia, as horas que a pessoa não mexeu à mão passam a ser as do padrão dela.
+  // No roteiro de hoje continua valendo "sai em 1 hora, volta às 22h".
+  const horasMexidas = useRef({ chegada: false, volta: false });
+  // Atualiza a cópia dos padrões neste aparelho; se a pessoa ainda está no começo, "quem vai" já entra
+  useEffect(() => {
+    if (!token || !temV2(profile)) return;
+    let vivo = true;
+    buscarPadroes(token).then((d) => { if (vivo && d?.quemVai) setR((x) => (etapaRef.current === "inicio" ? { ...x, quemVai: d.quemVai! } : x)); });
+    return () => { vivo = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [token, !!profile]);
+  function mudarDatas(chegada: string, saida: string) {
+    const pv = padroesGuardados();
+    const p: Partial<Rascunho> = { chegada, saida };
+    if (pv?.horaChegada && !horasMexidas.current.chegada && chegada > hojeISO()) p.horaChegada = pv.horaChegada;
+    if (pv?.horaPartida && !horasMexidas.current.volta && (saida > chegada || pv.horaPartida > (p.horaChegada ?? r.horaChegada))) p.horaVolta = pv.horaPartida;
+    set(p);
+  }
   useEffect(() => { try { sessionStorage.setItem(CHAVE, JSON.stringify(r)); } catch { /* ok */ } }, [r]);
   useEffect(() => { window.scrollTo(0, 0); }, [etapa]);
 
@@ -364,16 +385,16 @@ export default function AppCriar() {
           {avisoDaImportacao}
           <div className="grid grid-cols-[minmax(0,1fr)_104px] gap-2">
             <label className="flex flex-col gap-1.5 min-w-0"><span className={rotuloCampo}>Chegada</span>
-              <input type="date" className={campoData} value={r.chegada} min={hojeISO()} onChange={(e) => set({ chegada: e.target.value, saida: r.saida < e.target.value ? e.target.value : r.saida })} />
+              <input type="date" className={campoData} value={r.chegada} min={hojeISO()} onChange={(e) => mudarDatas(e.target.value, r.saida < e.target.value ? e.target.value : r.saida)} />
             </label>
             <label className="flex flex-col gap-1.5 min-w-0"><span className={rotuloCampo}>Hora</span>
-              <input type="time" className={campoData} value={r.horaChegada} onChange={(e) => set({ horaChegada: e.target.value })} />
+              <input type="time" className={campoData} value={r.horaChegada} onChange={(e) => { horasMexidas.current.chegada = true; set({ horaChegada: e.target.value }); }} />
             </label>
             <label className="flex flex-col gap-1.5 min-w-0"><span className={rotuloCampo}>Volta</span>
-              <input type="date" className={campoData} value={r.saida} min={r.chegada} onChange={(e) => set({ saida: e.target.value })} />
+              <input type="date" className={campoData} value={r.saida} min={r.chegada} onChange={(e) => mudarDatas(r.chegada, e.target.value)} />
             </label>
             <label className="flex flex-col gap-1.5 min-w-0"><span className={rotuloCampo}>Hora</span>
-              <input type="time" className={campoData} value={r.horaVolta} onChange={(e) => set({ horaVolta: e.target.value })} />
+              <input type="time" className={campoData} value={r.horaVolta} onChange={(e) => { horasMexidas.current.volta = true; set({ horaVolta: e.target.value }); }} />
             </label>
           </div>
 
