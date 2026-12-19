@@ -12,7 +12,7 @@ import { podeDizerGratis } from "@/lib/loja";
 
 // A frase "No Início, você vai ver uma propaganda..." só entra quando a faixa "Patrocinado" estiver no Início
 // (ela lê GET /api/app/v2/codigo/propaganda). Enquanto a faixa não existir, fica desligada para a tela não prometer o que não aparece.
-const PROPAGANDA_NO_INICIO = false;
+const PROPAGANDA_NO_INICIO = true;
 // D-326: a palavra "grátis" (que o protótipo traz) só entra a partir de 01/01/2027
 const GRATIS = podeDizerGratis() ? " grátis" : "";
 const O_MES = podeDizerGratis() ? "mês grátis" : "mês do código";

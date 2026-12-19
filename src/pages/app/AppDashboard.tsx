@@ -15,6 +15,7 @@ import AvisoAppPrivado from "@/components/app/AvisoAppPrivado";
 import PrazoDaGuia from "@/components/app/PrazoDaGuia";
 import PertoDeVoce from "@/components/app/PertoDeVoce";
 import AvisosNoCelular, { SinoDosAvisos } from "@/components/app/AvisosNoCelular";
+import PropagandaDoParceiro from "@/components/app/PropagandaDoParceiro";
 import { useLocalizacaoEmUso } from "@/lib/localizacao";
 import { geocode, previsao, tempoAgora, type PrevisaoDia, type TempoAgora } from "@/lib/geo";
 import { useSugestoes } from "@/lib/sugestoes";
@@ -218,6 +219,8 @@ export default function AppDashboard() {
       <PrazoDaGuia />
       <AvisosDaSol aoCarregar={setTemAvisoDeClima} />
       <AvisosNoCelular />
+      {/* Propaganda do parceiro que deu a Guia por código (V2 · COD): marcada "Patrocinado", com "×" para fechar */}
+      <PropagandaDoParceiro />
       {/* App privado, com as fontes oficiais a um toque, já no alto do Início (RA-PRI-13a; recusa do Google de 17/12) */}
       <Link to="/app/fontes" data-inicio-app-privado className="flex items-center gap-2 min-h-[44px] px-3 rounded-xl bg-white border border-sol-linha text-[13px] leading-tight text-sol-fundo no-underline">
         <Landmark size={16} className="flex-none text-sol-mar" aria-hidden />
