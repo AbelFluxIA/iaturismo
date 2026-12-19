@@ -5,9 +5,9 @@ import { useClientAuth } from "@/contexts/ClientAuthContext";
 import { formatarData } from "@/components/app/ui";
 import { semCompraNoApp } from "@/lib/loja";
 
-// Prazo da Guia Sol no Início (RA-GUI-04): avisa quando faltam 3 dias ou menos e, quando
+// Prazo da Guia no Início (RA-GUI-04): avisa quando faltam 3 dias ou menos e, quando
 // termina, pergunta se a pessoa quer manter a Guia. "Agora não" some com o cartão neste
-// aparelho; a Guia continua disponível para assinar de novo no cartão "Contratar Guia Sol".
+// aparelho; a Guia continua disponível para assinar de novo no cartão "Contratar Guia".
 
 const CHAVE = "sol_guia_prazo_visto";
 const lerVisto = () => { try { return localStorage.getItem(CHAVE) ?? ""; } catch { return ""; } };
@@ -36,12 +36,12 @@ export default function PrazoDaGuia() {
   }
 
   return (
-    <section aria-label="Prazo da Guia Sol" role="status" className="flex flex-col gap-2.5 p-4 rounded-2xl border bg-sol-atencao border-sol-atencao-borda text-sol-atencao-texto">
+    <section aria-label="Prazo da Guia" role="status" className="flex flex-col gap-2.5 p-4 rounded-2xl border bg-sol-atencao border-sol-atencao-borda text-sol-atencao-texto">
       <div className="flex items-start gap-2.5">
         <CalendarClock size={22} className="flex-none mt-0.5" />
         <div className="flex-1 min-w-0 flex flex-col gap-1">
           <strong className="text-[16px] leading-tight">
-            {acabou ? `Sua Guia Sol terminou em ${formatarData(g.terminouEm)}` : `Sua Guia Sol termina ${quando} (${formatarData(g.ate)})`}
+            {acabou ? `Sua Guia terminou em ${formatarData(g.terminouEm)}` : `Sua Guia termina ${quando} (${formatarData(g.ate)})`}
           </strong>
           <span className="text-[14px] leading-snug">
             {acabou

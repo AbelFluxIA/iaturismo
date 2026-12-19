@@ -232,7 +232,7 @@ export default function AppGuia() {
   if ((profileLoading && !profile) || viagens === null) return <Carregando />;
 
   async function ativar() {
-    if (isDemo) { setEstado({ carregando: false, erro: "No modo demonstração a Guia Sol não é ativada." }); return; }
+    if (isDemo) { setEstado({ carregando: false, erro: "No modo demonstração a Guia não é ativada." }); return; }
     setEstado({ carregando: true });
     try {
       const r = await fetch(`${API_URL}/api/app/guia`, {
@@ -255,7 +255,7 @@ export default function AppGuia() {
 
   // Compra pela AbacatePay: cria a cobrança e abre a tela do Pix
   async function comprar(tipo: "guia_dia" | "guia_mes") {
-    if (isDemo) { setEstado({ carregando: false, erro: "No modo demonstração a Guia Sol não é ativada." }); return; }
+    if (isDemo) { setEstado({ carregando: false, erro: "No modo demonstração a Guia não é ativada." }); return; }
     setEstado({ carregando: true });
     try {
       const r = await fetch(`${API_URL}/api/app/pagamento`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ tipo, dias: 1 }) });
@@ -299,37 +299,37 @@ export default function AppGuia() {
         <Aviso tom="ok">A Guia está liberada até <strong>{formatarData(liberadaAte)}</strong>. Você não paga nada e não precisa fazer nada para ativar.</Aviso>
       )}
       {ativa && guia?.ate && !liberadaAte && (
-        <Aviso tom="ok">Sua Guia Sol está ativa até <strong>{formatarData(guia.ate)}</strong>. O que você comprar agora começa a valer depois desse dia.</Aviso>
+        <Aviso tom="ok">Sua Guia está ativa até <strong>{formatarData(guia.ate)}</strong>. O que você comprar agora começa a valer depois desse dia.</Aviso>
       )}
       {!ativa && guia?.terminouEm && (
-        <Aviso>Sua Guia Sol terminou em <strong>{formatarData(guia.terminouEm)}</strong>.{semCompra ? "" : " Você pode assinar de novo quando quiser."}</Aviso>
+        <Aviso>Sua Guia terminou em <strong>{formatarData(guia.terminouEm)}</strong>.{semCompra ? "" : " Você pode assinar de novo quando quiser."}</Aviso>
       )}
 
       {liberadaAte ? null : semViagem ? (
         <>
-          <Aviso>A Guia Sol acompanha um roteiro seu. Para ativar, crie um roteiro primeiro.</Aviso>
+          <Aviso>A Guia acompanha um roteiro seu. Para ativar, crie um roteiro primeiro.</Aviso>
           <Link to="/app/criar" className={`${btnPrimario} no-underline`}><Plus size={18} strokeWidth={2.4} /> Criar roteiro</Link>
         </>
       ) : semCompra ? (
         profile?.ofertas?.gratisDuranteTeste && !ativa ? (
           <button type="button" disabled={estado.carregando} onClick={ativar} className={btnPrimario}>
-            <Check size={18} strokeWidth={2.6} /> Ativar no período grátis
+            <Check size={18} strokeWidth={2.6} /> Ativar sem cobrança
           </button>
         ) : (
-          <Aviso>No momento, a Guia Sol não pode ser ativada por este app.</Aviso>
+          <Aviso>No momento, a Guia não pode ser ativada por este app.</Aviso>
         )
       ) : (
         <>
           <button type="button" disabled={estado.carregando} onClick={() => comprar("guia_dia")} className={`${btnPrimario} justify-between`}>
-            <span>{ativa ? "Mais 1 dia de Guia Sol" : "Guia Sol por 1 dia"}</span><span className="font-extrabold">{preco(regras?.guiaPrecoDia ?? 9.9)}</span>
+            <span>{ativa ? "Mais 1 dia de Guia" : "Guia por 1 dia"}</span><span className="font-extrabold">{preco(regras?.guiaPrecoDia ?? 9.9)}</span>
           </button>
           <button type="button" disabled={estado.carregando} onClick={() => comprar("guia_mes")} className={`${btnPrimario} !bg-sol-sun !text-sol-fundo justify-between`}>
-            <span>{ativa ? "Mais 30 dias de Guia Sol" : "Guia Sol por 30 dias"}</span><span className="font-extrabold">{preco(regras?.guiaPrecoMes ?? 29.9)}</span>
+            <span>{ativa ? "Mais 30 dias de Guia" : "Guia por 30 dias"}</span><span className="font-extrabold">{preco(regras?.guiaPrecoMes ?? 29.9)}</span>
           </button>
           <p className="m-0 text-xs text-sol-texto2 text-center">Pix na hora, direto aqui no app.</p>
           {profile?.ofertas?.gratisDuranteTeste && !ativa && (
             <button type="button" disabled={estado.carregando} onClick={ativar} className={btnSecundario}>
-              <Check size={18} strokeWidth={2.6} /> Ativar no período grátis
+              <Check size={18} strokeWidth={2.6} /> Ativar com desconto: R$ 0,00
             </button>
           )}
         </>
@@ -337,7 +337,7 @@ export default function AppGuia() {
       {estado.erro && <p role="status" className="m-0 text-sm text-sol-sos">{estado.erro}</p>}
 
       {ativa && <Link to="/app/guia" className={`${btnSecundario} no-underline`}>Voltar para a Guia</Link>}
-      <Link to="/app/guia/comparar" className={`${btnSecundario} no-underline`}>Com e sem a Guia Sol</Link>
+      <Link to="/app/guia/comparar" className={`${btnSecundario} no-underline`}>Com e sem a Guia</Link>
       <Link to="/app/chat" className={`${btnSecundario} no-underline`}>
         <MessageCircle size={18} /> Conversar com a Sol
       </Link>

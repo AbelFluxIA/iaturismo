@@ -21,6 +21,8 @@ import {
   diasNoCalendario,
 } from "@/lib/roteiro";
 import { copiarTexto } from "@/lib/copiar";
+import { reaisBR, semCompraNoApp, textoSemCobranca } from "@/lib/loja";
+import { FONTE_TELEFONES } from "@/lib/fontesOficiais";
 
 const MapaRoteiro = lazy(() => import("@/components/app/MapaRoteiro"));
 
@@ -84,7 +86,7 @@ function MeusRoteiros() {
         <>
           <section className={`${cartao} flex flex-col gap-2.5 p-4`}>
             <span className="text-[15px] font-extrabold">
-              {gratis ? "Período grátis: roteiros sem cobrança" : `${profile?.freeCredits ?? 0} roteiros grátis para usar`}
+              {gratis ? `Roteiros: ${textoSemCobranca(semCompraNoApp(profile), `${reaisBR(profile?.regras?.diaRoteiroPreco ?? 4.9)} por dia além da cota`).replace(/^(Hoje|Sem)/, (m) => m.toLowerCase())}` : `${profile?.freeCredits ?? 0} roteiros para usar`}
             </span>
             <Link to="/app/criar" className={`${btnPrimario} no-underline`}><Plus size={18} strokeWidth={2.4} /> Criar roteiro</Link>
             <Link to="/app/viagem/nova" className="self-center min-h-[40px] flex items-center text-sm font-bold text-sol-mar underline">Nova viagem, sem roteiro</Link>
@@ -144,7 +146,7 @@ function CartaoAndamento({ v, guiaAtiva }: { v: Viagem; guiaAtiva: boolean }) {
       <span className="text-sm text-sol-azul-suave">{[formatarData(v.arrivalDate), formatarData(v.departureDate)].filter(Boolean).join(" a ")} · {diasNoCalendario(v.arrivalDate, v.departureDate, v.days)} {diasNoCalendario(v.arrivalDate, v.departureDate, v.days) === 1 ? "dia" : "dias"}</span>
       <span className="flex items-center gap-2 pt-2.5 border-t border-white/15 text-[13px] font-bold">
         <span className="flex-1">{hoje.length ? `${feitasHoje} de ${hoje.length} atividades feitas hoje` : "Ver o roteiro"}</span>
-        <span className="text-sol-azul-suave">{guiaAtiva ? "Guia Sol ativa" : "Guia Sol não ativa"}</span>
+        <span className="text-sol-azul-suave">{guiaAtiva ? "Guia ativa" : "Guia não ativa"}</span>
       </span>
     </Link>
   );
@@ -439,7 +441,7 @@ function RoteiroDetalhe() {
                 <span className="flex items-center gap-3">
                   <span className="flex-none w-11 h-11 rounded-xl bg-sol-fundo text-sol-sun flex items-center justify-center"><MessageCircle size={22} /></span>
                   <span className="flex-1 flex flex-col">
-                    <span className="font-display font-extrabold text-lg leading-tight">Ative a Guia Sol</span>
+                    <span className="font-display font-extrabold text-lg leading-tight">Ative a Guia</span>
                     <span className="text-[13px] font-bold">{profile?.ofertas?.guiaPreco ?? "Acompanhamento na viagem"}</span>
                   </span>
                   <span className="flex-none px-4 py-2.5 rounded-xl bg-sol-fundo text-white text-sm font-extrabold">Ativar</span>
@@ -774,6 +776,10 @@ function AbaInfo({ destino, chegada, saida, pdfUrl, chave, roteiroId, estimativa
           </a>
         ))}
       </div>
+      <p className="m-0 text-[13px] leading-snug text-sol-texto2">
+        Números nacionais de emergência. Fonte:{" "}
+        <a href={FONTE_TELEFONES.url} target="_blank" rel="noopener noreferrer" className="font-bold text-sol-mar underline">Anatel ({FONTE_TELEFONES.endereco})</a>. A Sol é um aplicativo privado, não é órgão do governo.
+      </p>
 
       <TituloSecao>Este roteiro</TituloSecao>
       <div className={`${cartao} flex flex-col overflow-hidden`}>
@@ -792,7 +798,7 @@ function AbaInfo({ destino, chegada, saida, pdfUrl, chave, roteiroId, estimativa
           </Link>
         ) : (
           <Link to="/app/guia/comparar" className="flex items-center gap-3 min-h-[52px] px-4 text-sol-fundo no-underline">
-            <Lock size={20} /><span className="flex-1 flex flex-col"><span className="text-[15px] font-semibold">Alterar o roteiro</span><span className="text-xs text-sol-texto2">Só com a Guia Sol · ver o que muda</span></span><ChevronRight size={18} className="text-sol-texto2" />
+            <Lock size={20} /><span className="flex-1 flex flex-col"><span className="text-[15px] font-semibold">Alterar o roteiro</span><span className="text-xs text-sol-texto2">Só com a Guia · ver o que muda</span></span><ChevronRight size={18} className="text-sol-texto2" />
           </Link>
         )}
         {meu && viagemReal && viagemReal.roteiros.length > 1 && (

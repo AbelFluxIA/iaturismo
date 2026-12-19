@@ -62,7 +62,7 @@ export default function AppExcluirConta() {
 
         <div className={`${cartao} flex flex-col gap-1.5 p-4 text-[14px] leading-snug`}>
           <strong className="text-[15px]">O que apagamos</strong>
-          <span className="text-sol-texto2">Perfil, nome, número de telefone e data de nascimento, conversas com a Sol e com a Guia Sol, conversa traduzida, roteiros e PDFs, fotos do álbum, mensagens de voz, localização, preferências, contatos de emergência e chaves de notificação.</span>
+          <span className="text-sol-texto2">Perfil, nome, número de telefone e data de nascimento, conversas com a Sol e com a Guia, conversa traduzida, roteiros e PDFs, fotos do álbum, mensagens de voz, localização, preferências, contatos de emergência e chaves de notificação.</span>
         </div>
         <div className={`${cartao} flex flex-col gap-1.5 p-4 text-[14px] leading-snug`}>
           <strong className="text-[15px]">O que a lei manda guardar</strong>
@@ -70,7 +70,7 @@ export default function AppExcluirConta() {
         </div>
         {resumo?.acessoPago && (
           <Aviso tom="atencao">
-            Você tem a <strong>Guia Sol ativa{resumo.acessoPagoAte ? ` até ${formatarData(resumo.acessoPagoAte, ano)}` : ""}</strong>. Os dias restantes se encerram com a exclusão, sem reembolso proporcional. Se comprou há menos de 7 dias, você pode pedir o reembolso integral antes de excluir.
+            Você tem a <strong>Guia ativa{resumo.acessoPagoAte ? ` até ${formatarData(resumo.acessoPagoAte, ano)}` : ""}</strong>. Os dias restantes se encerram com a exclusão, sem reembolso proporcional. Se comprou há menos de 7 dias, você pode pedir o reembolso integral antes de excluir.
           </Aviso>
         )}
         <p className="m-0 text-[13px] text-sol-texto2">

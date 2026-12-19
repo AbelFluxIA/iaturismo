@@ -5,7 +5,7 @@ import { useClientAuth } from "@/contexts/ClientAuthContext";
 import { cartao } from "@/components/app/ui";
 import { desligarPush, estadoDoPush, ligarPush, type EstadoPush } from "@/lib/push";
 
-// Convite para ligar os avisos no celular (com o app fechado), para quem tem a Guia Sol.
+// Convite para ligar os avisos no celular (com o app fechado), para quem tem a Guia.
 // - padrão: cartão em destaque (Início e "roteiro pronto"), enquanto a pessoa não ligou. "Agora não"
 //   esconde por 7 dias neste aparelho (antes escondia para sempre e quase ninguém ligava).
 // - compacto: liga/desliga para as telas de Notificações e de Localização.

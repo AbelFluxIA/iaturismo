@@ -1,6 +1,8 @@
 # Sol para iPhone: o que está pronto e como enviar para a App Store
 
-Atualizado em 10/12/2026. Versão do app: **1.13 (número 15)**, a mesma do Android.
+Atualizado em 19/12/2026. Versão do projeto: **1.15 (número 17)**, a mesma do Android. Na App Store está a 1.13 (15).
+
+**19/12/2026: versão 1.15 (17) preparada.** Corrige a tela que ficava ampliada e cortada no iPhone (ao tocar num campo de texto), deixa o aviso de app privado e as fontes oficiais à vista e troca os textos apontados pelo David em 16/12. O envio para análise da Apple é do David; na mesma edição da ficha vale aplicar o texto das fontes oficiais (TODO-707).
 
 **16/12/2026: a versão 1.13 está publicada na App Store** (a Apple registra a publicação em 13/12/2026): <https://apps.apple.com/br/app/sol-sua-viagem-inteligente/id6842696589>. Conferido na consulta pública da Apple. O que vem abaixo descreve o caminho até aqui.
 

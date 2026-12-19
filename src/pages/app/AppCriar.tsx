@@ -3,7 +3,7 @@ import AvisosNoCelular from "@/components/app/AvisosNoCelular";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Check, ChevronRight, MessageCircle, Minus, Pencil, Plus, Sparkles, SlidersHorizontal } from "lucide-react";
 import { useClientAuth, API_URL } from "@/contexts/ClientAuthContext";
-import { semCompraNoApp } from "@/lib/loja";
+import { semCompraNoApp, textoSemCobranca } from "@/lib/loja";
 import { useViagens } from "@/contexts/ViagensContext";
 import { Aviso, TopBar, btnPrimario, btnSecundario, cartao, formatarData } from "@/components/app/ui";
 import { urlSegura } from "@/lib/utils";
@@ -163,7 +163,7 @@ export default function AppCriar() {
   const maxDias = (comGuia ? regras?.maxDiasComGuia : regras?.maxDiasSemGuia) ?? (comGuia ? 7 : 5);
   const pernoite = r.saida > r.chegada;
   // Preço do roteiro, a mesma conta do servidor: no modo de teste e com a Guia nada é cobrado;
-  // senão o 1º dia é grátis (enquanto houver roteiro grátis na semana) e cada dia a mais é pago.
+  // senão o 1º dia entra na cota da semana (enquanto houver) e cada dia a mais é pago.
   const diasViagem = r.chegada && r.saida && r.saida >= r.chegada ? diasEntre(r.chegada, r.saida) : 1;
   const precoDia = regras?.diaRoteiroPreco ?? 4.9;
   const gratisNaSemana = !profile?.cota || profile.cota.usados < profile.cota.limite;
@@ -175,8 +175,8 @@ export default function AppCriar() {
     : comGuia
       ? `Com a Guia: até ${regras?.guiaRoteirosSemana ?? 30} roteiros por semana, sem cobrança por dia.`
       : semCompra
-        ? `Sem a Guia: ${regras?.roteirosGratisSemana ?? 2} roteiros grátis por semana, 1 dia cada.`
-        : `Sem a Guia: ${regras?.roteirosGratisSemana ?? 2} roteiros grátis por semana, 1 dia cada. Cada dia a mais custa R$ ${(regras?.diaRoteiroPreco ?? 4.9).toFixed(2).replace(".", ",")}.`;
+        ? `Sem a Guia: ${regras?.roteirosGratisSemana ?? 2} roteiros por semana, 1 dia cada.`
+        : `Sem a Guia: ${regras?.roteirosGratisSemana ?? 2} roteiros por semana, 1 dia cada. Cada dia além da cota custa R$ ${(regras?.diaRoteiroPreco ?? 4.9).toFixed(2).replace(".", ",")}.`;
 
   // ─── Gerando ───
   const [gerando, setGerando] = useState<{ estado: "enviando" | "esperando" | "pronto" | "pagar" | "demorou" | "erro"; id?: string; texto?: string }>({ estado: "enviando" });
@@ -250,7 +250,7 @@ export default function AppCriar() {
       const data = await res.json().catch(() => ({}));
       // Dias além do grátis: cria a cobrança e abre o Pix; o roteiro sai quando o pagamento cai
       if (res.status === 402 && data.pagamento) {
-        if (semCompra) { setGerando({ estado: "erro", texto: "Neste app, o roteiro sem a Guia Sol tem 1 dia. Escolha voltar no mesmo dia ou no dia seguinte." }); return; }
+        if (semCompra) { setGerando({ estado: "erro", texto: "Neste app, o roteiro sem a Guia tem 1 dia. Escolha voltar no mesmo dia ou no dia seguinte." }); return; }
         const pg = await fetch(`${API_URL}/api/app/pagamento`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ tipo: "roteiro", pedido }) });
         const d = await pg.json().catch(() => ({}));
         if (!pg.ok || !d.ref) { setGerando({ estado: "erro", texto: d.error }); return; }
@@ -305,14 +305,14 @@ export default function AppCriar() {
               <button type="button" onClick={() => navigate(`/app/roteiro?id=${encodeURIComponent(gerando.id ?? "")}`)} className={`${btnPrimario} w-full`}>Abrir roteiro</button>
               {/* Roteiro pronto é a melhor hora de convidar para os avisos da viagem */}
               <div className="w-full text-left"><AvisosNoCelular /></div>
-              {!profile?.hasCompanion && <Link to="/app/guia" className={`${btnSecundario} w-full no-underline`}>Conhecer a Guia Sol</Link>}
+              {!profile?.hasCompanion && <Link to="/app/guia" className={`${btnSecundario} w-full no-underline`}>Conhecer a Guia</Link>}
               <Link to="/app" className="min-h-[44px] flex items-center text-sm font-bold text-sol-mar no-underline">Voltar ao início</Link>
             </>
           )}
           {gerando.estado === "pagar" && (
             <>
               <h2 className="m-0 font-display font-extrabold text-2xl">Falta liberar o roteiro</h2>
-              <p className="m-0 text-[15px] text-sol-texto2">Seus roteiros grátis acabaram. Depois do pagamento, a Sol gera e o roteiro aparece aqui.</p>
+              <p className="m-0 text-[15px] text-sol-texto2">Seus roteiros da semana acabaram. Depois do pagamento, a Sol gera e o roteiro aparece aqui.</p>
               {urlSegura(gerando.texto) && <a href={urlSegura(gerando.texto)!} target="_blank" rel="noopener noreferrer" className={`${btnPrimario} w-full !bg-sol-sun !text-sol-fundo no-underline`}>Pagar e liberar</a>}
               <Link to="/app/roteiro" className={`${btnSecundario} w-full no-underline`}>Agora não</Link>
             </>
@@ -348,7 +348,7 @@ export default function AppCriar() {
       r.chegada && r.chegada < new Date(Date.now() - 86400000).toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" }) ? "A data de chegada já passou. Escolha uma data a partir de hoje." : "",
       r.chegada && r.chegada === r.saida && r.horaChegada && r.horaVolta && r.horaVolta <= r.horaChegada ? "No mesmo dia, a hora da volta precisa ser depois da hora da chegada." : "",
       r.tipos.length === 0 ? "Marque pelo menos um tipo de roteiro." : "",
-      dias > maxDias ? `O roteiro pode ter até ${maxDias} dias${comGuia ? "" : " sem a Guia Sol"} (você escolheu ${dias}). Encurte as datas.` : "",
+      dias > maxDias ? `O roteiro pode ter até ${maxDias} dias${comGuia ? "" : " sem a Guia"} (você escolheu ${dias}). Encurte as datas.` : "",
     ].filter(Boolean);
     return (
       <div className="flex flex-col">
@@ -375,13 +375,13 @@ export default function AppCriar() {
           </div>
 
           {gratis ? (
-            <p className="m-0 -mt-2 text-xs text-sol-texto2">No período grátis, o roteiro não é cobrado (até {maxDias} dias). Esta viagem: {diasViagem} {diasViagem === 1 ? "dia" : "dias"}.</p>
+            <p className="m-0 -mt-2 text-xs text-sol-texto2">{textoSemCobranca(semCompra, `${reais(precoDia)} por dia além da cota`)}. Roteiro de até {maxDias} dias. Esta viagem: {diasViagem} {diasViagem === 1 ? "dia" : "dias"}.</p>
           ) : comGuia ? null : semCompra ? (
             diasPagos === 0 ? (
               <p className="m-0 -mt-2 text-xs text-sol-texto2">Roteiro de 1 dia (voltar no mesmo dia ou no dia seguinte conta 1 dia).</p>
             ) : (
               <div role="status" className="-mt-1 flex flex-col gap-2 px-3.5 py-3 rounded-[14px] border bg-sol-atencao border-sol-atencao-borda text-sm text-sol-atencao-texto">
-                <span><strong>Sem a Guia Sol, o roteiro neste app tem 1 dia.</strong> Sua viagem tem {diasViagem} dias ({formatarData(r.chegada)} a {formatarData(r.saida)}).</span>
+                <span><strong>Sem a Guia, o roteiro neste app tem 1 dia.</strong> Sua viagem tem {diasViagem} dias ({formatarData(r.chegada)} a {formatarData(r.saida)}).</span>
                 <button type="button" onClick={() => set({ saida: somarDias(r.chegada, 1) })} className="self-start min-h-[40px] px-3 rounded-xl bg-white border-[1.5px] border-sol-borda text-sol-fundo font-bold">
                   Fazer só 1 dia
                 </button>
@@ -389,21 +389,21 @@ export default function AppCriar() {
             )
           ) : diasPagos === 0 ? (
             <p className="m-0 -mt-2 text-xs text-sol-texto2">
-              Roteiro de 1 dia: grátis (voltar no mesmo dia ou no dia seguinte conta 1 dia). Cada dia a mais custa {reais(precoDia)}. Com a <Link to="/app/guia" className="font-bold text-sol-mar">Guia Sol</Link>, até 7 dias sem pagar por dia.
+              Roteiro de 1 dia: dentro da sua cota (voltar no mesmo dia ou no dia seguinte conta 1 dia). Cada dia além da cota custa {reais(precoDia)}. Com a <Link to="/app/guia" className="font-bold text-sol-mar">Guia</Link>, até 7 dias sem pagar por dia.
             </p>
           ) : (
             <div role="status" className="-mt-1 flex flex-col gap-2 px-3.5 py-3 rounded-[14px] border bg-sol-atencao border-sol-atencao-borda text-sm text-sol-atencao-texto">
               <span>
                 <strong>Este roteiro custa {valorTexto}.</strong> Sua viagem tem {diasViagem} dias ({formatarData(r.chegada)} a {formatarData(r.saida)}).{" "}
-                {gratisNaSemana ? `O 1º dia é grátis e ${diasPagos === 1 ? "o outro dia custa" : `os outros ${diasPagos} custam`} ${reais(precoDia)}${diasPagos === 1 ? "" : " cada"}.` : `Seus roteiros grátis desta semana já foram usados; cada dia custa ${reais(precoDia)}.`}{" "}
+                {gratisNaSemana ? `O 1º dia entra na sua cota e ${diasPagos === 1 ? "o outro dia custa" : `os outros ${diasPagos} custam`} ${reais(precoDia)}${diasPagos === 1 ? "" : " cada"}.` : `Seus roteiros da semana já foram usados; cada dia custa ${reais(precoDia)}.`}{" "}
                 Você paga por Pix no próximo passo e o roteiro sai em seguida.
               </span>
               {gratisNaSemana && (
                 <button type="button" onClick={() => set({ saida: somarDias(r.chegada, 1) })} className="self-start min-h-[40px] px-3 rounded-xl bg-white border-[1.5px] border-sol-borda text-sol-fundo font-bold">
-                  Fazer só 1 dia, grátis
+                  Fazer só 1 dia, dentro da cota
                 </button>
               )}
-              <Link to="/app/guia" className="self-start font-bold text-sol-mar">Com a Guia Sol, até 7 dias sem pagar por dia</Link>
+              <Link to="/app/guia" className="self-start font-bold text-sol-mar">Com a Guia, até 7 dias sem pagar por dia</Link>
             </div>
           )}
           <fieldset className="flex flex-col gap-2 border-0 p-0 m-0"><legend className={`${rotuloCampo} mb-2`}>Como você volta (opcional)</legend>
@@ -454,7 +454,7 @@ export default function AppCriar() {
             <div role="alert" className="flex flex-col gap-1 px-3.5 py-3 rounded-[14px] border border-sol-sos/40 bg-[#FDECEA] text-sm text-sol-sos">
               <strong>Falta pouco para continuar:</strong>
               <ul className="m-0 pl-5 list-disc">{faltas.map((f) => <li key={f}>{f}</li>)}</ul>
-              {dias > maxDias && !comGuia && <Link to="/app/guia" className="font-extrabold text-sol-mar">Conhecer a Guia Sol (roteiros de até 7 dias)</Link>}
+              {dias > maxDias && !comGuia && <Link to="/app/guia" className="font-extrabold text-sol-mar">Conhecer a Guia (roteiros de até 7 dias)</Link>}
             </div>
           )}
           <button type="button" onClick={() => { if (faltas.length) { setTentou(true); return; } setEtapa(pernoite ? "hospedagem" : "revisao"); }} className={`${btnPrimario} ${faltas.length ? "opacity-60" : ""}`}>Continuar</button>
@@ -497,7 +497,7 @@ export default function AppCriar() {
     ["Quem vai", textoQuemVai(r), "dados"],
     ["Tipos", r.tipos.join(", "), "dados"],
     ["Custos", CUSTOS.find(([v]) => v === r.custos)?.[1] ?? r.custos, "dados"],
-    ["Valor", diasPagos > 0 ? `${valorTexto} (${diasViagem} dias; ${gratisNaSemana ? "o 1º é grátis" : "sem roteiro grátis nesta semana"})` : "Grátis", "dados"],
+    ["Valor", diasPagos > 0 ? `${valorTexto} (${diasViagem} dias; ${gratisNaSemana ? "o 1º entra na cota" : "cota da semana já usada"})` : semCompra ? "Sem cobrança" : "R$ 0,00 (com desconto)", "dados"],
     ...(pernoite ? [["Hospedagem", r.temHospedagem === "sim" ? r.hospedagem : "Sem hospedagem definida", "hospedagem"] as [string, string, Etapa]] : []),
   ];
   return (

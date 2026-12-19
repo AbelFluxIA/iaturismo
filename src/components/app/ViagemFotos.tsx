@@ -52,7 +52,7 @@ export function ViagemFotos({ viagemId, aoTerminar, discreto = false, rotulo = "
   if (semGuia) {
     return (
       <p className="m-0 text-[13px] leading-snug text-sol-texto2">
-        Guardar fotos no álbum é um recurso da Guia Sol. <Link to="/app/guia" className="font-bold text-sol-mar underline">Conhecer a Guia Sol</Link>
+        Guardar fotos no álbum é um recurso da Guia. <Link to="/app/guia" className="font-bold text-sol-mar underline">Conhecer a Guia</Link>
       </p>
     );
   }

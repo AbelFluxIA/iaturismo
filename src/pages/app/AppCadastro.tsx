@@ -27,15 +27,15 @@ const chip = (ativo: boolean) =>
 
 const RESUMO_TERMOS = [
   "Usamos seu número de WhatsApp para identificar sua conta. Uma conta por número.",
-  "Guardamos seus roteiros e os usos da Guia Sol num registro que ninguém altera, por 10 anos.",
+  "Guardamos seus roteiros e os usos da Guia num registro que ninguém altera, por 10 anos.",
   "Você pode pedir a anonimização dos seus dados quando quiser.",
-  "A Sol e a Guia Sol são um apoio informativo. Não substituem a orientação de autoridades nem garantem que um lugar ou atividade esteja livre de risco. As informações de segurança e clima vêm de fontes oficiais e podem estar atrasadas ou incompletas.",
+  "A Sol e a Guia são um apoio informativo. Não substituem a orientação de autoridades nem garantem que um lugar ou atividade esteja livre de risco. As informações de segurança e clima vêm de fontes oficiais e podem estar atrasadas ou incompletas.",
 ];
 const USOS_LOCALIZACAO = [
   "Mostrar o tempo e a cidade onde você está",
   "Sugerir destinos perto de você",
   "Mostrar sua posição no mapa do roteiro",
-  "Dar respostas de perto na Guia Sol",
+  "Dar respostas de perto na Guia",
   "Enviar sua localização no SOS",
   "Registrar seu trajeto nos dias da viagem, para estatísticas de turismo agregadas e anônimas (nenhum relatório identifica você)",
 ];
@@ -280,7 +280,7 @@ export default function AppCadastro() {
         {etapa === "menor" && (
           <>
             <h1 className="m-0 font-display font-extrabold text-[24px] leading-tight">Conta restrita</h1>
-            <p className="mt-3 mb-0 text-[15px] leading-snug text-sol-texto2">Você tem {idade(nascimento)} anos. Roteiros, Guia Sol e compras ficam liberados depois do cadastro e do aceite do seu responsável. Esse cadastro chega ao app em breve.</p>
+            <p className="mt-3 mb-0 text-[15px] leading-snug text-sol-texto2">Você tem {idade(nascimento)} anos. Roteiros, Guia e compras ficam liberados depois do cadastro e do aceite do seu responsável. Esse cadastro chega ao app em breve.</p>
             <div className={`${cartao} mt-4 p-4 flex items-center gap-3`}>
               <Shield size={22} className="text-sol-sos" />
               <span className="flex-1 text-[15px]"><strong>SOS e telefones úteis</strong> continuam disponíveis.</span>

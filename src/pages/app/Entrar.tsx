@@ -8,6 +8,7 @@ import { paginaSol } from "@/lib/paginas";
 import { useClientAuth, API_URL } from "@/contexts/ClientAuthContext";
 import { Aviso, btnPrimario, btnSecundario } from "@/components/app/ui";
 import { guardarDestinoDoSite, lerDestinoDoSite } from "@/lib/destinoDoSite";
+import { FONTE_INMET, FONTE_TELEFONES } from "@/lib/fontesOficiais";
 
 type Step = "inicio" | "whatsapp" | "phone" | "otp";
 
@@ -209,8 +210,16 @@ export default function Entrar() {
                 Ao entrar, você concorda com os{" "}
                 <a href={paginaSol("termos")} target="_blank" rel="noopener noreferrer" className="font-bold text-sol-mar underline">Termos de Uso</a> e a{" "}
                 <a href={paginaSol("privacidade")} target="_blank" rel="noopener noreferrer" className="font-bold text-sol-mar underline">Política de Privacidade</a>.{" "}
-                <a href={paginaSol("suporte")} target="_blank" rel="noopener noreferrer" className="font-bold text-sol-mar underline">Suporte</a>{" · "}
-                <Link to="/fontes-oficiais" className="font-bold text-sol-mar underline">Fontes oficiais</Link>
+                <a href={paginaSol("suporte")} target="_blank" rel="noopener noreferrer" className="font-bold text-sol-mar underline">Suporte</a>
+              </p>
+              {/* App privado e fontes oficiais já na primeira tela (RA-PRI-13a; recusa do Google de 17/12) */}
+              <p data-entrada-app-privado className="m-0 p-3 rounded-xl bg-white border border-sol-linha text-[13px] leading-snug text-sol-fundo">
+                <strong>A Sol é um aplicativo privado. Não é órgão do governo e não representa nenhum órgão público.</strong>{" "}
+                Os alertas de tempo vêm do{" "}
+                <a href={FONTE_INMET.url} target="_blank" rel="noopener noreferrer" className="font-bold text-sol-mar underline">INMET ({FONTE_INMET.endereco})</a>{" "}
+                e os telefones de emergência, da{" "}
+                <a href={FONTE_TELEFONES.url} target="_blank" rel="noopener noreferrer" className="font-bold text-sol-mar underline">Anatel ({FONTE_TELEFONES.endereco})</a>.{" "}
+                <Link to="/fontes-oficiais" className="font-bold text-sol-mar underline">Ver todas as fontes oficiais</Link>
               </p>
               {/* No iPhone o app instalado não enxerga o que ficou guardado no Safari: quem chegou
                   por convite entra primeiro (para o convite valer) e instala depois, pelo Perfil. */}

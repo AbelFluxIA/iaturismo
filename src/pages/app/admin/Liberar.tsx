@@ -4,7 +4,7 @@ import { useClientAuth, API_URL } from "@/contexts/ClientAuthContext";
 import { Aviso, btnPrimario, btnSecundario, cartao } from "@/components/app/ui";
 import { fone } from "./comum";
 
-// Aba "Liberar": consulta um cliente e libera recursos para testes (Guia Sol, créditos, roteiro pago).
+// Aba "Liberar": consulta um cliente e libera recursos para testes (Guia, créditos, roteiro pago).
 interface Cliente {
   name: string | null; phone: string; hasCompanion: boolean; hasPaid: boolean; freeCredits: number;
   destination: string | null; arrivalDate: string | null; departureDate: string | null;
@@ -61,15 +61,15 @@ export default function Liberar({ inicial }: { inicial: string }) {
           <>
             <section className={`${cartao} p-4 flex flex-col gap-1 text-[14px]`}>
               <span className="font-display font-extrabold text-lg">{cliente.name ?? "Sem nome"} · {fone(cliente.phone)}</span>
-              <span>Guia Sol: <strong>{cliente.hasCompanion ? "ativa" : "desligada"}</strong> · Pagou: <strong>{cliente.hasPaid ? "sim" : "não"}</strong> · Créditos: <strong>{cliente.freeCredits}</strong></span>
+              <span>Guia: <strong>{cliente.hasCompanion ? "ativa" : "desligada"}</strong> · Pagou: <strong>{cliente.hasPaid ? "sim" : "não"}</strong> · Créditos: <strong>{cliente.freeCredits}</strong></span>
               <span>Roteiros na semana: <strong>{cliente.cota.usados}{cliente.cota.limite ? ` de ${cliente.cota.limite}` : ""}</strong></span>
               <span>Cadastro: {cliente.cadastro.concluidoEm ? "concluído" : "incompleto"}{cliente.cadastro.gostos.length ? ` · gostos: ${cliente.cadastro.gostos.join(", ")}` : ""}</span>
               <span>Último roteiro: {cliente.ultimoRoteiro ? `${cliente.ultimoRoteiro.destino ?? "?"} (${cliente.ultimoRoteiro.chegada ?? "?"} a ${cliente.ultimoRoteiro.saida ?? "?"}) · ${cliente.ultimoRoteiro.status}${cliente.ultimoRoteiro.pdf ? " · PDF" : ""}` : "nenhum"}</span>
               <span>Álbum: {cliente.album.podeEnviar ? "pode enviar fotos" : `bloqueado (${cliente.album.motivo})`}</span>
             </section>
             <div className="flex flex-col gap-2">
-              <button type="button" disabled={ocupado} onClick={() => acao("guia", { ativa: !cliente.hasCompanion }, cliente.hasCompanion ? "Guia Sol desligada." : "Guia Sol ativada.")} className={`${cliente.hasCompanion ? btnSecundario : btnPrimario} w-full`}>
-                <ShieldCheck size={18} /> {cliente.hasCompanion ? "Desligar Guia Sol" : "Ativar Guia Sol"}
+              <button type="button" disabled={ocupado} onClick={() => acao("guia", { ativa: !cliente.hasCompanion }, cliente.hasCompanion ? "Guia desligada." : "Guia ativada.")} className={`${cliente.hasCompanion ? btnSecundario : btnPrimario} w-full`}>
+                <ShieldCheck size={18} /> {cliente.hasCompanion ? "Desligar Guia" : "Ativar Guia"}
               </button>
               <button type="button" disabled={ocupado} onClick={() => acao("credito", { quantidade: 1 }, "1 crédito adicionado.")} className={`${btnSecundario} w-full`}>+1 crédito de roteiro</button>
               <button type="button" disabled={ocupado || cliente.hasPaid} onClick={() => acao("pago", {}, "Marcado como pago.")} className={`${btnSecundario} w-full`}>Marcar roteiro como pago</button>

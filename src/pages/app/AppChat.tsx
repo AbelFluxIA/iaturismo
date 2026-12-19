@@ -62,7 +62,7 @@ function classificar(url: string, lugar?: string): Botao {
   // Link de UMA viagem (o que a pessoa compartilha) e o álbum dela dentro do app
   const viagem = url.match(/\/viagem\/([\w-]{16,40})/);
   if (viagem) return { tipo: "viagem", url, codigo: viagem[1], rotulo: "Compartilhar minha viagem", icone: "indicar" };
-  if (/\/app\/guia\b/.test(url)) return { tipo: "interno", para: "/app/guia?renovar=1", rotulo: "Ver as opções da Guia Sol", icone: "conta" };
+  if (/\/app\/guia\b/.test(url)) return { tipo: "interno", para: "/app/guia?renovar=1", rotulo: "Ver as opções da Guia", icone: "conta" };
   if (/\/app\/mural\b/.test(url)) return { tipo: "interno", para: "/app/mural", rotulo: "Ver meu álbum", icone: "mural" };
   if (/\/mural\/[\w-]+/.test(url)) return { tipo: "interno", para: "/app/mural", rotulo: "Ver meu álbum", icone: "mural" };
   if (/\/stats\/[\w-]+/.test(url)) return { tipo: "interno", para: "/app/creditos", rotulo: "Ver minha conta", icone: "conta" };
@@ -192,7 +192,7 @@ function Botoes({ botoes: todos, cartoes = false, comFoto = false }: { botoes: B
   let fotos = 0;
   // App baixado da loja (D-393): sem botão de pagamento, e o link da Guia abre a Guia, não a compra
   const botoes = semCompraNoApp(profile)
-    ? todos.filter((b) => b.icone !== "pagar").map((b) => (b.tipo === "interno" && b.para.startsWith("/app/guia?renovar") ? { ...b, para: "/app/guia", rotulo: "Abrir a Guia Sol" } : b))
+    ? todos.filter((b) => b.icone !== "pagar").map((b) => (b.tipo === "interno" && b.para.startsWith("/app/guia?renovar") ? { ...b, para: "/app/guia", rotulo: "Abrir a Guia" } : b))
     : todos;
   if (botoes.length === 0) return null;
   return (

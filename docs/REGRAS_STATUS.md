@@ -857,3 +857,23 @@ O que foi testado: registro do servidor das últimas 24 h; as 28 telas do app no
 | "Desde 15/12" na Guia para um cadastro feito na noite de 14/12. | Data com hora é mostrada no dia do aparelho. |
 
 Sem defeito: as 28 telas (celular e computador), criação de roteiro pela tela (cerca de 30 s), atalhos da Guia com viagem em andamento, botões da conversa, tradutor, previsão, link público do roteiro e modo das lojas.
+
+## Pacote de 19/12 (pasta do Drive com conversas, fotos de erro e o pacote de regras de 17/12)
+
+Versão do app: **1.15 (código 17)**, Android e iPhone.
+
+| Assunto | O que era | O que ficou |
+|---|---|---|
+| Recusa do Google de 17/12 (TODO-720, RA-ALE-09 e RA-PRI-13) | Fonte e aviso de app privado existiam, mas escondidos | No primeiro nível da entrada, do Início, do Perfil e da Segurança; fonte sempre à vista em cada alerta. Detalhes em `GOOGLE_PLAY_RESPOSTAS_DA_FLUX.md`, seção 9 |
+| Tela ampliada e cortada no iPhone (fotos de 17 e 18/12, app 1.13) | Ao tocar num campo com letra de 15 px, o iPhone ampliava a tela em 7% e ela ficava assim: botões da direita, "Continuar" e a barra de baixo cortados | Campos com letra de 16 px no iPhone e a tela não amplia sozinha. Precisa do app 1.15 no iPhone; no navegador já vale |
+| Evento de outro estado (foto de 18/12) | Viagem com destino "Paraíba" recebeu "Hoje em Paraíba" com uma festa em Paulista, Pernambuco, rotulada "Alerta oficial repassado pela Sol" | O servidor descarta evento de outro estado; o rótulo "Alerta oficial" fica só para alerta de tempo do INMET; evento mostra "Fonte: endereço"; destino que é um estado diz a cidade do evento e usa "na Paraíba", "no Ceará" |
+| Palavra "grátis" dentro do app (D-326, RA-CLU-18, D-352; conferência do David de 16/12) | Início, Roteiros, Criar roteiro e Revisão diziam "grátis" | No navegador: "Hoje com desconto: R$ 0,00 · a partir de 01/01/2027: ..." com o preço que vai valer. Nos apps de loja, que não mostram preço (D-393): "Sem cobrança até 31/12/2026". Cotas sem a palavra: "2 roteiros por semana", "dia além da cota" |
+| Nome "Guia Sol" (D-261) | Ainda aparecia em 77 textos do app e 54 do servidor | "Guia" em todo o app e nas mensagens do WhatsApp |
+| Selo "Embaixador Sol" (D-323, D-349) | Créditos e indicações | "Embaixador" |
+
+Observações para o David:
+
+- **D-395 x D-326.** Em 12/12 a D-395 aceitou "Período grátis, sem cobrança" no Início; a conferência de 16/12 pediu de volta a regra do "desconto". Segui a mais recente. Se a D-395 ainda valer para os apps de loja, é só avisar.
+- **Preço de janeiro.** A frase do desconto mostra os preços que o servidor tem hoje (Guia R$ 9,90/dia; R$ 4,90 por dia de roteiro além da cota) e a data 01/01/2027 da RA-CLU-18. A cobrança em si continua desligada até a equipe mandar ligar.
+- **Não feito, por ser decisão ou trabalho grande:** álbum compartilhado entre companheiros (RA-VIA-08, RA-FOT-12), roteiro "diferenciado" (RA-ROT-27), acessibilidade no roteiro (RA-ROT-28), widget, login com conta Apple ou Google, compra pela loja (Apple e Google) e a troca para a v2.
+

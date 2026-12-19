@@ -35,7 +35,7 @@ export default function AppAtividade() {
   const { viagens } = useViagens();
   const { feitas, alternar } = useFeitas(id || codigo);
   const { profile, token } = useClientAuth();
-  // Troca desta atividade por outra (Guia Sol) e "gostei / não gostei"
+  // Troca desta atividade por outra (Guia) e "gostei / não gostei"
   const [trocando, setTrocando] = useState<"fechado" | "motivo" | "enviando">("fechado");
   const [aviso, setAviso] = useState<{ tom: "ok" | "erro"; texto: string } | null>(null);
   const [motivoDaTroca, setMotivoDaTroca] = useState("");
@@ -227,7 +227,7 @@ export default function AppAtividade() {
           ) : (
             <Link to={`${voltar}&aba=mapa`} className={`${btnPrimario} no-underline`}><Route size={18} /> Ver no mapa</Link>
           )}
-          {/* Trocar a atividade é da Guia Sol (RA-ROT-07): com a Guia, troca na hora, sem gerar tudo de novo */}
+          {/* Trocar a atividade é da Guia (RA-ROT-07): com a Guia, troca na hora, sem gerar tudo de novo */}
           {!id ? null : profile?.hasCompanion ? (
             <button type="button" disabled={trocando === "enviando"} onClick={() => (fechadoNaHora ? trocar("fechado") : setTrocando(trocando === "motivo" ? "fechado" : "motivo"))} className={btnSecundario}>
               <RefreshCw size={18} className={trocando === "enviando" ? "animate-spin" : ""} /> {trocando === "enviando" ? "Trocando…" : "Trocar"}

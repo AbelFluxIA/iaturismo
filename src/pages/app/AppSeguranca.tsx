@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { CloudRain, MapPin, MessageSquare, Pencil, Phone, Plus, Shield, Trash2, X } from "lucide-react";
-import { Link } from "react-router-dom";
 import { paginaSol } from "@/lib/paginas";
 import { FONTE_INMET, FONTE_TELEFONES } from "@/lib/fontesOficiais";
+import AvisoAppPrivado from "@/components/app/AvisoAppPrivado";
 import { useClientAuth, API_URL } from "@/contexts/ClientAuthContext";
 import { useViagens } from "@/contexts/ViagensContext";
 import { TopBar, TituloSecao, btnPrimario, btnSecundario, cartao } from "@/components/app/ui";
@@ -160,19 +160,19 @@ export default function AppSeguranca() {
 
 </div>
 <div className="sol-col">
-        <TituloSecao>Alertas de risco</TituloSecao>
+        <AvisoAppPrivado />
+        <TituloSecao>Tempo e alertas</TituloSecao>
         {chuva ? (
           <div className="flex items-start gap-2.5 p-3.5 rounded-2xl bg-sol-atencao border-[1.5px] border-sol-atencao-borda text-sol-atencao-texto text-sm leading-snug">
             <CloudRain size={20} className="flex-none" />
-            <span><strong>Chuva</strong> · {chuva.chuva}% de chance {chuva.data === hojeISO() ? "hoje" : "nos próximos dias"} em {atual?.destination}. Em emergência, ligue 193 ou 199.<span className="block text-xs opacity-80">Fonte: previsão Open-Meteo</span></span>
+            <span><strong>Chuva</strong> · {chuva.chuva}% de chance {chuva.data === hojeISO() ? "hoje" : "nos próximos dias"} em {atual?.destination}. Em emergência, ligue 193 ou 199.<span className="block text-xs">Previsão do tempo, não é alerta oficial. Fonte: <a href="https://open-meteo.com" target="_blank" rel="noopener noreferrer" className="font-bold underline text-inherit">Open-Meteo (open-meteo.com)</a></span></span>
           </div>
         ) : (
           <p className={`${cartao} m-0 p-3.5 text-sm text-sol-texto2`}>{atual ? `Sem previsão de chuva forte em ${atual.destination} nos próximos dias.` : "Os alertas aparecem quando você tem uma viagem marcada."}</p>
         )}
-        <p className="m-0 text-xs leading-snug text-sol-texto2">
-          Os alertas oficiais de tempo severo vêm do INMET e aparecem no Início, com o link para a fonte:{" "}
-          <a href={FONTE_INMET.url} target="_blank" rel="noopener noreferrer" className="font-bold text-sol-mar underline">{FONTE_INMET.endereco}</a>.
-          A Sol não é um órgão do governo. <Link to="/app/fontes" className="font-bold text-sol-mar underline">Ver as fontes oficiais</Link>
+        <p className="m-0 text-sm leading-snug text-sol-fundo">
+          Os alertas oficiais de tempo severo vêm do INMET e aparecem no Início, cada um com o link da fonte. Fonte:{" "}
+          <a href={FONTE_INMET.url} target="_blank" rel="noopener noreferrer" className="font-bold text-sol-mar underline">INMET ({FONTE_INMET.endereco})</a>
         </p>
 
         <TituloSecao>Telefones úteis</TituloSecao>
@@ -184,12 +184,12 @@ export default function AppSeguranca() {
             </a>
           ))}
         </div>
-        <p className="m-0 text-xs leading-snug text-sol-texto2">
-          Números nacionais de emergência. Fonte oficial:{" "}
+        <p className="m-0 text-sm leading-snug text-sol-fundo">
+          Números nacionais de emergência. Fonte:{" "}
           <a href={FONTE_TELEFONES.url} target="_blank" rel="noopener noreferrer" className="font-bold text-sol-mar underline">Anatel ({FONTE_TELEFONES.endereco})</a>
         </p>
         <p className="m-0 text-[13px] leading-snug text-sol-texto2">
-          A Sol e a Guia Sol são um apoio informativo. Não prestam atendimento de emergência, não enviam socorro e não substituem a orientação de autoridades.
+          A Sol e a Guia são um apoio informativo. Não prestam atendimento de emergência, não enviam socorro e não substituem a orientação de autoridades.
         </p>
 </div>
 </div>
@@ -308,6 +308,10 @@ function TelaSOS({ contatos, mensagem, fechar }: { contatos: Contato[]; mensagem
           <a href="tel:190" className="flex items-center justify-center gap-2 min-h-[56px] rounded-2xl bg-sol-sos text-white font-extrabold no-underline"><Phone size={18} /> Polícia 190</a>
           <a href="tel:193" className="flex items-center justify-center gap-2 min-h-[56px] rounded-2xl bg-sol-sos text-white font-extrabold no-underline"><Phone size={18} /> Bombeiros 193</a>
         </div>
+        <p className="m-0 text-[13px] leading-snug text-sol-texto2">
+          Números nacionais de emergência. Fonte:{" "}
+          <a href={FONTE_TELEFONES.url} target="_blank" rel="noopener noreferrer" className="font-bold text-sol-mar underline">Anatel ({FONTE_TELEFONES.endereco})</a>. A Sol é um aplicativo privado, não é órgão do governo.
+        </p>
 </div>
 </div>
       </div>

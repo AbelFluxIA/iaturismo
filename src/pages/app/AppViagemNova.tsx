@@ -106,7 +106,7 @@ export default function AppViagemNova() {
           {passada ? (
             <>
               <Link to="/app/mural" className={`${btnPrimario} no-underline`}><Camera size={18} /> Abrir o álbum</Link>
-              {!comGuia && <Aviso tom="info">A viagem ficou salva. Guardar fotos no álbum é um recurso da Guia Sol. <Link to="/app/guia" className="font-bold underline">Conhecer a Guia Sol</Link></Aviso>}
+              {!comGuia && <Aviso tom="info">A viagem ficou salva. Guardar fotos no álbum é um recurso da Guia. <Link to="/app/guia" className="font-bold underline">Conhecer a Guia</Link></Aviso>}
             </>
           ) : (
             <>
@@ -146,7 +146,7 @@ export default function AppViagemNova() {
             </button>
             <p className="m-0 text-xs leading-snug text-sol-texto2">
               Opcional. Pelas fotos, a Sol sugere a cidade e as datas (lidas no seu aparelho; nem toda foto traz essa informação). Você confere antes de salvar.
-              {!comGuia && " As fotos só são guardadas com a Guia Sol ativa."}
+              {!comGuia && " As fotos só são guardadas com a Guia ativa."}
             </p>
             {sugestao && (
               <div role="status" className="flex flex-col gap-1.5 p-3 rounded-[14px] border border-[#CDE6F0] bg-sol-claro text-sol-claro-texto text-sm leading-snug" data-sugestao-fotos>

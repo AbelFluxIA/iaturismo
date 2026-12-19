@@ -157,6 +157,7 @@ O Google recusou por dois motivos. Os dois estão resolvidos no app; falta só c
 
 ### 7.1 Arquivo novo para subir
 
+- **Versão 1.15 (código 17)**, de 19/12, assinada com a chave de envio: <https://pdrdpzzkxgyiigbclrpj.supabase.co/storage/v1/object/public/app-builds/sol-android-loja-v17.aab> (para instalar direto no celular, sem loja: <https://pdrdpzzkxgyiigbclrpj.supabase.co/storage/v1/object/public/app-builds/sol-android-teste-v17.apk>). **Ainda não enviada ao Google.** Em relação à 1.14: aviso de app privado e fontes oficiais no primeiro nível (seção 9), textos sem "grátis", "Guia" no lugar de "Guia Sol".
 - **Versão 1.14 (código 16)**, de 14/12, assinada com a chave de envio: <https://pdrdpzzkxgyiigbclrpj.supabase.co/storage/v1/object/public/app-builds/sol-android-loja-v16.aab>. **Ainda não enviada ao Google**: a 1.13 (15) está em análise desde 12/12 e a 1.14 só sobe com o "sim" do David. O que muda em relação à 1.13: nenhuma tela do app de loja mostra preço, botão de compra ou Pix (D-393); botões prontos, "Ver mais" e cartões de lugar com foto na conversa; layout de tablet; foto dos destinos que vinham sem imagem. Para instalar direto num celular e testar: <https://pdrdpzzkxgyiigbclrpj.supabase.co/storage/v1/object/public/app-builds/sol-android-teste-v16.apk> (assinatura diferente da versão da loja: desinstale uma antes de instalar a outra).
 - **Versão 1.13 (código 15)**, de 11/12, assinada com a chave de envio: <https://pdrdpzzkxgyiigbclrpj.supabase.co/storage/v1/object/public/app-builds/sol-android-loja-v15.aab> (substitui as anteriores, códigos 12, 13 e 14). Desde a 12 mudou: o botão Copiar funciona dentro do app, o roteiro mostra os dias do calendário ("7 dias"), saem as linhas e cartões "em breve" e a palavra "teste" dá lugar a "período grátis".
 - O que mudou desde a versão recusada: fontes oficiais com link em cada alerta, aviso de que a Sol não é órgão do governo, viagem independente do roteiro, excluir roteiro, estimativa de gasto por dia e aviso de "sem ligação".
@@ -264,3 +265,47 @@ Não foram o motivo desta recusa, mas são promessa na ficha que o avaliador nã
 | "Idiomas: português, inglês, espanhol, árabe e chinês simplificado" | As telas do app são só em português. Esses idiomas, e outros, existem no Tradutor. |
 | "o valor total sempre antes de pagar" e "Por dia ou por mês, com o preço mostrado antes da compra" | O app de loja não mostra preço nem botão de compra (D-393). |
 | "Todos os níveis de alerta" | Os alertas vêm só do INMET. |
+
+## 9. Recusa de 17/12/2026: fonte e aviso de app privado "dentro do app" (resposta ao TODO-720, 19/12)
+
+### 9.1 Resposta curta
+
+**Os dois itens já existiam na versão que o Google analisou (1.13, código 15), mas escondidos.** O link da fonte só aparecia depois de tocar no alerta para abri-lo; o aviso de "não é órgão do governo" estava em letra pequena na Segurança e na última linha do menu do Perfil ("Fontes oficiais"). Pelo critério 3 do TODO-720 ("se a pessoa não encontraria por acaso, não cumpre"), não cumpria. Era problema de posição e destaque, não de falta.
+
+**Corrigido em 19/12, na versão 1.15 (código 17).** No navegador (painel.tripsol.com.br) já está no ar; nos apps de loja entra com o arquivo novo.
+
+### 9.2 O que mudou no app
+
+| Onde | Antes | Agora |
+|---|---|---|
+| Tela de entrada (antes do login) | Só um link "Fontes oficiais" no rodapé | Quadro com a frase "A Sol é um aplicativo privado. Não é órgão do governo e não representa nenhum órgão público" e os links do INMET e da Anatel, sem rolar a tela |
+| Início | Nada fixo; a fonte só aparecia quando havia alerta, e depois de abri-lo | Faixa fixa no alto ("App privado, não é órgão do governo. Ver fontes oficiais") e, no fim da tela, o quadro completo com os quatro endereços |
+| Cada alerta no Início (RA-ALE-09) | "Fonte oficial: INMET" só com o alerta aberto | "Fonte oficial: INMET (avisos.inmet.gov.br)" sempre à vista, mesmo com o alerta fechado; o toque abre o site do INMET fora do app |
+| Perfil (é o "Sobre/Configurações" do app) | Última linha do menu | Quadro logo abaixo do nome, antes do menu, com o aviso e os quatro links |
+| Segurança | Letra pequena no fim | Quadro antes dos alertas e dos telefones; a fonte dos telefones (Anatel) em letra normal |
+| Tela do SOS e "Telefones úteis" do roteiro | Sem fonte | Fonte: Anatel, com link, e a frase de app privado |
+| Aviso de chuva pela previsão | "Fonte: Open-Meteo" | "Previsão do tempo, não é alerta oficial. Fonte: Open-Meteo (open-meteo.com)", com link, para não parecer alerta de governo |
+
+Os quatro endereços mostrados, conferidos em 19/12 (todos abrem): `avisos.inmet.gov.br`, `gov.br/anatel` (página dos números de emergência), `gov.br/mdr` (Proteção e Defesa Civil) e `gov.br/cemaden`.
+
+**Dois endereços citados na RA-ALE-09 não abrem** e por isso não foram usados: `alertas2.inmet.gov.br` (não responde) e `gov.br/defesacivil` (página não encontrada). Sugestão: trocar na regra por `avisos.inmet.gov.br` e `gov.br/mdr/pt-br/assuntos/protecao-e-defesa-civil`. O Google pede fontes "válidas e funcionais".
+
+### 9.3 Sobre o item (c), página pública do site
+
+Já existe desde 06/12: <https://www.tripsol.com.br/fontes-oficiais> (e <https://painel.tripsol.com.br/fontes-oficiais>, sem login). A regra pode ser marcada como feita.
+
+### 9.4 O que a recusa de 17/12 também pede: a descrição da loja
+
+O texto do Google diz para colocar as fontes e o aviso "na descrição do app". Vale conferir, antes de reenviar, se nas cinco fichas o endereço aparece por extenso (`https://avisos.inmet.gov.br` e `https://www.gov.br/anatel`) e se o aviso de app privado está nas primeiras linhas da descrição completa, não no fim. Os textos prontos estão em `docs/traducoes-loja-play/`.
+
+### 9.5 O que ainda não existe (para não prometer na ficha)
+
+- Alertas de segurança pública por estado e alertas do Cemaden: o app só repassa alertas de tempo do INMET. A ficha não deve citar "secretarias de segurança" nem "Cemaden" como fonte de alerta.
+- Tela própria de "detalhe do alerta": o alerta abre no próprio Início (toque no título). A fonte fica visível nas duas situações.
+
+### 9.6 Arquivos novos
+
+- Android **1.15 (código 17)**: links na seção 7.1.
+- iPhone **1.15 (17)**: gerado pelo GitHub (Actions "iPhone"). Esta versão também corrige a tela ampliada e cortada no iPhone (seção "Pacote de 19/12" de `docs/REGRAS_STATUS.md`).
+- Nada foi enviado para análise: o envio é do David.
+

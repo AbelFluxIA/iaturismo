@@ -78,7 +78,7 @@ export default function AppLocalizacao() {
           )}
           <p className="m-0 font-extrabold">Para quê</p>
           <ol className="m-0 pl-5 flex flex-col gap-1 list-decimal">
-            <li>Avisos, sugestões e a Guia Sol no lugar certo.</li>
+            <li>Avisos, sugestões e a Guia no lugar certo.</li>
             <li>Estatísticas de turismo <strong>agregadas e anônimas</strong> (por exemplo, quantas pessoas visitaram uma região num mês), entregues a prefeituras, órgãos de turismo e parceiros. Nenhum relatório identifica você.</li>
           </ol>
           <p className="m-0">Você pode desligar quando quiser, aqui ou em Perfil. Desligar não muda o resto do app.</p>

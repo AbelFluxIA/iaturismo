@@ -104,7 +104,7 @@ export async function reduzirFoto(arquivo: File): Promise<Blob> {
 // Botão "Enviar fotos": escolhe várias da galeria (ou tira na hora) e manda uma a uma
 // Motivos de bloqueio do envio (a mesma regra do servidor)
 const TEXTO_BLOQUEIO: Record<MotivoBloqueio, { titulo: string; texto: string; link?: { para: string; rotulo: string } }> = {
-  sem_guia: { titulo: "Fotos do álbum são um recurso da Guia Sol", texto: "Ative a Guia na sua viagem para guardar as fotos aqui, com o comentário da Sol em cada uma.", link: { para: "/app/guia", rotulo: "Conhecer a Guia Sol" } },
+  sem_guia: { titulo: "Fotos do álbum são um recurso da Guia", texto: "Ative a Guia na sua viagem para guardar as fotos aqui, com o comentário da Sol em cada uma.", link: { para: "/app/guia", rotulo: "Conhecer a Guia" } },
   sem_viagem: { titulo: "O álbum recebe fotos durante a viagem", texto: "Quando a sua viagem começar, é só mandar as fotos por aqui ou pelo WhatsApp." },
   viagem_encerrada: { titulo: "Viagem encerrada", texto: "Você pode ver, apagar e compartilhar as fotos desta viagem, mas não enviar novas." },
 };

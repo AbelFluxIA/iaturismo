@@ -89,6 +89,7 @@
     min-width: 0;
   }
 
+
   body {
     @apply bg-background text-foreground;
     font-family: "Inter", system-ui, sans-serif;
@@ -155,3 +156,38 @@
 
 /* Botões do mapa com alvo de toque de 44px */
 .maplibregl-ctrl.maplibregl-ctrl-group button { width: 44px !important; height: 44px !important; }
+
+/* iPhone e iPad: ao tocar num campo com letra menor que 16 px, o sistema amplia a tela (15 px vira
+   ampliação de 1,07) e ela continua ampliada: a direita e a barra de baixo ficam cortadas
+   (visto em 17 e 18/12 no app da App Store). Com 16 px o sistema não amplia.
+   Seletor por atributo de propósito: escrito como classe, o Tailwind gera variantes que não existem. */
+@supports (-webkit-touch-callout: none) {
+  input, select, textarea { font-size: 16px; }
+  input[class~="text-xs"],
+  input[class~="text-sm"],
+  input[class~="text-[13px]"],
+  input[class~="text-[14px]"],
+  input[class~="text-[15px]"],
+  input[class~="!text-sm"],
+  input[class~="!text-[13px]"],
+  input[class~="!text-[14px]"],
+  input[class~="!text-[15px]"],
+  select[class~="text-xs"],
+  select[class~="text-sm"],
+  select[class~="text-[13px]"],
+  select[class~="text-[14px]"],
+  select[class~="text-[15px]"],
+  select[class~="!text-sm"],
+  select[class~="!text-[13px]"],
+  select[class~="!text-[14px]"],
+  select[class~="!text-[15px]"],
+  textarea[class~="text-xs"],
+  textarea[class~="text-sm"],
+  textarea[class~="text-[13px]"],
+  textarea[class~="text-[14px]"],
+  textarea[class~="text-[15px]"],
+  textarea[class~="!text-sm"],
+  textarea[class~="!text-[13px]"],
+  textarea[class~="!text-[14px]"],
+  textarea[class~="!text-[15px]"] { font-size: 16px !important; }
+}

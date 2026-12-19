@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { AlertTriangle, Camera, ChevronRight, ClipboardCheck, Gift, Languages, Lock, MapPin, MessageCircle, Navigation, Plus, Route, X } from "lucide-react";
+import { AlertTriangle, Camera, ChevronRight, Landmark, ClipboardCheck, Gift, Languages, Lock, MapPin, MessageCircle, Navigation, Plus, Route, X } from "lucide-react";
 import { useClientAuth } from "@/contexts/ClientAuthContext";
 import { useFeitas, useRoteiro, useViagens } from "@/contexts/ViagensContext";
 import { BotaoSOS, Carregando, btnSecundario, cartao, formatarData, Aviso, FotoOuInicial } from "@/components/app/ui";
@@ -9,6 +9,8 @@ import { useAlbum } from "@/components/app/Album";
 import { useCidade } from "@/lib/cidade";
 import { explicarSemPosicao } from "@/lib/gps";
 import AvisosDaSol from "@/components/app/AvisosDaSol";
+import { reaisBR, semCompraNoApp, textoSemCobranca } from "@/lib/loja";
+import AvisoAppPrivado from "@/components/app/AvisoAppPrivado";
 import PrazoDaGuia from "@/components/app/PrazoDaGuia";
 import PertoDeVoce from "@/components/app/PertoDeVoce";
 import AvisosNoCelular, { SinoDosAvisos } from "@/components/app/AvisosNoCelular";
@@ -53,7 +55,7 @@ function AlertaChuva({ viagem }: { viagem: Viagem }) {
       <AlertTriangle size={20} className="flex-none mt-0.5" />
       <span className="flex-1 text-sm leading-snug">
         <strong>Previsão · chuva</strong> {dia.chuva}% de chance de chuva {quando} em {nomeCurto(viagem.destination)}.
-        <span className="block text-xs opacity-80">Fonte: Open-Meteo</span>
+        <span className="block text-xs">Previsão do tempo, não é alerta oficial. Fonte: <a href="https://open-meteo.com" target="_blank" rel="noopener noreferrer" className="font-bold underline text-inherit">Open-Meteo (open-meteo.com)</a></span>
       </span>
       <button
         type="button"
@@ -172,6 +174,8 @@ export default function AppDashboard() {
   const guiaAtiva = !!profile?.hasCompanion;
   const gratis = profile?.ofertas?.gratisDuranteTeste;
   const regras = profile?.regras;
+  // Sem a palavra "grátis" dentro do app (D-326): o preço que vai valer aparece com "desconto" (RA-CLU-18)
+  const semCobranca = textoSemCobranca(semCompraNoApp(profile), `Guia por ${reaisBR(regras?.guiaPrecoDia ?? 9.9)}/dia`);
   const passada = !atual ? (viagens ?? []).find((v) => situacao(v) === "passada") ?? null : null;
   // Viagem marcada sem roteiro (RA-VIA-01): aparece no Início enquanto não houver roteiro em andamento
   const semRoteiro = !atual
@@ -208,6 +212,11 @@ export default function AppDashboard() {
       <PrazoDaGuia />
       <AvisosDaSol aoCarregar={setTemAvisoDeClima} />
       <AvisosNoCelular />
+      {/* App privado, com as fontes oficiais a um toque, já no alto do Início (RA-PRI-13a; recusa do Google de 17/12) */}
+      <Link to="/app/fontes" data-inicio-app-privado className="flex items-center gap-2 min-h-[44px] px-3 rounded-xl bg-white border border-sol-linha text-[13px] leading-tight text-sol-fundo no-underline">
+        <Landmark size={16} className="flex-none text-sol-mar" aria-hidden />
+        <span className="flex-1 min-w-0">App privado, <strong>não é órgão do governo</strong>. <span className="font-bold text-sol-mar underline">Ver fontes oficiais</span></span>
+      </Link>
 
       <nav aria-label="Atalhos" className="grid grid-cols-3 gap-2">
         {[
@@ -216,7 +225,7 @@ export default function AppDashboard() {
           { to: "/app/creditos", label: "Convide e ganhe", Icon: Gift, cadeado: false },
         ].map(({ to, label, Icon, cadeado }) => (
           <Link key={to} to={to} className={`${cartao} relative flex flex-col items-center justify-center gap-1 min-h-[64px] p-2 text-sol-fundo no-underline text-center`}>
-            {cadeado && <span className="absolute top-1.5 right-1.5 w-[22px] h-[22px] rounded-full bg-sol-sun flex items-center justify-center" aria-label="Só com a Guia Sol"><Lock size={12} strokeWidth={2.6} /></span>}
+            {cadeado && <span className="absolute top-1.5 right-1.5 w-[22px] h-[22px] rounded-full bg-sol-sun flex items-center justify-center" aria-label="Só com a Guia"><Lock size={12} strokeWidth={2.6} /></span>}
             <Icon size={22} />
             <span className="text-xs font-extrabold leading-tight">{label}</span>
           </Link>
@@ -251,15 +260,15 @@ export default function AppDashboard() {
         </section>
       )}
 
-      <section aria-label="Roteiros e Guia Sol" className={`${cartao} flex flex-col gap-3 p-4`}>
+      <section aria-label="Roteiros e Guia" className={`${cartao} flex flex-col gap-3 p-4`}>
         <div className="flex items-center gap-3">
           <span className="flex-1 text-[14px] leading-snug">
             {profile?.cota
-              ? <><strong>{Math.max(0, profile.cota.limite - profile.cota.usados)} de {profile.cota.limite} {guiaAtiva ? "roteiros" : "grátis"} disponíveis</strong> · renova domingo, 21h{gratis ? <span className="block text-xs text-sol-texto2">Período grátis, sem cobrança</span> : null}</>
+              ? <><strong>{Math.max(0, profile.cota.limite - profile.cota.usados)} de {profile.cota.limite} roteiros disponíveis</strong> · renova domingo, 21h{gratis ? <span className="block text-xs text-sol-texto2">{semCobranca}</span> : null}</>
               : gratis
-                ? <><strong>Período grátis</strong> · roteiros sem cobrança</>
+                ? <strong>{semCobranca}</strong>
                 : regras
-                  ? <><strong>{regras.roteirosGratisSemana} grátis por semana</strong> · renova domingo, 21h</>
+                  ? <><strong>{regras.roteirosGratisSemana} roteiros por semana</strong> · renova domingo, 21h</>
                   : <strong>Monte seu próximo roteiro</strong>}
           </span>
           <Link to="/app/criar" className="flex-none flex items-center gap-1.5 min-h-[44px] px-4 rounded-[14px] border-[1.5px] border-sol-mar text-sol-mar text-sm font-extrabold no-underline">
@@ -272,7 +281,7 @@ export default function AppDashboard() {
         >
           <MessageCircle size={22} className="flex-none" />
           <span className="flex-1 flex flex-col">
-            <span className="text-[16px] font-extrabold leading-tight">{guiaAtiva ? "Guia Sol ativa" : "Contratar Guia Sol"}</span>
+            <span className="text-[16px] font-extrabold leading-tight">{guiaAtiva ? "Guia ativa" : "Contratar a Guia"}</span>
             <span className="text-[13px] font-semibold">{guiaAtiva ? (profile?.guia?.liberadaAte && !(profile.guia.ate && profile.guia.ate > profile.guia.liberadaAte) ? `Liberada até ${formatarData(profile.guia.liberadaAte)}` : profile?.guia?.ate ? `Até ${formatarData(profile.guia.ate)} · Falar com a Guia` : "Falar com a Guia") : profile?.guia?.terminouEm ? `Terminou em ${formatarData(profile.guia.terminouEm)} · Assinar de novo` : profile?.ofertas?.guiaPreco ?? "Uma guia em tempo real na viagem"}</span>
           </span>
           <ChevronRight size={20} className="flex-none" />
@@ -287,6 +296,8 @@ export default function AppDashboard() {
 
       {/* Lugares perto de onde a pessoa está: no fim do Início (pedido de quem testou) */}
       <PertoDeVoce />
+
+      <AvisoAppPrivado curto />
       </div>
       </div>
     </div>

@@ -15,7 +15,7 @@ function jaPediuLocalizacao() {
   return false;
 }
 
-// Barra (RA-NAV-01): Início · Roteiros · [Hoje ou Criar roteiro] · Guia Sol · Sol.
+// Barra (RA-NAV-01): Início · Roteiros · [Hoje ou Criar roteiro] · Guia · Sol.
 // O Tradutor abre pelo Início e pela conversa da Guia; o SOS fica no cabeçalho
 // do Início; o Perfil abre pelo avatar.
 
@@ -191,7 +191,7 @@ export default function AppLayout() {
   const caminho = pathname.replace(/\/+$/, "") || "/app";
   const { isDemo, logout, profile } = useClientAuth();
   const navigate = useNavigate();
-  // A conversa ocupa a altura exata da tela (aba Sol e aba Guia Sol com a Guia ativa)
+  // A conversa ocupa a altura exata da tela (aba Sol e aba Guia com a Guia ativa)
   const telaCheia = caminho === "/app/chat";
   // A tela da Guia (Guia ativa) também é de painel; a oferta da Guia, não
   const painel = TELAS_DE_PAINEL.test(caminho) || (caminho === "/app/guia" && !!profile?.hasCompanion && !search.includes("renovar=1"));

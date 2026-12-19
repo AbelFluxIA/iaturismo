@@ -28,7 +28,7 @@ export default function VisaoGeral({ ir }: { ir: (aba: AbaAdmin, extra?: Record<
         <Numero rotulo="Roteiros prontos" valor={numero(d.roteiros.prontos)} detalhe={`${d.roteiros.prontos7} em 7 dias · ${d.roteiros.incompletos} pedidos que não terminaram`} />
         <Numero rotulo="Erros em 24 h" valor={numero(d.ultimas24h.erros)} tom={d.ultimas24h.erros ? "erro" : "ok"} detalhe={<button type="button" className="font-bold text-sol-mar underline" onClick={() => ir("logs", { nivel: "problemas" })}>{d.ultimas24h.avisos} avisos · ver logs</button>} />
         <Numero rotulo="Cadastro no app" valor={`${u.cadastroConcluido} de ${u.cadastroIniciado}`} detalhe="concluíram o cadastro" />
-        <Numero rotulo="Guia Sol ativa" valor={numero(u.guias)} detalhe={d.modoGratis ? "modo grátis de teste ligado" : undefined} />
+        <Numero rotulo="Guia ativa" valor={numero(u.guias)} detalhe={d.modoGratis ? "modo grátis de teste ligado" : undefined} />
         <Numero rotulo="Pagamentos" valor={pagos ? reais(pagos.centavos) : "R$ 0,00"} detalhe={d.pagamentos.length ? d.pagamentos.map((p) => `${p.n} ${PAG[p.status] ?? p.status}`).join(" · ") : "nenhuma cobrança ainda"} />
         <Numero rotulo="Entradas no app (7 dias)" valor={numero(d.logins7d.entraram)} tom={d.logins7d.falhas > d.logins7d.entraram ? "aviso" : undefined} detalhe={`${d.logins7d.codigos} códigos enviados · ${d.logins7d.falhas} tentativas sem sucesso`} />
       </div>

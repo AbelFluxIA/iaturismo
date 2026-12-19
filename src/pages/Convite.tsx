@@ -9,5 +9,5 @@ export default function Convite() {
   try { logado = !!localStorage.getItem("sol_client_token"); } catch { /* sem armazenamento */ }
   if (logado) return <Navigate to="/app" replace />;
   if (codigo) guardarConvite(codigo);
-  return <Navigate to="/app/entrar" replace state={{ aviso: "Você foi convidado para a Sol! Entre com o seu WhatsApp e ganhe 1 dia de Guia Sol na sua próxima viagem." }} />;
+  return <Navigate to="/app/entrar" replace state={{ aviso: "Você foi convidado para a Sol! Entre com o seu WhatsApp e ganhe 1 dia de Guia na sua próxima viagem." }} />;
 }

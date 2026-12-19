@@ -4,7 +4,7 @@ import { LockKeyhole, LockKeyholeOpen } from "lucide-react";
 import { API_URL, useClientAuth } from "@/contexts/ClientAuthContext";
 
 // Só para as contas de administração: "Desbloquear recursos".
-// Ligado: roteiros sem limite e sem cobrança, Guia Sol ativa sem pagamento, conversa sem limite e os
+// Ligado: roteiros sem limite e sem cobrança, Guia ativa sem pagamento, conversa sem limite e os
 // recursos da V2 visíveis. Desligado: a conta volta a funcionar como a de um usuário comum.
 export function ModoEquipe() {
   const { profile, token, refreshProfile } = useClientAuth();
@@ -45,7 +45,7 @@ export function ModoEquipe() {
       </div>
       <p className="m-0 text-[13px] leading-snug">
         {ligado
-          ? "Roteiros sem limite e sem cobrança, Guia Sol ativa sem pagamento, conversa sem limite diário e os recursos da V2 liberados."
+          ? "Roteiros sem limite e sem cobrança, Guia ativa sem pagamento, conversa sem limite diário e os recursos da V2 liberados."
           : "Sua conta está funcionando como a de qualquer pessoa: cota semanal, cobrança e Guia só com pagamento. Ligue para testar tudo sem limite."}
       </p>
       {ligado && profile.equipe?.v2 && <Link to="/app/v2" className="self-start min-h-[36px] flex items-center text-[13px] font-bold text-sol-mar underline">Abrir os recursos da V2</Link>}

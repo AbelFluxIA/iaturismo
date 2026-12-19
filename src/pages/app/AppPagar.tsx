@@ -17,8 +17,8 @@ interface Pagamento {
 }
 const reais = (c: number) => `R$ ${(c / 100).toFixed(2).replace(".", ",")}`;
 const descricao = (p: Pagamento) =>
-  p.tipo === "guia_mes" ? "Guia Sol por 30 dias"
-  : p.tipo === "guia_dia" ? `Guia Sol por ${p.dias} ${p.dias === 1 ? "dia" : "dias"}`
+  p.tipo === "guia_mes" ? "Guia por 30 dias"
+  : p.tipo === "guia_dia" ? `Guia por ${p.dias} ${p.dias === 1 ? "dia" : "dias"}`
   : `Roteiro: ${p.dias} ${p.dias === 1 ? "dia" : "dias"} a mais`;
 
 export default function AppPagar() {
@@ -74,7 +74,7 @@ export default function AppPagar() {
   if (semCompra) {
     return (
       <div className="flex flex-col">
-        <TopBar title="Guia Sol" back="/app" />
+        <TopBar title="Guia" back="/app" />
         <div className="flex flex-col gap-3 px-5">
           <Aviso>A compra não está disponível neste app.</Aviso>
           <Link to="/app" className={`${btnPrimario} no-underline`}>Voltar ao início</Link>
@@ -95,9 +95,9 @@ export default function AppPagar() {
             <div className="flex justify-center mt-6"><span className="w-20 h-20 rounded-full bg-sol-ok-claro text-sol-ok flex items-center justify-center"><Check size={40} strokeWidth={3} /></span></div>
             <h1 className="m-0 text-center font-display font-extrabold text-[26px] leading-tight">Pagamento confirmado</h1>
             <p className="m-0 text-center text-[15px] text-sol-texto2">
-              {p.tipo === "roteiro" ? "A Sol já está montando o seu roteiro. Ele aparece em Roteiros em cerca de um minuto." : "A Guia Sol está ativa. É só chamar durante a viagem."}
+              {p.tipo === "roteiro" ? "A Sol já está montando o seu roteiro. Ele aparece em Roteiros em cerca de um minuto." : "A Guia está ativa. É só chamar durante a viagem."}
             </p>
-            <Link to={p.tipo === "roteiro" ? "/app/roteiro" : "/app/guia"} className={`${btnPrimario} mt-4 no-underline`}>{p.tipo === "roteiro" ? "Ver meus roteiros" : "Abrir a Guia Sol"}</Link>
+            <Link to={p.tipo === "roteiro" ? "/app/roteiro" : "/app/guia"} className={`${btnPrimario} mt-4 no-underline`}>{p.tipo === "roteiro" ? "Ver meus roteiros" : "Abrir a Guia"}</Link>
             <Link to="/app" className={`${btnSecundario} no-underline`}>Ir para o Início</Link>
           </>
         ) : p && (

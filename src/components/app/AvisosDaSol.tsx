@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { ChevronDown, Megaphone, TriangleAlert, Ticket, X } from "lucide-react";
+import { ChevronDown, ExternalLink, Megaphone, TriangleAlert, Ticket, X } from "lucide-react";
 import { useClientAuth, API_URL } from "@/contexts/ClientAuthContext";
 import { ehLinkOficial } from "@/lib/fontesOficiais";
 
 // "https://avisos.inmet.gov.br/..." → "INMET (avisos.inmet.gov.br)"
-const nomeDaFonte = (link: string) => { const h = new URL(link).hostname.replace(/^www\./, ""); return /inmet\.gov\.br$/.test(h) ? `INMET (${h})` : h; };
+const nomeDaFonte = (link: string) => { try { const h = new URL(link).hostname.replace(/^www\./, ""); return /inmet\.gov\.br$/.test(h) ? `INMET (${h})` : h; } catch { return "abrir"; } };
 
-// Avisos no Início: comunicados da equipe (por cidade) e avisos automáticos da Guia Sol
+// Avisos no Início: comunicados da equipe (por cidade) e avisos automáticos da Guia
 // (alerta de tempo, evento hoje na cidade, parada do roteiro que consta fechada).
 // Cada aviso aparece SÓ COM O TÍTULO; o toque abre o texto e o link (pedido de quem testou:
 // três avisos abertos empurravam o resto da tela para baixo). A pessoa dispensa com o X.
@@ -87,8 +87,15 @@ export default function AvisosDaSol({ aoCarregar }: { aoCarregar?: (temClima: bo
         const Icone = a.tipo === "evento" ? Ticket : a.nivel === "info" ? Megaphone : TriangleAlert;
         const externo = !!a.link && /^https:\/\//.test(a.link);
         const interno = !!a.link && a.link.startsWith("/app");
-        const oficial = externo && ehLinkOficial(a.link);
+        // "Alerta oficial" é só o de tempo que veio de um órgão público (INMET). Evento achado num site
+        // de prefeitura continua sendo um evento, não um alerta (visto em 18/12: festa natalina rotulada como alerta oficial).
+        const oficial = externo && a.tipo === "clima" && ehLinkOficial(a.link);
         const estaAberto = aberto === a.id;
+        const rotulo = oficial ? "Alerta oficial repassado pela Sol"
+          : a.origem === "equipe" ? "Comunicado da equipe Sol"
+          : a.tipo === "evento" ? "Evento achado pela Sol. Confirme na fonte antes de ir"
+          : a.tipo === "clima" ? "Previsão do tempo (Open-Meteo). Não é alerta oficial"
+          : "Aviso da Guia";
         return (
           <article key={a.id} id={`aviso-${a.id}`} role={a.nivel === "info" ? "status" : "alert"} className={`relative rounded-2xl border ${ESTILO[a.nivel] ?? ESTILO.info}`}>
             <button
@@ -102,12 +109,19 @@ export default function AvisosDaSol({ aoCarregar }: { aoCarregar?: (temClima: bo
               <strong className="flex-1 min-w-0 text-[15px] leading-tight break-words">{a.titulo}</strong>
               <ChevronDown size={18} className={`flex-none transition-transform ${estaAberto ? "rotate-180" : ""}`} aria-hidden />
             </button>
+            {/* A fonte fica sempre à vista, mesmo com o aviso fechado (RA-ALE-09): órgão e link que abre o site original */}
+            {externo && (oficial || a.tipo === "evento") && (
+              <a href={a.link!} target="_blank" rel="noopener noreferrer" data-fonte-do-aviso className="min-h-[36px] flex items-center gap-1.5 pl-[44px] pr-3.5 pb-1.5 text-[13px] font-bold underline text-inherit">
+                <ExternalLink size={14} className="flex-none" aria-hidden />
+                <span className="min-w-0 break-all">{oficial ? "Fonte oficial" : "Fonte"}: {nomeDaFonte(a.link!)}</span>
+              </a>
+            )}
             {estaAberto && (
               <div id={`aviso-texto-${a.id}`} className="flex flex-col gap-1 pl-[44px] pr-3.5 pb-3">
                 <span className="text-[13px] leading-snug break-words">{a.texto}</span>
                 <span className="flex flex-wrap items-center gap-x-3 text-xs">
-                  <span className="opacity-80">{oficial ? "Alerta oficial repassado pela Sol" : a.origem === "equipe" ? "Comunicado da equipe Sol" : a.tipo === "evento" ? "Achado pela Sol" : "Aviso da Guia Sol"}</span>
-                  {externo && <a href={a.link!} target="_blank" rel="noopener noreferrer" className="min-h-[32px] flex items-center font-bold underline">{oficial ? `Fonte oficial: ${nomeDaFonte(a.link!)}` : a.tipo === "evento" ? "Ver a fonte" : "Saber mais"}</a>}
+                  <span className="opacity-80">{rotulo}</span>
+                  {externo && !oficial && a.tipo !== "evento" && <a href={a.link!} target="_blank" rel="noopener noreferrer" className="min-h-[32px] flex items-center font-bold underline">Saber mais</a>}
                   {interno && <Link to={a.link!} className="min-h-[32px] flex items-center font-bold underline">{a.tipo === "roteiro" ? "Ver e trocar a atividade" : "Abrir"}</Link>}
                 </span>
               </div>

@@ -19,7 +19,7 @@ export default function AppNotificacoes() {
       <TopBar title="Notificações" back="/app/perfil" />
       <div className="flex flex-col gap-3 px-5 pt-2 pb-6">
         {!profile?.hasCompanion ? (
-          <Aviso>Os avisos no celular fazem parte da Guia Sol: eles acompanham a sua viagem em tempo real.</Aviso>
+          <Aviso>Os avisos no celular fazem parte da Guia: eles acompanham a sua viagem em tempo real.</Aviso>
         ) : estado === "indisponivel" ? (
           <Aviso>{ehNativo ? "Neste app, os avisos aparecem no Início enquanto ele está aberto. Avisos com o app fechado ainda não estão disponíveis aqui." : "Este navegador não recebe avisos com o app fechado. No celular, abra o app pelo Chrome (Android) ou adicione à tela inicial (iPhone)."}</Aviso>
         ) : (

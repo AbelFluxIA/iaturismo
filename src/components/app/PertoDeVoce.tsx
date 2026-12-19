@@ -6,7 +6,7 @@ import { cartao } from "@/components/app/ui";
 import { posicaoAtual, posicaoSePermitida, type Coord } from "@/lib/geo";
 import { explicarSemPosicao } from "@/lib/gps";
 
-// "Perto de você agora" (Guia Sol): lugares abertos perto da pessoa, escolhidos pelo
+// "Perto de você agora" (Guia): lugares abertos perto da pessoa, escolhidos pelo
 // perfil e pela hora do dia. Vem do Google Maps na hora (não fica guardado) e mostra o
 // crédito "Google Maps". Sem a Guia aparece o cartão com cadeado.
 
@@ -53,11 +53,11 @@ export default function PertoDeVoce({ pedirAoAbrir = false }: { pedirAoAbrir?: b
 
   if (!guia) {
     return (
-      <Link to="/app/guia/comparar" aria-label="Perto de você agora, recurso da Guia Sol" className={`${cartao} relative flex items-center gap-3 p-4 text-sol-fundo no-underline`}>
+      <Link to="/app/guia/comparar" aria-label="Perto de você agora, recurso da Guia" className={`${cartao} relative flex items-center gap-3 p-4 text-sol-fundo no-underline`}>
         <span className="flex-none w-11 h-11 rounded-xl bg-sol-creme flex items-center justify-center"><MapPin size={22} /></span>
         <span className="flex-1 min-w-0 flex flex-col gap-0.5">
           <span className="text-[15px] font-extrabold">Perto de você agora</span>
-          <span className="text-[13px] leading-snug text-sol-texto2">Com a Guia Sol: lugares abertos por perto, eventos do dia e avisos durante a viagem.</span>
+          <span className="text-[13px] leading-snug text-sol-texto2">Com a Guia: lugares abertos por perto, eventos do dia e avisos durante a viagem.</span>
         </span>
         <span className="flex-none w-7 h-7 rounded-full bg-sol-sun flex items-center justify-center"><Lock size={14} strokeWidth={2.4} /></span>
       </Link>
