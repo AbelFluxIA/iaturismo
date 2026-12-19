@@ -9,7 +9,7 @@ interface Reporte {
   referencia: { texto?: string; foto?: string; viagem?: string; diario?: string; roteiro?: string; criador?: string; dica?: string; onde?: string };
   criadoEm: string; resolvidoEm: string | null; resolvidoPor: string | null; nota: string | null;
 }
-const ALVO: Record<string, string> = { resposta: "Resposta da Sol", foto: "Foto do álbum", foto_compartilhada: "Foto de viagem compartilhada", pagina_publica: "Página pública (denúncia)", dica: "Dica de viajante (denúncia)" };
+const ALVO: Record<string, string> = { resposta: "Resposta da Sol", foto: "Foto do álbum", foto_compartilhada: "Foto de viagem compartilhada", pagina_publica: "Página pública (denúncia)", dica: "Dica de viajante (denúncia)", grupo: "Sugestão em roteiro em grupo (denúncia)" };
 
 export default function Reportes({ ir }: { ir: (aba: AbaAdmin, extra?: Record<string, string>) => void }) {
   const { token } = useClientAuth();

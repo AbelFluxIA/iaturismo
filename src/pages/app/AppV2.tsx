@@ -22,6 +22,7 @@ export default function AppV2() {
 
   // Só criador aprovado (ou a equipe com os recursos desbloqueados, para testar) publica roteiro numa página aberta
   const [criador, setCriador] = useState<string | null>(null);
+  const [grupos, setGrupos] = useState<{ codigo: string; itineraryId: string | null; dono: boolean; fechado: boolean; destino: string; chegada: string | null; pessoas: number }[]>([]);
   const v2 = temV2(profile);
   const podePublicar = equipeV2(profile) || criador === "aprovado";
 
@@ -37,6 +38,8 @@ export default function AppV2() {
     void carregar();
     fetch(`${API_URL}/api/app/v2/criador`, { headers: { Authorization: `Bearer ${token}` } })
       .then((r) => (r.ok ? r.json() : null)).then((d) => setCriador(d?.estado ?? "nenhum")).catch(() => setCriador("nenhum"));
+    fetch(`${API_URL}/api/app/v2/grupos`, { headers: { Authorization: `Bearer ${token}` } })
+      .then((r) => (r.ok ? r.json() : null)).then((d) => setGrupos(Array.isArray(d?.grupos) ? d.grupos : [])).catch(() => { /* a seção mostra só os botões de criar */ });
   }, [v2, carregar, token]);
 
   if (profile && !v2) return <Navigate to="/app/perfil" replace />;
@@ -77,6 +80,24 @@ export default function AppV2() {
             </Link>
           ))}
           <p className="m-0 text-xs text-sol-texto2">No Álbum, o botão “Tirar foto para a Sol” abre a câmera e a foto vai direto para o álbum da viagem.</p>
+        </section>
+
+        <section className="flex flex-col gap-2.5" data-secao-grupos>
+          <h2 className="m-0 text-base font-extrabold">Roteiro em grupo</h2>
+          <p className="m-0 text-sm leading-snug text-sol-texto2">Convide por link quem vai viajar junto. Cada pessoa sugere paradas e vota; você decide, fecha a versão final e vê quem confirmou.</p>
+          {grupos.map((g) => (
+            <Link key={g.codigo} to={`/app/v2/grupo/${g.codigo}`} className={`${cartao} flex items-center justify-between gap-3 p-4 no-underline text-sol-fundo`}>
+              <span className="flex flex-col min-w-0"><strong className="text-[15px] [overflow-wrap:anywhere]">{nomeCurto(g.destino) || "Roteiro"}</strong><span className="text-xs text-sol-texto2">{g.dono ? "Grupo seu" : "Você participa"} · {g.pessoas} {g.pessoas === 1 ? "pessoa" : "pessoas"}{g.fechado ? " · versão final" : ""}</span></span>
+              <span className="flex-none text-sm font-bold text-sol-mar">Abrir</span>
+            </Link>
+          ))}
+          {prontos.filter((v) => !grupos.some((g) => g.itineraryId === v.id)).map((v) => (
+            <Link key={v.id} to={`/app/v2/grupo/roteiro/${v.id}`} className={`${cartao} flex items-center justify-between gap-3 p-4 no-underline text-sol-fundo`}>
+              <span className="flex flex-col min-w-0"><strong className="text-[15px] [overflow-wrap:anywhere]">{nomeCurto(v.destination) || "Roteiro"}</strong><span className="text-xs text-sol-texto2">{v.arrivalDate ? formatarData(v.arrivalDate) : ""}</span></span>
+              <span className="flex-none text-sm font-bold text-sol-mar">Montar em grupo</span>
+            </Link>
+          ))}
+          {prontos.length === 0 && grupos.length === 0 && <p className={`${cartao} m-0 p-4 text-sm text-sol-texto2`}>Você ainda não tem roteiro pronto para montar em grupo.</p>}
         </section>
 
         <section className="flex flex-col gap-2.5">

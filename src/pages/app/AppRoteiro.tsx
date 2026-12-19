@@ -1,6 +1,6 @@
 import { useEffect, useState, lazy, Suspense } from "react";
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import {
+import { Users,
   BookOpen, Camera, Check, ChevronLeft, ChevronRight, ClipboardCheck, Download, LocateFixed, Lock, Map as MapIcon, MessageCircle, Pencil, Phone, Plus, Route, Share2, CloudSun, Star, Trash2, X,
 } from "lucide-react";
 import { EstimativaDaViagem, EstimativaDoDia, type Estimativa } from "@/components/app/EstimativaGastos";
@@ -791,6 +791,11 @@ function AbaInfo({ destino, chegada, saida, pdfUrl, chave, roteiroId, estimativa
         {temV2(profile) && chave && (
           <Link to={`/app/v2/diario/${encodeURIComponent(chave)}`} className="flex items-center gap-3 min-h-[52px] px-4 border-b border-[#F0E9DD] text-sol-fundo no-underline">
             <BookOpen size={20} /><span className="flex-1 text-[15px] font-semibold">Diário da viagem</span><span className="text-sm text-sol-texto2">Fotos e notas</span><ChevronRight size={18} className="text-sol-texto2" />
+          </Link>
+        )}
+        {temV2(profile) && chave && (
+          <Link to={`/app/v2/grupo/roteiro/${encodeURIComponent(chave)}`} className="flex items-center gap-3 min-h-[52px] px-4 border-b border-[#F0E9DD] text-sol-fundo no-underline">
+            <Users size={20} /><span className="flex-1 text-[15px] font-semibold">Montar em grupo</span><span className="text-sm text-sol-texto2">Convidar e votar</span><ChevronRight size={18} className="text-sol-texto2" />
           </Link>
         )}
         {urlSegura(pdfUrl) && (
