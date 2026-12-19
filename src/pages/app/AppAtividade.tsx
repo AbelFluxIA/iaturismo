@@ -4,6 +4,7 @@ import { BadgeCheck, Check, Lock, MapPin, RefreshCw, Route, ThumbsDown, ThumbsUp
 import { useClientAuth, API_URL } from "@/contexts/ClientAuthContext";
 import { AbrirRota } from "@/components/app/AbrirRota";
 import { FotoParada, localDaParada } from "@/components/app/FotoParada";
+import DicasDoLugar from "@/components/app/DicasDoLugar";
 import { atualizarRoteiroGuardado, useFeitas, useRoteiro, useViagens } from "@/contexts/ViagensContext";
 import { Carregando, TopBar, Vazio, btnPrimario, btnSecundario, cartao } from "@/components/app/ui";
 import { queryDoMapa } from "@/lib/geo";
@@ -259,6 +260,9 @@ export default function AppAtividade() {
             <button type="button" aria-label="Não gostei" aria-pressed={nota === -1} onClick={() => avaliar(-1)} className={`flex-none w-12 h-12 rounded-xl border-[1.5px] flex items-center justify-center ${nota === -1 ? "bg-sol-sos border-sol-sos text-white" : "bg-white border-sol-borda text-sol-fundo"}`}><ThumbsDown size={20} /></button>
           </div>
         )}
+
+        {/* V2 · DIC: dicas de quem esteve no lugar (a linha "Ponto de partida do dia" não é um lugar) */}
+        {id && destino && !/^[^\p{L}\d]*ponto de partida/iu.test(atv.name) && <DicasDoLugar lugar={atv.name} cidade={destino} />}
 
         <button
           type="button"
