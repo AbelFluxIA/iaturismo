@@ -4,6 +4,7 @@ import { Bell, BellRing } from "lucide-react";
 import { useClientAuth } from "@/contexts/ClientAuthContext";
 import { cartao } from "@/components/app/ui";
 import { desligarPush, estadoDoPush, ligarPush, type EstadoPush } from "@/lib/push";
+import { ehNativo } from "@/lib/nativo";
 
 // Convite para ligar os avisos no celular (com o app fechado), para quem tem a Guia.
 // - padrão: cartão em destaque (Início e "roteiro pronto"), enquanto a pessoa não ligou. "Agora não"
@@ -36,8 +37,14 @@ export function useEstadoDosAvisos(): [EstadoPush | null, (e: EstadoPush) => voi
   return [estado, (e) => { setEstado(e); window.dispatchEvent(new Event(MUDOU)); }];
 }
 
+// Apps de loja: lembretes agendados no próprio celular, para todo mundo (com ou sem a Guia)
+const explicacaoNativa = (estado: EstadoPush) =>
+  estado === "bloqueado" ? "As notificações estão bloqueadas para a Sol neste celular. Libere nos ajustes do celular, em Sol > Notificações, e volte aqui."
+    : estado === "ligado" ? "Os lembretes da viagem chegam neste celular mesmo com o app fechado: véspera, resumo da manhã e 30 minutos antes de cada parada, das 7h às 22h."
+    : "Receba no celular, mesmo com o app fechado: lembrete na véspera da viagem, resumo da manhã e aviso 30 minutos antes de cada parada.";
 const explicacao = (estado: EstadoPush) =>
-  estado === "precisa-instalar" ? "No iPhone, os avisos chegam quando o app está na tela inicial: toque em Compartilhar e em \"Adicionar à Tela de Início\", abra o app por lá e volte aqui."
+  ehNativo ? explicacaoNativa(estado)
+    : estado === "precisa-instalar" ? "No iPhone, os avisos chegam quando o app está na tela inicial: toque em Compartilhar e em \"Adicionar à Tela de Início\", abra o app por lá e volte aqui."
     : estado === "bloqueado" ? "As notificações estão bloqueadas para o app neste celular. Libere nos ajustes do navegador (ou do celular) e volte aqui."
     : estado === "ligado" ? "Avisos da viagem chegam neste celular mesmo com o app fechado: no máximo 3 por dia, das 8h às 21h."
     : "Receba no celular, mesmo com o app fechado: alerta de chuva forte, lugar do roteiro fechado e o resumo da manhã. No máximo 3 por dia, das 8h às 21h.";
@@ -49,13 +56,13 @@ export default function AvisosNoCelular({ compacto = false }: { compacto?: boole
   const [aviso, setAviso] = useState<string | null>(null);
   const [dispensado, setDispensado] = useState(dispensadoAgora);
 
-  if (!token || !profile?.hasCompanion || !estado || estado === "indisponivel") return null;
+  if (!token || (!profile?.hasCompanion && !ehNativo) || !estado || estado === "indisponivel") return null;
   if (!compacto && (estado === "ligado" || dispensado) && !aviso) return null;
 
   async function ligar() {
     setOcupado(true); setAviso(null);
     const r = await ligarPush(token!);
-    setAviso(r.erro ?? (r.estado === "ligado" ? "Pronto. Mandei um aviso de teste para este celular." : null));
+    setAviso(r.erro ?? (r.estado === "ligado" ? (ehNativo ? "Pronto. Um aviso de teste aparece em alguns segundos." : "Pronto. Mandei um aviso de teste para este celular.") : null));
     setEstado(r.estado);
     setOcupado(false);
   }
@@ -95,7 +102,7 @@ export default function AvisosNoCelular({ compacto = false }: { compacto?: boole
           <span aria-hidden className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-sol-sos border-2 border-sol-fundo" />
         </span>
         <div className="flex-1 min-w-0 flex flex-col gap-1">
-          <strong className="font-display font-extrabold text-[19px] leading-tight">{estado === "desligado" ? "Ligue os avisos da sua viagem" : "Avisos da viagem no celular"}</strong>
+          <strong className="font-display font-extrabold text-[19px] leading-tight">{estado === "desligado" ? (ehNativo ? "Ligue os lembretes da sua viagem" : "Ligue os avisos da sua viagem") : "Avisos da viagem no celular"}</strong>
           <span className="text-[14px] leading-snug text-sol-azul-suave">{explicacao(estado)}</span>
         </div>
       </div>
@@ -114,7 +121,7 @@ export default function AvisosNoCelular({ compacto = false }: { compacto?: boole
 export function SinoDosAvisos() {
   const { token, profile } = useClientAuth();
   const [estado] = useEstadoDosAvisos();
-  if (!token || !profile?.hasCompanion || !estado || estado === "indisponivel") return null;
+  if (!token || (!profile?.hasCompanion && !ehNativo) || !estado || estado === "indisponivel") return null;
   const ligado = estado === "ligado";
   return (
     <Link to="/app/notificacoes" aria-label={ligado ? "Notificações: avisos ligados" : "Notificações: avisos desligados, toque para ligar"} className="relative flex-none flex items-center justify-center w-11 h-11 rounded-full bg-white border-[1.5px] border-sol-borda text-sol-fundo no-underline">

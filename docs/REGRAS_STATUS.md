@@ -914,3 +914,25 @@ Também saiu "Grátis para começar" das páginas públicas de roteiro e de diá
 - **TODO-678** (o que a conta comum faz no lugar do roteiro público): hoje ela envia o roteiro pelo link de sempre e pode publicar o diário.
 
 **Áreas da V2 ainda não construídas** (cada uma depende de conta, chave ou decisão de fora): grupos (GRU), dicas dos viajantes (DIC), Instagram (INS), widget (WID), vídeos do YouTube nos lugares (VID), venda de roteiros (MKT/VEN), voz (VOZ), voo (VOO), parceiros de reserva (INT), entrar com conta Google ou Apple (CTA), compra pela loja, até 3 responsáveis por menor (RA-V2-11), perfil público e encontros (Futuro).
+
+## Lembretes da viagem nos apps de loja (19/12, pedido do Abel: notificações no Android e no iPhone)
+
+Versão do app: **1.17 (código 19)**, Android e iPhone.
+
+Até a 1.16, os apps de loja não mostravam nenhuma notificação com o app fechado (só o navegador mostrava). A partir da 1.17:
+
+| O que chega no celular, com o app fechado | Quando |
+|---|---|
+| "Amanhã começa a sua viagem para ..." | Véspera, às 18h |
+| "Hoje em ...: N paradas. A primeira é às ..." | Cada dia de viagem, às 7h30 |
+| "Às 14:30: nome da parada" com o deslocamento | 30 minutos antes de cada parada com hora marcada |
+| "Como foi ...? Monte o diário da viagem" | Dia seguinte ao fim, às 10h |
+
+- São lembretes agendados no próprio celular (plugin oficial de notificações locais), para todas as contas, com ou sem a Guia (RA-ALE-07: avisos de Viagem funcionam para todos).
+- A permissão só é pedida quando a pessoa toca em "Ligar avisos" (Início ou Perfil → Notificações), nunca na abertura do app. Desliga no mesmo lugar.
+- Silêncio das 22h às 7h (RA-ALE-07). O toque no lembrete abre a tela certa do app.
+- O app refaz a agenda toda vez que é aberto; mudou o roteiro, mudam os lembretes.
+
+**O que ainda não chega nos apps de loja com o app fechado:** os avisos mandados pelo servidor (Alerta Severo, chuva forte, lugar fechado, evento do dia). Esses dependem do serviço de notificações do Google (Firebase) e do da Apple, e cada um precisa de uma chave criada na conta da empresa. No navegador (painel.tripsol.com.br) esses avisos já chegam. Enquanto as chaves não existem, nos apps de loja eles aparecem no Início ao abrir o app, e a tela de Notificações diz isso.
+
+**Widget da tela inicial (WID):** ainda não construído. É código nativo próprio em cada sistema (não é a tela do app) e, no iPhone, exige um cadastro extra na conta da Apple.

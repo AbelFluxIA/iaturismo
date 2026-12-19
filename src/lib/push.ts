@@ -1,8 +1,12 @@
 import { API_URL } from "@/contexts/ClientAuthContext";
 import { ehNativo } from "@/lib/nativo";
+import { desligarLembretes, estadoDosLembretes, ligarLembretes } from "@/lib/lembretes";
 
-// Avisos no celular com o app fechado, pelo PWA (web push). Não vale para o app das lojas
-// (lá depende do Firebase). No iPhone só funciona com o app adicionado à tela inicial (iOS 16.4+).
+// Avisos no celular com o app fechado.
+// - Navegador/PWA: web push, mandado pelo servidor. No iPhone só com o app adicionado à tela inicial (iOS 16.4+).
+// - Apps de loja (Android e iPhone): lembretes da viagem agendados no próprio celular (lib/lembretes).
+//   Os avisos mandados pelo servidor com o app fechado (chuva forte, lugar fechado) dependem das chaves
+//   de notificação do Google (Firebase) e da Apple, que ainda não existem.
 
 export type EstadoPush = "indisponivel" | "precisa-instalar" | "bloqueado" | "desligado" | "ligado";
 
@@ -10,6 +14,7 @@ const iphone = () => /iphone|ipad|ipod/i.test(navigator.userAgent);
 const instalado = () => window.matchMedia?.("(display-mode: standalone)").matches || (navigator as unknown as { standalone?: boolean }).standalone === true;
 
 export async function estadoDoPush(): Promise<EstadoPush> {
+  if (ehNativo) return estadoDosLembretes();
   if (ehNativo || !("serviceWorker" in navigator) || !("Notification" in window)) return iphone() && !ehNativo && !instalado() ? "precisa-instalar" : "indisponivel";
   if (!("PushManager" in window)) return iphone() && !instalado() ? "precisa-instalar" : "indisponivel";
   if (Notification.permission === "denied") return "bloqueado";
@@ -30,6 +35,7 @@ function bytesDaChave(base64: string): Uint8Array {
 // Pede a permissão (precisa vir de um toque da pessoa), inscreve o aparelho e avisa o servidor.
 // Devolve o novo estado e, se falhar, o motivo em palavras simples.
 export async function ligarPush(token: string): Promise<{ estado: EstadoPush; erro?: string }> {
+  if (ehNativo) { const r = await ligarLembretes(); if (r.estado === "ligado") window.dispatchEvent(new Event("sol-lembretes")); return r; }
   try {
     const permissao = await Notification.requestPermission();
     if (permissao !== "granted") return { estado: permissao === "denied" ? "bloqueado" : "desligado", erro: "Você não permitiu as notificações. Dá para liberar depois nos ajustes do celular." };
@@ -47,6 +53,7 @@ export async function ligarPush(token: string): Promise<{ estado: EstadoPush; er
 }
 
 export async function desligarPush(token: string): Promise<EstadoPush> {
+  if (ehNativo) return desligarLembretes();
   try {
     const reg = await navigator.serviceWorker.getRegistration();
     const s = reg ? await reg.pushManager.getSubscription() : null;

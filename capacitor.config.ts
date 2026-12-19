@@ -22,6 +22,11 @@ const config: CapacitorConfig = {
       androidScaleType: 'CENTER_CROP',
       showSpinner: false,
     },
+    // Lembretes da viagem (notificações agendadas no próprio celular): ícone e cor da Sol no Android
+    LocalNotifications: {
+      smallIcon: 'ic_stat_sol',
+      iconColor: '#0B5F8A',
+    },
   },
 };
 

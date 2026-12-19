@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Navigate, Outlet, Link, useLocation, useNavigate } from "react-router-dom";
 import { useClientAuth } from "@/contexts/ClientAuthContext";
+import LembretesDaViagem from "@/components/app/LembretesDaViagem";
 import { ViagensProvider, useViagens } from "@/contexts/ViagensContext";
 import { RastreioViagem } from "@/lib/localizacao";
 import CentralBugs from "@/components/app/CentralBugs";
@@ -256,6 +257,7 @@ export default function AppLayout() {
         </div>
         <CentralBugs />
         <RastreioViagem />
+        <LembretesDaViagem />
         <BarraAbas navRef={navRef} />
       </div>
     </ViagensProvider>
