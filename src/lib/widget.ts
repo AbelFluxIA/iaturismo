@@ -31,7 +31,8 @@ interface SolWidgetPlugin {
 const nativo = () => registerPlugin<SolWidgetPlugin>("SolWidget");
 
 /** O widget existe nos apps das lojas (Android e iPhone); no navegador, não. */
-export const widgetDisponivel = ehNativo && (plataforma === "android" || plataforma === "ios");
+// VITE_SEM_WIDGET_IOS=1: versão do iPhone montada sem a extensão do widget
+export const widgetDisponivel = ehNativo && (plataforma === "android" || (plataforma === "ios" && import.meta.env.VITE_SEM_WIDGET_IOS !== "1"));
 
 /** Aviso entre as telas do app: as escolhas do widget ou os avisos em mãos mudaram. */
 export const WIDGET_MUDOU = "sol-widget";

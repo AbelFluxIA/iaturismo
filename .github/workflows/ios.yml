@@ -15,6 +15,10 @@ on:
         description: Enviar esta versão para o TestFlight (precisa dos segredos da Apple)
         type: boolean
         default: false
+      widget:
+        description: Incluir o widget da tela de Início (precisa do grupo de apps criado na conta da Apple)
+        type: boolean
+        default: true
   push:
     branches: [main]
     paths:
@@ -95,6 +99,9 @@ jobs:
           node-version: 20
           cache: npm
       - name: Montar o app
+        env:
+          # Sem o widget, o app do iPhone não mostra a tela de "como colocar o widget"
+          VITE_SEM_WIDGET_IOS: ${{ inputs.widget && '0' || '1' }}
         run: |
           npm ci --no-audit --no-fund
           npm run build
@@ -105,6 +112,7 @@ jobs:
           CHAVE_ID: ${{ secrets.ASC_KEY_ID }}
           CHAVE_EMISSOR: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          COM_WIDGET: ${{ inputs.widget }}
         run: |
           test -n "$EQUIPE_APPLE" && test -n "$CHAVE_ID" && test -n "$CHAVE_EMISSOR" && test -n "$ASC_KEY_P8" \
             || { echo "Faltam os segredos da Apple no repositório."; exit 1; }
@@ -128,6 +136,11 @@ jobs:
           #     sem certificado, só para carregar as permissões; a assinatura de loja do passo 2 fica no lugar dela.
           APP="$RUNNER_TEMP/Sol.xcarchive/Products/Applications/App.app"
           test -d "$APP/PlugIns/SolWidgetExtension.appex" || { echo "O widget não entrou no pacote."; exit 1; }
+          if [ "$COM_WIDGET" != "true" ]; then
+          # Envio sem o widget: a extensão sai do pacote e o app segue sem a permissão do grupo de apps
+          rm -rf "$APP/PlugIns"
+          echo "Pacote sem o widget."
+          else
           find "$APP/Frameworks" -maxdepth 1 -name '*.framework' -exec codesign --force --sign - {} \;
           codesign --force --sign - --entitlements ios/App/SolWidget/SolWidget.entitlements "$APP/PlugIns/SolWidgetExtension.appex"
           codesign --force --sign - --entitlements ios/App/App/App.entitlements "$APP"
@@ -148,6 +161,7 @@ jobs:
           done
           echo "Grupo de apps presente no app e no widget."
           rm -rf "$RUNNER_TEMP/ensaio" "$RUNNER_TEMP/aberto"
+          fi
           # 2) Assina com a assinatura "de loja" (a Apple cria e guarda o certificado) e envia.
           xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Sol.xcarchive" -exportOptionsPlist "$OPCOES" \
             -exportPath "$RUNNER_TEMP/loja" -allowProvisioningUpdates \

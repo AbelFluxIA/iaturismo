@@ -26,8 +26,11 @@ import {
 
 const TELA_SOBRE = "/app/v2/widget";
 const TELA_CONFIGURAR = "/app/v2/widget?tela=configurar";
-const SO_ANDROID = "O widget existe nos apps da Sol para Android e para iPhone. No navegador ele não está disponível.";
 const NO_IPHONE = plataforma === "ios";
+// iPhone montado sem a extensão do widget: a tela diz que ele ainda vai chegar
+const SO_ANDROID = NO_IPHONE && !widgetDisponivel
+  ? "No iPhone, o widget chega numa próxima versão do app. No app para Android ele já existe."
+  : "O widget existe nos apps da Sol para Android e para iPhone. No navegador ele não está disponível.";
 
 // ─── Peça sem tela: mantém o widget do celular em dia ────────────────────────────────────────
 
@@ -295,8 +298,8 @@ function Sobre() {
           <ExemploAlerta />
         </Exemplo>
 
-        <TituloSecao>{NO_IPHONE ? "Como colocar no iPhone" : "Como colocar no Android"}</TituloSecao>
-        {NO_IPHONE ? (
+        {!(NO_IPHONE && !widgetDisponivel) && <TituloSecao>{NO_IPHONE ? "Como colocar no iPhone" : "Como colocar no Android"}</TituloSecao>}
+        {NO_IPHONE && !widgetDisponivel ? null : NO_IPHONE ? (
           <ol data-passos-widget="ios" className={`${cartao} m-0 list-none flex flex-col gap-2.5 p-4`}>
             <Passo n={1}>Na tela de Início do iPhone, toque e segure num espaço vazio até os apps tremerem.</Passo>
             <Passo n={2}>Toque em <strong>Editar</strong> e depois em <strong>Adicionar widget</strong> (ou no <strong>+</strong>, no canto de cima).</Passo>
@@ -313,7 +316,7 @@ function Sobre() {
             <Passo n={5}>Abra a Sol uma vez, com a sua conta, para o widget receber os dados.</Passo>
           </ol>
         )}
-        <p className="m-0 text-xs leading-[1.45] text-sol-texto2">O caminho muda um pouco de um celular para outro. A Sol nunca coloca o widget sozinha: é você quem decide.</p>
+        {!(NO_IPHONE && !widgetDisponivel) && <p className="m-0 text-xs leading-[1.45] text-sol-texto2">O caminho muda um pouco de um celular para outro. A Sol nunca coloca o widget sozinha: é você quem decide.</p>}
 
         <TituloSecao>O que cada toque abre</TituloSecao>
         <div className={`${cartao} flex flex-col px-4 py-1.5`}>
