@@ -7,7 +7,7 @@ import { posicaoAtual, posicaoSePermitida } from "@/lib/geo";
 import { explicarSemPosicao } from "@/lib/gps";
 import { VERSAO_LOCALIZACAO, pedirPermissaoNativa } from "@/lib/localizacao";
 import { ehNativo, plataforma } from "@/lib/nativo";
-import { conviteGuardado, limparConvite } from "@/lib/convite";
+import { conviteGuardado, limparConvite, limparViaLink, viaLinkGuardado } from "@/lib/convite";
 import { DESTINOS } from "@/lib/destinos";
 import { TIPOS_PASSEIO, hojeISO } from "@/lib/roteiro";
 import { BuscaCidade } from "@/components/app/BuscaCidade";
@@ -102,10 +102,10 @@ export default function AppCadastro() {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
       // Ao concluir, manda junto o convite guardado no aparelho (link /convite/CÓDIGO)
-      body: JSON.stringify(concluindo && conviteGuardado() ? { ...corpo, convite: conviteGuardado() } : corpo),
+      body: JSON.stringify(concluindo ? { ...corpo, ...(conviteGuardado() ? { convite: conviteGuardado() } : {}), ...(viaLinkGuardado() ? { viaLink: viaLinkGuardado() } : {}) } : corpo),
     });
     if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error ?? "erro");
-    if (concluindo) limparConvite();
+    if (concluindo) { limparConvite(); limparViaLink(); }
   }
 
   // Data de nascimento (TODO-469): menor de 13 anos não conclui o cadastro. O servidor apaga a conta na hora e

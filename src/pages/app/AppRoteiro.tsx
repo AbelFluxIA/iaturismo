@@ -262,7 +262,7 @@ type Aba = "dia" | "mapa" | "album" | "info";
 interface GeoPoint { lat: number; lng: number; name: string; actIndex: number }
 
 function RoteiroDetalhe() {
-  const { profile } = useClientAuth();
+  const { profile, isDemo } = useClientAuth();
   const { viagens } = useViagens();
   const [params, setParams] = useSearchParams();
   const abaParam = params.get("aba");
@@ -274,6 +274,7 @@ function RoteiroDetalhe() {
   const codigo = params.get("codigo");
   const { dados, loading } = useRoteiro(idParam, codigo);
   const viagem = viagens?.find((v) => v.id === idParam) ?? null;
+  const meu = !!viagem && !isDemo;
   const chave = idParam || codigo;
   const { feitas, alternar } = useFeitas(chave);
   const days = dados ? parseItinerary(dados.texto) : [];
@@ -330,7 +331,7 @@ function RoteiroDetalhe() {
           {dados?.importadoDe ? ` · A partir de ${dados.importadoDe}` : ""}
         </span>
         <nav aria-label="Seções do roteiro" className="grid grid-cols-4 -mx-4 px-1">
-          {([["dia", "Dia a dia"], ["mapa", "Mapa"], ["album", "Álbum"], ["info", "Info"]] as [Aba, string][]).map(([id, label]) => (
+          {([["dia", "Dia a dia"], ["mapa", "Mapa"], ["album", "Álbum"], ["info", "Informações"]] as [Aba, string][]).map(([id, label]) => (
             <button
               key={id}
               type="button"
@@ -345,6 +346,14 @@ function RoteiroDetalhe() {
       </header>
 
       <div className="flex flex-col gap-3 px-5 pt-3">
+        {/* Atalhos da v2 (protótipo): enviar por link privado, montar em grupo e diário. Só no roteiro da própria pessoa. */}
+        {temV2(profile) && meu && idParam && (
+          <div data-atalhos-v2 className="flex gap-1.5 overflow-x-auto no-scrollbar -mx-5 px-5">
+            {([["enviar", "Enviar roteiro"], ["grupo/roteiro", "Grupo"], ["diario", "Diário"]] as const).map(([caminho, rotulo]) => (
+              <Link key={caminho} to={`/app/v2/${caminho}/${encodeURIComponent(idParam)}`} className="flex-none inline-flex items-center min-h-[44px] px-3 rounded-full border-[1.5px] border-sol-borda bg-white text-sol-fundo text-[13px] font-bold no-underline whitespace-nowrap">{rotulo}</Link>
+            ))}
+          </div>
+        )}
         {(aba === "dia" || aba === "mapa") && (
           <div className="flex items-center gap-2">
             <div role="tablist" aria-label="Dias" className="flex gap-1.5 overflow-x-auto no-scrollbar">

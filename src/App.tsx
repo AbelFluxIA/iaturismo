@@ -17,6 +17,8 @@ import AppV2 from "@/pages/app/AppV2";
 import RoteiroPublico from "./pages/RoteiroPublico";
 import DiarioPublico from "./pages/DiarioPublico";
 import GrupoPublico from "./pages/GrupoPublico";
+import LinkPrivadoPublico from "./pages/LinkPrivadoPublico";
+import AppEnviarRoteiro from "./pages/app/AppEnviarRoteiro";
 import AppGrupo from "./pages/app/AppGrupo";
 import AppVoos from "./pages/app/AppVoos";
 import VitrinePublica from "./pages/VitrinePublica";
@@ -175,6 +177,11 @@ const router = createBrowserRouter([
         element: <GrupoPublico />,
       },
       {
+        // Roteiro enviado por link privado (V2 · RPU-05): só abre quem recebeu o link
+        path: "/p/:codigo",
+        element: <LinkPrivadoPublico />,
+      },
+      {
         path: "/c/:slug",
         element: <VitrinePublica />,
       },
@@ -260,6 +267,7 @@ const router = createBrowserRouter([
           { path: "v2/criador", element: <AppCriador /> },
           { path: "v2/importar", element: <AppImportar /> },
           { path: "v2/voos", element: <AppVoos /> },
+          { path: "v2/enviar/:id", element: <AppEnviarRoteiro /> },
           { path: "v2/grupo/roteiro/:id", element: <AppGrupo /> },
           { path: "v2/grupo/:codigo", element: <AppGrupo /> },
           { path: "admin", element: <Suspense fallback={<Carregando />}><AppAdmin /></Suspense> },

@@ -146,6 +146,47 @@ export function Selo({ tom = "info", children }: { tom?: Tom; children: ReactNod
   return <span className={`flex-none text-xs font-extrabold px-2 py-1 rounded-full border-0 ${TONS[tom]}`}>{children}</span>;
 }
 
+// Etiqueta de estado do protótipo v2 (12px/800, pílula): verde "Publicado", amarelo "Em análise", cinza "Privado", vermelho "Recusada"
+const CHIPS = {
+  verde: "bg-[#DCEFE6] text-[#14533C]",
+  amarelo: "bg-[#FEF1CC] text-[#5C3D00]",
+  cinza: "bg-[#EEF1F4] text-[#44565D]",
+  vermelho: "bg-[#FDECEA] text-[#7A1A12]",
+  azul: "bg-[#DFF3F7] text-[#0A4A6B]",
+} as const;
+export function Chip({ tom = "cinza", children }: { tom?: keyof typeof CHIPS; children: ReactNode }) {
+  return <span className={`flex-none self-start text-xs font-extrabold px-[9px] py-[3px] rounded-full whitespace-nowrap ${CHIPS[tom]}`}>{children}</span>;
+}
+
+// Título e subtítulo das telas v2 (protótipo: h1 24px/800 e h2 20px/800, na fonte de título)
+export function H1({ children }: { children: ReactNode }) {
+  return <h1 className="m-0 mt-1 font-display font-extrabold text-[24px] leading-[1.15]">{children}</h1>;
+}
+export function H2({ children }: { children: ReactNode }) {
+  return <h2 className="m-0 mt-1 font-display font-extrabold text-[20px] leading-[1.2]">{children}</h2>;
+}
+
+// Linha "rótulo à esquerda, valor à direita" dos cartões de números do protótipo
+export function LinhaValor({ rotulo, children }: { rotulo: string; children: ReactNode }) {
+  return (
+    <div className="flex justify-between gap-3 py-[9px] border-t border-[#EEF1F4] first:border-t-0 text-sm">
+      <span className="text-sol-texto2">{rotulo}</span>
+      <strong className="text-right [overflow-wrap:anywhere]">{children}</strong>
+    </div>
+  );
+}
+
+// Cabeçalho das páginas que abrem no navegador sem conta (roteiro, diário, vitrine, link privado)
+export function CabecalhoWeb({ rotulo }: { rotulo: string }) {
+  return (
+    <div className="flex items-center gap-2 pt-3 pb-1">
+      <span aria-hidden className="w-7 h-7 rounded-full bg-sol-sun shadow-[0_0_0_4px_#FEF1CC]" />
+      <span className="font-display font-extrabold text-[20px]">Sol</span>
+      <span className="ml-auto text-xs text-sol-texto2">{rotulo}</span>
+    </div>
+  );
+}
+
 export function formatarData(d: string | null | undefined, opts: Intl.DateTimeFormatOptions = { day: "2-digit", month: "2-digit" }) {
   if (!d) return null;
   const data = new Date(d);

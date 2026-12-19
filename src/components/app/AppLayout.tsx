@@ -37,12 +37,13 @@ const LARGURA_COLUNA = "max-w-[480px] min-[720px]:max-w-[680px]";
 const TELAS_DE_PAINEL = /^\/app(\/(perfil|roteiro|seguranca|mural|creditos))?$/;
 
 const ESQUERDA: Aba[] = [
-  { to: "/app", label: "Início", Icon: Home, ativa: (c) => c === "/app" || c.startsWith("/app/destinos") },
+  { to: "/app", label: "Início", Icon: Home, ativa: (c) => c === "/app" || c.startsWith("/app/destinos") || c.startsWith("/app/v2/voo") },
   {
     to: "/app/roteiro",
     label: "Roteiros",
     Icon: Map,
-    ativa: (c, b) => (c === "/app/roteiro" && !temViagemAberta(b)) || c === "/app/mural",
+    ativa: (c, b) => (c === "/app/roteiro" && !temViagemAberta(b)) || c === "/app/mural"
+      || /^\/app\/v2\/(diario|grupo|dicas|publico|video|enviar)/.test(c),
   },
 ];
 const GUIA: Aba = { to: "/app/guia", label: "Guia", Icon: MessageCircle, ativa: (c) => c.startsWith("/app/guia") || c === "/app/tradutor" };
@@ -56,7 +57,7 @@ function ItemAba({ aba, ativo, marcador, rotulo }: { aba: Aba; ativo: boolean; m
       aria-current={ativo ? "page" : undefined}
       aria-label={rotulo}
       className={`flex flex-col items-center justify-center gap-1 min-h-[52px] text-xs no-underline ${
-        ativo ? "text-sol-fundo font-extrabold" : "text-[#4E5F66] font-semibold"
+        ativo ? "text-sol-fundo font-extrabold" : "text-[#44565D] font-semibold"
       }`}
     >
       <span className={`relative flex px-3.5 py-[3px] rounded-full ${ativo ? "bg-sol-sun" : "bg-transparent"}`}>
@@ -81,7 +82,7 @@ function BarraAbas({ navRef }: { navRef: React.RefObject<HTMLElement> }) {
   const guiaAtiva = !!profile?.hasCompanion;
   // Sem viagem em andamento ou próxima, o botão do meio cria um roteiro
   const criar = viagens !== null && !atual;
-  const centroAtivo = caminho.startsWith("/app/criar") || caminho.startsWith("/app/hoje")
+  const centroAtivo = caminho.startsWith("/app/criar") || caminho.startsWith("/app/v2/importar") || caminho.startsWith("/app/hoje")
     || (caminho.startsWith("/app/roteiro") && (temViagemAberta(busca) || caminho !== "/app/roteiro"));
 
   return (
@@ -129,7 +130,7 @@ function MenuLateral() {
   const { profile } = useClientAuth();
   const guiaAtiva = !!profile?.hasCompanion;
   const criar = viagens !== null && !atual;
-  const centroAtivo = caminho.startsWith("/app/criar") || caminho.startsWith("/app/hoje")
+  const centroAtivo = caminho.startsWith("/app/criar") || caminho.startsWith("/app/v2/importar") || caminho.startsWith("/app/hoje")
     || (caminho.startsWith("/app/roteiro") && (temViagemAberta(busca) || caminho !== "/app/roteiro"));
   const itens: { aba: Aba; rotulo?: string; nota?: string }[] = [
     ...ESQUERDA.map((aba) => ({ aba })),
@@ -163,7 +164,7 @@ function MenuLateral() {
             to={aba.to}
             aria-current={ativo ? "page" : undefined}
             aria-label={rotulo}
-            className={`flex items-center gap-3 min-h-[48px] px-3 rounded-xl text-[15px] no-underline ${ativo ? "bg-sol-sun text-sol-fundo font-extrabold" : "text-[#4E5F66] font-semibold hover:bg-sol-areia"}`}
+            className={`flex items-center gap-3 min-h-[48px] px-3 rounded-xl text-[15px] no-underline ${ativo ? "bg-sol-sun text-sol-fundo font-extrabold" : "text-[#44565D] font-semibold hover:bg-sol-areia"}`}
           >
             {aba.imagem ? <img src={aba.imagem} alt="" className="w-[22px] h-[22px] object-contain" /> : aba.Icon && <aba.Icon size={22} strokeWidth={1.9} />}
             <span className="flex-1">{aba.label}</span>
