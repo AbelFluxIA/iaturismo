@@ -507,7 +507,7 @@ export default function AppCriar() {
       <div className="flex flex-col gap-3 px-5">
         <div className={`${cartao} flex flex-col overflow-hidden`}>
           {linhas.map(([rot, val, et]) => (
-            <button key={rot} type="button" onClick={() => setEtapa(et)} className="flex items-center gap-3 min-h-[56px] px-4 py-2 border-b border-[#F0E9DD] last:border-b-0 text-left">
+            <button key={rot} type="button" onClick={() => setEtapa(et)} className="flex items-center gap-3 min-h-[56px] px-4 py-2 border-b border-[#EEF1F4] last:border-b-0 text-left">
               <span className="flex-none w-24 text-[13px] font-extrabold text-sol-texto2">{rot}</span>
               <span className="flex-1 text-[15px] font-semibold">{val}</span>
               <Pencil size={16} className="flex-none text-sol-texto2" />

@@ -26,7 +26,7 @@ const BENEFICIOS = [
 const pilula = "flex-none flex items-center min-h-[44px] px-3.5 rounded-full border-[1.5px] text-[13px] font-bold no-underline";
 const pilulaSolta = `${pilula} border-white/45 bg-white/10 text-white`;
 const pilulaAtiva = `${pilula} border-sol-sun bg-sol-sun text-sol-fundo`;
-const campoGuia = "w-full min-h-[48px] px-4 rounded-2xl border-[1.5px] border-sol-borda bg-sol-areia text-[15px] text-sol-fundo placeholder-sol-texto2 focus:outline-none focus:border-sol-mar";
+const campoGuia = "w-full min-h-[48px] px-4 rounded-2xl border-[1.5px] border-sol-borda bg-white text-[15px] text-sol-fundo placeholder-sol-texto2 focus:outline-none focus:border-sol-mar";
 
 // "Está aberto?": confere o lugar no Google Maps na hora (nada fica guardado) e responde na própria tela da Guia
 interface InfoDoLugar { fechadoDeVez: boolean; abertoAgora: boolean | null; horarioHoje: string | null; nota: number | null; avaliacoes: number | null; mapsUrl: string | null }
@@ -64,7 +64,7 @@ function EstaAberto() {
         <button type="submit" disabled={lugar.trim().length < 3 || estado === "buscando"} className={`${btnPrimario} disabled:opacity-50`}><Search size={18} /> {estado === "buscando" ? "Conferindo…" : "Conferir agora"}</button>
       </form>
       {estado === "pronto" && d && situacao && (
-        <div role="status" className="flex flex-col gap-1 p-3 rounded-2xl bg-sol-areia">
+        <div role="status" className="flex flex-col gap-1 p-3 rounded-2xl bg-sol-painel">
           <span className="text-[15px] font-bold break-words">{info!.nome}</span>
           <span className={`text-[15px] font-extrabold ${situacao.tom}`}>{situacao.texto}</span>
           {!d.fechadoDeVez && d.horarioHoje && <span className="text-[13px] text-sol-texto2">Hoje: {d.horarioHoje}</span>}
@@ -289,7 +289,7 @@ export default function AppGuia() {
 
       <ul className={`${cartao} m-0 p-0 list-none flex flex-col overflow-hidden`}>
         {BENEFICIOS.map(({ Icon, texto }) => (
-          <li key={texto} className="flex items-center gap-3 min-h-[52px] px-4 py-2 border-b border-[#F0E9DD] last:border-b-0 text-[15px] leading-snug">
+          <li key={texto} className="flex items-center gap-3 min-h-[52px] px-4 py-2 border-b border-[#EEF1F4] last:border-b-0 text-[15px] leading-snug">
             <Icon size={20} className="flex-none text-sol-mar" />{texto}
           </li>
         ))}

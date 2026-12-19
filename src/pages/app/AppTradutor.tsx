@@ -193,7 +193,7 @@ function Tradutor() {
           <section aria-live="polite" className={`${cartao} flex flex-col gap-2 p-4`}>
             <span className="text-xs font-extrabold tracking-[0.06em] uppercase text-sol-texto2">{nomeDe(resultado.origem)} · original</span>
             <p className="m-0 text-[15px] text-sol-texto2">{resultado.original}</p>
-            <hr className="w-full border-0 border-t border-[#E8DFD0] my-1" />
+            <hr className="w-full border-0 border-t border-[#E6EAEE] my-1" />
             <span className="text-xs font-extrabold tracking-[0.06em] uppercase text-sol-texto2">{nomeDe(para)}</span>
             <p lang={vozDe(para)} dir={para === "ar" ? "rtl" : undefined} className="m-0 font-display font-extrabold text-[24px] leading-tight">{resultado.traducao}</p>
             <div className="grid grid-cols-2 gap-2 mt-1">

@@ -59,7 +59,7 @@ export function BuscaCidade({ value, onChange, placeholder, className, autoFocus
                 onMouseDown={(e) => e.preventDefault()}
                 onBlur={(e) => { if (!caixa.current?.contains(e.relatedTarget as Node | null)) setAberto(false); }}
                 onClick={() => { escolhido.current = c.rotulo; onChange(c.rotulo); setSugestoes([]); setAberto(false); }}
-                className="w-full flex items-center gap-2 min-h-[44px] px-3 rounded-lg text-left text-[15px] font-semibold text-sol-fundo hover:bg-sol-areia"
+                className="w-full flex items-center gap-2 min-h-[44px] px-3 rounded-lg text-left text-[15px] font-semibold text-sol-fundo hover:bg-sol-painel"
               >
                 <MapPin size={16} className="flex-none text-sol-mar" />{c.rotulo}
               </button>

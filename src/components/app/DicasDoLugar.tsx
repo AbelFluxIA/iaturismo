@@ -71,7 +71,7 @@ export default function DicasDoLugar({ lugar, cidade }: { lugar: string; cidade:
       <h2 className="m-0 flex items-center gap-2 text-[15px] font-extrabold"><MessageSquareText size={18} aria-hidden /> Dicas dos viajantes</h2>
       {outras.length === 0 && !minha && <p className="m-0 text-sm text-sol-texto2">Ainda não há dicas deste lugar.</p>}
       {outras.map((x) => (
-        <article key={x.id} className="flex flex-col gap-1.5 pt-3 border-t border-[#F0E9DD] first:border-t-0 first:pt-0">
+        <article key={x.id} className="flex flex-col gap-1.5 pt-3 border-t border-[#EEF1F4] first:border-t-0 first:pt-0">
           <p className="m-0 text-[15px] leading-snug whitespace-pre-wrap [overflow-wrap:anywhere]">{x.texto}</p>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-sol-texto2">
             <span>{x.minha ? "Sua dica" : x.apelido ?? "Viajante"} · {new Date(x.quando).toLocaleDateString("pt-BR", { month: "short", year: "numeric" })}</span>
@@ -88,7 +88,7 @@ export default function DicasDoLugar({ lugar, cidade }: { lugar: string; cidade:
       ))}
 
       {minha && minha.estado !== "aprovado" && (
-        <div className="flex flex-col gap-1.5 p-3 rounded-xl bg-sol-areia text-sm">
+        <div className="flex flex-col gap-1.5 p-3 rounded-xl bg-sol-painel text-sm">
           <strong>{minha.estado === "analise" ? "Sua dica está em análise" : "Sua dica não foi aprovada"}</strong>
           <span className="whitespace-pre-wrap [overflow-wrap:anywhere]">{minha.texto}</span>
           {minha.estado === "recusado" && minha.motivo && <span className="text-sol-texto2">Motivo: {minha.motivo}</span>}

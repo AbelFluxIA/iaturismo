@@ -77,7 +77,7 @@ export default function Logs({ inicial, ir }: { inicial: { nivel: string; phone:
               {aberto === l.id && (
                 <div className="flex flex-col gap-2 px-3.5 pb-3">
                   {l.phone && <button type="button" onClick={() => ir("usuarios", { phone: l.phone! })} className="self-start min-h-[36px] px-3 rounded-lg border-[1.5px] border-sol-borda bg-white text-[13px] font-bold">Abrir ficha de {fone(l.phone)}</button>}
-                  <pre className="m-0 p-2 rounded-lg bg-sol-areia text-[11px] leading-snug whitespace-pre-wrap break-all max-h-80 overflow-auto">{JSON.stringify({ dados: l.data ?? undefined, erro: l.error ?? undefined }, null, 1)}</pre>
+                  <pre className="m-0 p-2 rounded-lg bg-sol-painel text-[11px] leading-snug whitespace-pre-wrap break-all max-h-80 overflow-auto">{JSON.stringify({ dados: l.data ?? undefined, erro: l.error ?? undefined }, null, 1)}</pre>
                 </div>
               )}
             </li>

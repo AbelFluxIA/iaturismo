@@ -105,7 +105,7 @@ export default function AppSeguranca() {
         {contatos.length > 0 && (
           <ol className={`${cartao} m-0 p-0 list-none flex flex-col overflow-hidden`}>
             {contatos.map((c, i) => (
-              <li key={`${c.telefone}-${i}`} className="flex items-center gap-3 min-h-[60px] px-3.5 border-b border-[#F0E9DD] last:border-b-0">
+              <li key={`${c.telefone}-${i}`} className="flex items-center gap-3 min-h-[60px] px-3.5 border-b border-[#EEF1F4] last:border-b-0">
                 <span className="flex-none w-8 h-8 rounded-full bg-sol-fundo text-white flex items-center justify-center text-sm font-extrabold">{i + 1}</span>
                 <span className="flex-1 min-w-0 flex flex-col">
                   <span className="text-[15px] font-bold truncate">{c.nome}</span>

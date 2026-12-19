@@ -216,7 +216,7 @@ export default function AppGrupo() {
                   {!s.minha && <button type="button" onClick={() => { if (window.confirm("Denunciar esta sugestão para a equipe Sol?")) void chamar("denunciar", { id: s.id }, `d-${s.id}`); }} className="min-h-[36px] text-[13px] font-bold text-sol-texto2 underline">Denunciar</button>}
                 </div>
                 {incluindo?.id === s.id && (
-                  <div className="flex flex-col gap-2 p-3 rounded-xl bg-sol-areia">
+                  <div className="flex flex-col gap-2 p-3 rounded-xl bg-sol-painel">
                     <label className="flex flex-col gap-1.5 text-[13px] font-extrabold">
                       Entra no lugar de qual parada?
                       <select value={alvo} onChange={(e) => setAlvo(e.target.value)} className="min-h-[44px] px-3 rounded-xl border-[1.5px] border-sol-borda bg-white text-sm font-normal text-sol-fundo">

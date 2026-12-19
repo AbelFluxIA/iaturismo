@@ -31,7 +31,7 @@ export function ModoEquipe() {
   return (
     <section aria-label="Modo da equipe" className={`flex flex-col gap-2.5 p-4 rounded-[18px] border-[1.5px] ${ligado ? "bg-sol-ok-claro border-sol-ok" : "bg-white border-sol-linha"}`}>
       <div className="flex items-center gap-3">
-        <span className={`flex-none w-11 h-11 rounded-full flex items-center justify-center ${ligado ? "bg-sol-ok text-white" : "bg-sol-areia text-sol-fundo"}`}>
+        <span className={`flex-none w-11 h-11 rounded-full flex items-center justify-center ${ligado ? "bg-sol-ok text-white" : "bg-sol-painel text-sol-fundo"}`}>
           {ligado ? <LockKeyholeOpen size={20} aria-hidden /> : <LockKeyhole size={20} aria-hidden />}
         </span>
         <div className="flex-1 min-w-0">

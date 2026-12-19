@@ -70,7 +70,7 @@ export default function AppDiario() {
           {d.estado === "recusado" && d.motivo && <span className="text-sm text-sol-texto2">Motivo: {d.motivo}</span>}
           {d.estado === "publico" && d.motivo && <span className="text-sm text-sol-texto2">A última atualização não foi aprovada: {d.motivo}. A versão anterior segue no ar.</span>}
           {(d.desatualizado || (mudou && d.estado !== "privado" && d.estado !== "recusado")) && (
-            <span className="p-2.5 rounded-xl bg-sol-areia text-[13px] leading-snug">Você mudou o diário depois de enviar. A página pública continua com a versão enviada; para atualizar, envie de novo. Foto que você oculta ou apaga sai da página na hora.</span>
+            <span className="p-2.5 rounded-xl bg-sol-painel text-[13px] leading-snug">Você mudou o diário depois de enviar. A página pública continua com a versão enviada; para atualizar, envie de novo. Foto que você oculta ou apaga sai da página na hora.</span>
           )}
           {d.url && d.estado !== "privado" && <span className="text-xs break-all text-sol-texto2">{d.url}</span>}
           <span className="text-xs text-sol-texto2">{d.totalFotos} {d.totalFotos === 1 ? "foto" : "fotos"} desta viagem no álbum. Quando o álbum expira, o diário continua, sem as fotos.</span>
@@ -84,7 +84,7 @@ export default function AppDiario() {
             {d.url && d.estado !== "privado" && <button type="button" onClick={copiar} className={`${btnSecundario} !text-sm`}>Copiar link</button>}
           </div>
           {confirmar && (
-            <div className="flex flex-col gap-2 p-3 rounded-xl bg-sol-areia text-[13px] leading-snug">
+            <div className="flex flex-col gap-2 p-3 rounded-xl bg-sol-painel text-[13px] leading-snug">
               <strong>Publicar o diário na internet?</strong>
               <span><strong>Aparece:</strong> destino, as paradas com foto ou nota, as fotos que você deixou visíveis, as suas notas e o seu primeiro nome.</span>
               <span><strong>Não aparece:</strong> localização exata, hospedagem, nome completo e telefone. As fotos ocultas ficam de fora.</span>

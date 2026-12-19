@@ -34,12 +34,12 @@ export default function AppChecklist() {
           <h2 className="m-0 text-base font-extrabold">Antes de sair</h2>
           <span className="text-sm font-bold text-sol-texto2">{feitos} de {ITENS_CHECKLIST.length}</span>
         </div>
-        <div className="h-2 rounded-full bg-[#E8DFD0] overflow-hidden" aria-hidden>
+        <div className="h-2 rounded-full bg-[#E6EAEE] overflow-hidden" aria-hidden>
           <div className="h-full bg-sol-ok transition-all" style={{ width: `${(feitos / ITENS_CHECKLIST.length) * 100}%` }} />
         </div>
         <ul className={`${cartao} m-0 p-0 list-none flex flex-col overflow-hidden`}>
           {ITENS_CHECKLIST.map((item, i) => (
-            <li key={item} className="border-b border-[#F0E9DD] last:border-b-0">
+            <li key={item} className="border-b border-[#EEF1F4] last:border-b-0">
               <button
                 type="button"
                 role="checkbox"

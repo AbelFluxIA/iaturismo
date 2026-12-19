@@ -84,7 +84,7 @@ function Ficha({ phone, ir }: { phone: string; ir: (aba: AbaAdmin, extra?: Recor
                     <span className="flex-1 min-w-0 flex flex-col gap-0.5">
                       <span className="flex flex-wrap items-center gap-1.5"><Etiqueta tom={e.nivel}>{e.tipo}</Etiqueta><span className="text-sm font-semibold break-words">{e.titulo}</span></span>
                       {e.detalhe && <span className="text-xs text-sol-texto2 break-words">{e.detalhe}</span>}
-                      {aberto === i && <pre className="m-0 mt-1 p-2 rounded-lg bg-sol-areia text-[11px] leading-snug whitespace-pre-wrap break-all">{dataHoraSeg(e.ts)}{"\n"}{JSON.stringify(e.dados ?? {}, null, 1)}</pre>}
+                      {aberto === i && <pre className="m-0 mt-1 p-2 rounded-lg bg-sol-painel text-[11px] leading-snug whitespace-pre-wrap break-all">{dataHoraSeg(e.ts)}{"\n"}{JSON.stringify(e.dados ?? {}, null, 1)}</pre>}
                     </span>
                   </button>
                 </li>

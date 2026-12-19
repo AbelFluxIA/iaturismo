@@ -363,7 +363,7 @@ export default function AppVoos() {
               {avisoVoo && <p role="status" className="m-0 text-sm font-bold [overflow-wrap:anywhere]">{avisoVoo}</p>}
 
               {achado && deVoo && paraVoo ? (
-                <div data-voo-conferido className="flex flex-col gap-2 p-3 rounded-xl bg-sol-areia">
+                <div data-voo-conferido className="flex flex-col gap-2 p-3 rounded-xl bg-sol-painel">
                   <span className="text-xs font-extrabold text-sol-texto2">Achei este voo. É o seu?</span>
                   <div className="flex flex-col gap-0.5">
                     <strong className="text-[15px] leading-snug [overflow-wrap:anywhere]">{achado.companhiaNome ? `${achado.companhiaNome} · ` : ""}{companhia} {numero}</strong>
@@ -384,7 +384,7 @@ export default function AppVoos() {
               )}
 
               {naoAchou && (
-                <div data-voo-nao-achou className="flex flex-col gap-2 p-3 rounded-xl bg-sol-areia">
+                <div data-voo-nao-achou className="flex flex-col gap-2 p-3 rounded-xl bg-sol-painel">
                   <p role="status" className="m-0 text-sm font-bold">
                     {conferencia === "sem-conferir" ? "Não consegui conferir esse voo agora." : "Não achei esse voo nessa data. Confira a companhia, o número e a data."}
                   </p>

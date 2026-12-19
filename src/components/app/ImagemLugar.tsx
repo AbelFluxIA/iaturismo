@@ -19,7 +19,7 @@ export function ImagemLugar({ nome, uf, tipo, className, icone = 22, credito = f
 
   return (
     <>
-      <span className={`relative overflow-hidden flex items-center justify-center ${className}`} style={{ background: CORES_TIPO[tipo] ?? "#EDE7DC" }}>
+      <span className={`relative overflow-hidden flex items-center justify-center ${className}`} style={{ background: CORES_TIPO[tipo] ?? "#EEF1F4" }}>
         <MapPin size={icone} className="text-sol-fundo/50" />
         {mostrar && (
           <img src={foto.url} alt="" loading="lazy" decoding="async" onError={() => setFalhou(true)} className="absolute inset-0 w-full h-full object-cover" />

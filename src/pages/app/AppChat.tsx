@@ -840,7 +840,7 @@ export default function AppChat() {
 
             rows={1}
             disabled={sending}
-            className="flex-1 min-w-0 min-h-[48px] max-h-28 resize-none px-4 py-3 rounded-3xl border-[1.5px] border-sol-borda bg-sol-areia text-[15px] text-sol-fundo placeholder-sol-texto2 focus:outline-none focus:border-sol-mar"
+            className="flex-1 min-w-0 min-h-[48px] max-h-28 resize-none px-4 py-3 rounded-3xl border-[1.5px] border-sol-borda bg-white text-[15px] text-sol-fundo placeholder-sol-texto2 focus:outline-none focus:border-sol-mar"
           />
           {input.trim() ? (
             <button

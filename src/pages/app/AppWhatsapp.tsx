@@ -6,7 +6,7 @@ const SOL_WHATSAPP = (import.meta.env.VITE_SOL_PHONE as string | undefined)?.rep
 
 export default function AppWhatsapp() {
   const numero = SOL_WHATSAPP.replace(/^(\d{2})(\d{2})(\d{4,5})(\d{4})$/, "+$1 $2 $3-$4");
-  const item = "flex items-start gap-2.5 px-4 py-2.5 border-b border-[#F0E9DD] last:border-b-0 text-[15px] leading-snug";
+  const item = "flex items-start gap-2.5 px-4 py-2.5 border-b border-[#EEF1F4] last:border-b-0 text-[15px] leading-snug";
   return (
     <div className="flex flex-col gap-3 pb-6">
       <TopBar title="Sol no WhatsApp" back="/app/chat" />

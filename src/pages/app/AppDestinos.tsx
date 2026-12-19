@@ -110,7 +110,7 @@ export function AppDestino() {
             <h2 className="m-0 text-base font-extrabold">Destaques</h2>
             <ul className={`${cartao} m-0 p-0 list-none flex flex-col overflow-hidden`}>
               {d.destaques.map((x) => (
-                <li key={x} className="flex items-center gap-3 min-h-[48px] px-4 py-2 border-b border-[#F0E9DD] last:border-b-0 text-[15px]">
+                <li key={x} className="flex items-center gap-3 min-h-[48px] px-4 py-2 border-b border-[#EEF1F4] last:border-b-0 text-[15px]">
                   <Star size={16} className="flex-none text-sol-sun" fill="currentColor" />{x}
                 </li>
               ))}

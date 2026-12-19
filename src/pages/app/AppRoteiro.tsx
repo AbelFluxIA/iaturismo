@@ -752,7 +752,7 @@ function AbaInfo({ destino, chegada, saida, pdfUrl, chave, roteiroId, estimativa
     <>
       <EstimativaDaViagem estimativa={estimativa} />
       <TituloSecao>Previsão do tempo</TituloSecao>
-      <div className={`${cartao} flex flex-col divide-y divide-[#F0E9DD]`}>
+      <div className={`${cartao} flex flex-col divide-y divide-[#EEF1F4]`}>
         {tempo === null ? (
           <span className="p-3.5 text-sm text-sol-texto2">Buscando a previsão...</span>
         ) : mostrar.length === 0 ? (
@@ -788,22 +788,22 @@ function AbaInfo({ destino, chegada, saida, pdfUrl, chave, roteiroId, estimativa
 
       <TituloSecao>Este roteiro</TituloSecao>
       <div className={`${cartao} flex flex-col overflow-hidden`}>
-        <Link to={`/app/roteiro/checklist?id=${encodeURIComponent(chave ?? "")}`} className="flex items-center gap-3 min-h-[52px] px-4 border-b border-[#F0E9DD] text-sol-fundo no-underline">
+        <Link to={`/app/roteiro/checklist?id=${encodeURIComponent(chave ?? "")}`} className="flex items-center gap-3 min-h-[52px] px-4 border-b border-[#EEF1F4] text-sol-fundo no-underline">
           <ClipboardCheck size={20} /><span className="flex-1 text-[15px] font-semibold">Checklist da viagem</span>
           <span className="text-sm text-sol-texto2">{checklist}/{itensChecklist(viagens?.find((v) => v.id === chave)).itens.length}</span><ChevronRight size={18} className="text-sol-texto2" />
         </Link>
         {temV2(profile) && chave && (
-          <Link to={`/app/v2/diario/${encodeURIComponent(chave)}`} className="flex items-center gap-3 min-h-[52px] px-4 border-b border-[#F0E9DD] text-sol-fundo no-underline">
+          <Link to={`/app/v2/diario/${encodeURIComponent(chave)}`} className="flex items-center gap-3 min-h-[52px] px-4 border-b border-[#EEF1F4] text-sol-fundo no-underline">
             <BookOpen size={20} /><span className="flex-1 text-[15px] font-semibold">Diário da viagem</span><span className="text-sm text-sol-texto2">Fotos e notas</span><ChevronRight size={18} className="text-sol-texto2" />
           </Link>
         )}
         {temV2(profile) && chave && (
-          <Link to={`/app/v2/grupo/roteiro/${encodeURIComponent(chave)}`} className="flex items-center gap-3 min-h-[52px] px-4 border-b border-[#F0E9DD] text-sol-fundo no-underline">
+          <Link to={`/app/v2/grupo/roteiro/${encodeURIComponent(chave)}`} className="flex items-center gap-3 min-h-[52px] px-4 border-b border-[#EEF1F4] text-sol-fundo no-underline">
             <Users size={20} /><span className="flex-1 text-[15px] font-semibold">Montar em grupo</span><span className="text-sm text-sol-texto2">Convidar e votar</span><ChevronRight size={18} className="text-sol-texto2" />
           </Link>
         )}
         {urlSegura(pdfUrl) && (
-          <a href={urlSegura(pdfUrl)!} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 min-h-[52px] px-4 border-b border-[#F0E9DD] text-sol-fundo no-underline">
+          <a href={urlSegura(pdfUrl)!} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 min-h-[52px] px-4 border-b border-[#EEF1F4] text-sol-fundo no-underline">
             <Download size={20} /><span className="flex-1 text-[15px] font-semibold">Baixar o PDF do roteiro</span><ChevronRight size={18} className="text-sol-texto2" />
           </a>
         )}
@@ -818,17 +818,17 @@ function AbaInfo({ destino, chegada, saida, pdfUrl, chave, roteiroId, estimativa
         )}
         {meu && viagemReal && viagemReal.roteiros.length > 1 && (
           podeSerPrincipal ? (
-            <button type="button" onClick={async () => setPrincipalOk(await definirPrincipal(viagemReal.id, roteiroId!))} className="flex items-center gap-3 min-h-[52px] px-4 border-t border-[#F0E9DD] bg-white text-sol-fundo text-left">
+            <button type="button" onClick={async () => setPrincipalOk(await definirPrincipal(viagemReal.id, roteiroId!))} className="flex items-center gap-3 min-h-[52px] px-4 border-t border-[#EEF1F4] bg-white text-sol-fundo text-left">
               <Star size={20} /><span className="flex-1 flex flex-col"><span className="text-[15px] font-semibold">Tornar este o roteiro principal</span><span className="text-xs text-sol-texto2">Esta viagem tem {viagemReal.roteiros.length} roteiros{principalOk === false ? " · não consegui salvar, tente de novo" : ""}</span></span><ChevronRight size={18} className="text-sol-texto2" />
             </button>
           ) : (
-            <span className="flex items-center gap-3 min-h-[52px] px-4 border-t border-[#F0E9DD] text-sol-fundo">
+            <span className="flex items-center gap-3 min-h-[52px] px-4 border-t border-[#EEF1F4] text-sol-fundo">
               <Star size={20} className="text-sol-mar" /><span className="flex-1 flex flex-col"><span className="text-[15px] font-semibold">Este é o roteiro principal</span><span className="text-xs text-sol-texto2">Esta viagem tem {viagemReal.roteiros.length} roteiros</span></span>
             </span>
           )
         )}
         {meu && (
-          <button type="button" onClick={() => setExcluindo(true)} data-excluir-roteiro className="flex items-center gap-3 min-h-[52px] px-4 border-t border-[#F0E9DD] bg-white text-sol-sos text-left">
+          <button type="button" onClick={() => setExcluindo(true)} data-excluir-roteiro className="flex items-center gap-3 min-h-[52px] px-4 border-t border-[#EEF1F4] bg-white text-sol-sos text-left">
             <Trash2 size={20} /><span className="flex-1 text-[15px] font-semibold">Excluir este roteiro</span><ChevronRight size={18} className="text-sol-texto2" />
           </button>
         )}

@@ -73,7 +73,7 @@ export default defineConfig(({ mode }) => ({
         short_name: "Sol",
         description: "Roteiro, mapa, álbum e segurança da sua viagem, com a Sol.",
         theme_color: "#0E2F45",
-        background_color: "#FBF7F0",
+        background_color: "#FFFFFF",
         display: "standalone",
         orientation: "portrait",
         scope: "/",

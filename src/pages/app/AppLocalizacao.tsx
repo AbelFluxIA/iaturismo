@@ -57,7 +57,7 @@ export default function AppLocalizacao() {
     <div className="flex flex-col">
       <TopBar title="Localização durante a viagem" back={primeira ? voltar : "/app/perfil"} />
       <div className="flex flex-col gap-3 px-5">
-        <div className={`flex items-center gap-3 p-4 rounded-2xl ${ligada ? "bg-sol-ok-claro text-sol-ok-texto" : "bg-[#F5F0E8]"}`}>
+        <div className={`flex items-center gap-3 p-4 rounded-2xl ${ligada ? "bg-sol-ok-claro text-sol-ok-texto" : "bg-[#F3F5F7]"}`}>
           <MapPin size={24} className="flex-none" />
           <span className="flex-1 flex flex-col">
             <span className="text-[15px] font-extrabold">{ligada ? "Ligada" : "Desligada"}</span>

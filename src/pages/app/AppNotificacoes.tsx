@@ -39,7 +39,7 @@ export default function AppNotificacoes() {
           <h2 className="m-0 px-4 pt-4 pb-1 text-[15px] font-extrabold">O que a Sol avisa</h2>
           <ul className="m-0 p-0 list-none flex flex-col">
             {(ehNativo ? O_QUE_CHEGA_NO_APP : O_QUE_CHEGA).map(({ Icon, texto }) => (
-              <li key={texto} className="flex items-center gap-3 min-h-[52px] px-4 py-2 border-b border-[#F0E9DD] last:border-b-0 text-[15px] leading-snug">
+              <li key={texto} className="flex items-center gap-3 min-h-[52px] px-4 py-2 border-b border-[#EEF1F4] last:border-b-0 text-[15px] leading-snug">
                 <Icon size={20} className="flex-none text-sol-mar" />{texto}
               </li>
             ))}

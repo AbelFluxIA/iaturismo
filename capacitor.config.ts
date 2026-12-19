@@ -11,14 +11,14 @@ const config: CapacitorConfig = {
   },
   ios: {
     // Cor de areia do app por trás da página (aparece no "puxar" da rolagem e enquanto carrega)
-    backgroundColor: '#FBF7F0',
+    backgroundColor: '#FFFFFF',
   },
   plugins: {
     // Tela de abertura com a marca da Sol (imagens geradas em assets/ pelo @capacitor/assets)
     SplashScreen: {
       launchShowDuration: 1200,
       launchAutoHide: true,
-      backgroundColor: '#FBF7F0',
+      backgroundColor: '#FFFFFF',
       androidScaleType: 'CENTER_CROP',
       showSpinner: false,
     },

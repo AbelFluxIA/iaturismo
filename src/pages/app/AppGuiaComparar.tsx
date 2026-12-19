@@ -33,10 +33,10 @@ export default function AppGuiaComparar() {
             <span className="text-sol-ok">Com a Guia</span>
           </div>
           {linhas.map(([titulo, sem, com]) => (
-            <div key={titulo} className="flex flex-col gap-1.5 pt-3 border-t border-[#F0E9DD]">
+            <div key={titulo} className="flex flex-col gap-1.5 pt-3 border-t border-[#EEF1F4]">
               <span className="text-[15px] font-extrabold">{titulo}</span>
               <div className="grid grid-cols-2 gap-2 text-sm leading-snug">
-                <span className="p-2.5 rounded-xl bg-[#F5F0E8]">{sem}</span>
+                <span className="p-2.5 rounded-xl bg-[#F3F5F7]">{sem}</span>
                 <span className="p-2.5 rounded-xl bg-sol-ok-claro text-sol-ok-texto font-semibold">{com}</span>
               </div>
             </div>

@@ -64,7 +64,7 @@ export default function AppTempo() {
         )}
 
         <TituloSecao>Próximos dias</TituloSecao>
-        <div className={`${cartao} flex flex-col divide-y divide-[#F0E9DD]`}>
+        <div className={`${cartao} flex flex-col divide-y divide-[#EEF1F4]`}>
           {(dias ?? []).map((d) => (
             <span key={d.data} className={`flex items-center gap-3 px-3.5 py-2.5 ${naViagem(d.data) ? "bg-sol-creme/50" : ""}`}>
               <IconeTempo codigo={d.codigo} size={20} className="flex-none text-sol-mar" />

@@ -199,7 +199,7 @@ function EnviarFotosLiberado({ aoTerminar, token, isDemo }: { aoTerminar?: () =>
         </div>
       )}
       {progresso && (
-        <div className="h-1.5 rounded-full bg-[#E8DFD0] overflow-hidden" aria-hidden>
+        <div className="h-1.5 rounded-full bg-[#E6EAEE] overflow-hidden" aria-hidden>
           <div className="h-full bg-sol-mar transition-all" style={{ width: `${(progresso.feitas / progresso.total) * 100}%` }} />
         </div>
       )}

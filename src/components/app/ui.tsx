@@ -5,7 +5,7 @@ import { ChevronLeft, ChevronRight, Info, AlertTriangle, CheckCircle2, Shield } 
 // Peças visuais do app do cliente, seguindo o protótipo Sol (185 telas).
 
 export const btnPrimario =
-  "flex items-center justify-center gap-2 min-h-[48px] px-4 rounded-[14px] bg-sol-mar text-white text-[15px] font-bold active:scale-[.98] transition-transform disabled:bg-[#DDD5C7] disabled:text-[#4E5B60]";
+  "flex items-center justify-center gap-2 min-h-[48px] px-4 rounded-[14px] bg-sol-mar text-white text-[15px] font-bold active:scale-[.98] transition-transform disabled:bg-[#DDE2E7] disabled:text-[#44565D]";
 export const btnSecundario =
   "flex items-center justify-center gap-2 min-h-[48px] px-4 rounded-[14px] bg-white border-[1.5px] border-sol-borda text-sol-fundo text-[15px] font-bold active:scale-[.98] transition-transform";
 export const cartao = "rounded-2xl bg-white border border-sol-linha";
@@ -52,7 +52,7 @@ export function Segmentos<T extends string>({ opcoes, valor, aoMudar, rotulo }: 
   rotulo: string;
 }) {
   return (
-    <div role="tablist" aria-label={rotulo} className="flex gap-1 p-1 rounded-2xl bg-[#EDE6DA]">
+    <div role="tablist" aria-label={rotulo} className="flex gap-1 p-1 rounded-2xl bg-[#EEF1F4]">
       {opcoes.map(([id, label]) => (
         <button
           key={id}
@@ -88,7 +88,7 @@ export function LinhaMenu({ to, href, onClick, titulo, detalhe, selo, emBreve, t
       {emBreve ? <span className="flex-none text-xs font-bold px-2 py-0.5 rounded-full bg-[#ECEFF1] text-sol-texto2">Em breve</span> : <ChevronRight size={18} className="flex-none text-sol-texto2" />}
     </>
   );
-  const classe = "flex items-center gap-3 min-h-[52px] px-4 border-b border-[#F0E9DD] last:border-b-0 text-sol-fundo no-underline text-left w-full bg-white";
+  const classe = "flex items-center gap-3 min-h-[52px] px-4 border-b border-[#EEF1F4] last:border-b-0 text-sol-fundo no-underline text-left w-full bg-white";
   if (emBreve) return <div className={`${classe} opacity-70`} aria-disabled="true">{conteudo}</div>;
   if (href) return <a href={href} target="_blank" rel="noopener noreferrer" className={classe}>{conteudo}</a>;
   if (to) return <Link to={to} className={classe}>{conteudo}</Link>;

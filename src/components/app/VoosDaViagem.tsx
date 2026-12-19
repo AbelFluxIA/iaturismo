@@ -111,7 +111,7 @@ export function EscolherAeroporto({ lado, rotulo, valor, aoEscolher, placeholder
                   onMouseDown={(e) => e.preventDefault()}
                   onBlur={(e) => { if (!caixa.current?.contains(e.relatedTarget as Node | null)) setAberto(false); }}
                   onClick={() => escolher(a)}
-                  className="w-full flex items-start gap-2 min-h-[44px] px-3 py-2 rounded-lg text-left text-sm text-sol-fundo hover:bg-sol-areia"
+                  className="w-full flex items-start gap-2 min-h-[44px] px-3 py-2 rounded-lg text-left text-sm text-sol-fundo hover:bg-sol-painel"
                 >
                   <MapPin size={16} className="flex-none mt-0.5 text-sol-mar" aria-hidden />
                   <span className="min-w-0 [overflow-wrap:anywhere]">

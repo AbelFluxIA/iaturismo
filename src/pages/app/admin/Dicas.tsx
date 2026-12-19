@@ -31,7 +31,7 @@ export default function Dicas() {
         <Secao key={item.id} titulo={`${item.lugar} · ${item.cidade}`}>
           <div className="flex flex-col gap-2 text-sm">
             <span className="text-xs text-sol-texto2">{fone(item.phone)} · enviada em {dataHora(item.criadoEm)} · aparece como "{item.apelido ?? "Viajante"}"</span>
-            <p className="m-0 p-2.5 rounded-xl bg-sol-areia whitespace-pre-wrap [overflow-wrap:anywhere]">{item.texto}</p>
+            <p className="m-0 p-2.5 rounded-xl bg-sol-painel whitespace-pre-wrap [overflow-wrap:anywhere]">{item.texto}</p>
             <div className="flex gap-2 pt-1">
               <button type="button" disabled={ocupado === item.id} onClick={() => decidir(item, true)} className="min-h-[40px] px-3.5 rounded-xl bg-sol-mar text-white text-sm font-bold disabled:opacity-50">Aprovar</button>
               <button type="button" disabled={ocupado === item.id} onClick={() => decidir(item, false)} className="min-h-[40px] px-3.5 rounded-xl bg-white border-[1.5px] border-sol-borda text-sm font-bold disabled:opacity-50">Recusar</button>

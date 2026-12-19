@@ -143,7 +143,7 @@ export default function AppV2() {
                       className="self-start min-h-[36px] text-[13px] font-bold text-sol-sos underline disabled:opacity-50">{ocupado === pub.codigo ? "Despublicando..." : "Despublicar"}</button>
                   </>
                 ) : previa === v.id ? (
-                  <div className="flex flex-col gap-2 p-3 rounded-xl bg-sol-areia text-[13px] leading-snug">
+                  <div className="flex flex-col gap-2 p-3 rounded-xl bg-sol-painel text-[13px] leading-snug">
                     <strong>Publicar na internet?</strong>
                     <span><strong>Aparece:</strong> destino, número de dias, paradas de cada dia com o tempo de deslocamento, a data da conferência e o seu primeiro nome.</span>
                     <span><strong>Não aparece:</strong> sua hospedagem, seu nome completo, seu telefone e as suas datas.</span>

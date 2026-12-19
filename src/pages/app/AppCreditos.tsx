@@ -117,7 +117,7 @@ export default function AppCreditos() {
               <p className="m-0 mt-1 text-sm text-sol-texto2">Quem entrar pelo seu link ganha 1 dia de Guia. Você ganha dias quando seus amigos criam o primeiro roteiro.</p>
             </div>
             {qr && <img src={qr} alt="QR Code do seu convite" className="self-center w-44 h-44 rounded-xl border border-sol-linha" />}
-            <div className="flex items-center gap-2 p-1.5 pl-3.5 rounded-[14px] bg-sol-areia border border-sol-linha">
+            <div className="flex items-center gap-2 p-1.5 pl-3.5 rounded-[14px] bg-sol-painel border border-sol-linha">
               <span className="flex-1 min-w-0 text-[13px] font-bold truncate">{ind.link.replace(/^https?:\/\//, "")}</span>
               <button type="button" onClick={copiar} aria-label="Copiar link do convite" className="flex-none flex items-center gap-1.5 min-h-[44px] px-3.5 rounded-[10px] bg-sol-claro text-sol-claro-texto text-sm font-extrabold">
                 <Copy size={15} /> {copiado ? "Copiado" : "Copiar"}
@@ -139,7 +139,7 @@ export default function AppCreditos() {
               <p className="m-0 flex items-center gap-2 text-sm font-extrabold text-sol-ok"><Award size={18} /> Você é Embaixador</p>
             ) : ind.proximoPatamar && (
               <div className="flex flex-col gap-1.5">
-                <div className="h-2 rounded-full bg-[#E8DFD0] overflow-hidden" aria-hidden>
+                <div className="h-2 rounded-full bg-[#E6EAEE] overflow-hidden" aria-hidden>
                   <div className="h-full bg-sol-sun" style={{ width: `${Math.min(100, (ind.convertidos / ind.proximoPatamar.em) * 100)}%` }} />
                 </div>
                 <p className="m-0 text-[13px] text-sol-texto2">

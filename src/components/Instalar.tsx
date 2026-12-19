@@ -65,7 +65,7 @@ export function ComoInstalar({ fechar, rotuloFechar = "Entendi" }: { fechar: () 
             {umToque ? (
               <button type="button" onClick={async () => { await instalarComUmToque(); fechar(); }} className="flex items-center justify-center gap-2 min-h-[52px] px-4 rounded-[14px] bg-sol-mar text-white text-[16px] font-bold"><Download size={18} /> Instalar agora</button>
             ) : androidComInstalacaoDireta() ? (
-              <p role="status" className="m-0 flex items-center gap-2.5 p-3 rounded-xl bg-sol-areia text-[14px] leading-snug">
+              <p role="status" className="m-0 flex items-center gap-2.5 p-3 rounded-xl bg-sol-painel text-[14px] leading-snug">
                 <span className="flex-none animate-spin rounded-full h-5 w-5 border-b-2 border-sol-mar" aria-hidden />
                 Preparando a instalação. O botão <strong>Instalar agora</strong> aparece aqui em alguns segundos.
               </p>
