@@ -1,14 +1,16 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { ExternalLink, MapPin, Plane } from "lucide-react";
+import { ChevronRight, ExternalLink, MapPin, Plane } from "lucide-react";
 import { useClientAuth } from "@/contexts/ClientAuthContext";
+import { useViagens } from "@/contexts/ViagensContext";
 import { btnSecundario, cartao, formatarData } from "@/components/app/ui";
+import VooSaindo from "@/components/app/VooSaindo";
 import { hojeISO } from "@/lib/roteiro";
 import { urlSegura } from "@/lib/utils";
 import { temV2 } from "@/lib/v2";
 import {
-  buscarAeroportos, buscarParaViagem, carregarMeusVoos, chegaOutroDia, conexoes, consultadoTexto, diaCurto, duracao, escalasTexto, esquecerParaViagem,
-  guardarOrigem, hora, lerOrigem, numeroDoVoo, pedirVoos, preco, rotuloLugar,
+  buscarAeroportos, buscarParaViagem, carregarMeusVoos, chegaOutroDia, conexoes, consultadoTexto, diaCurto, diaDaSemana, duracao, escalasTexto,
+  guardarOrigem, hora, lerOrigem, numeroDoVoo, pedirVoos, preco, rotaAdicionarVoo, rotaDoVoo, rotuloDoSentido, rotuloLugar, sentidoDoVoo,
   type Aeroporto, type Busca, type LinkDeCompra, type Lugar, type MeusVoos, type Opcao, type ParaViagem, type Trecho, type Voo,
 } from "@/lib/voos";
 
@@ -16,9 +18,11 @@ import {
 // voo e a viagem é futura, a Sol já traz sozinha opções de passagem. A Sol não vende, não cobra e não emite:
 // a compra é sempre no site da companhia ou da agência.
 // As peças de baixo (campo de aeroporto, "Ver no site", cartão de opção, linha de voo) são usadas também
-// pela tela "Voos" (AppVoos).
+// pelas telas "Voos" (AppVoos) e "Adicionar voo" (AppVooAdicionar). No fim do arquivo, a linha do voo para o Início.
 
-const campo = "h-12 w-full min-w-0 box-border px-3 rounded-xl border-[1.5px] border-sol-borda bg-white text-[15px] font-normal text-sol-fundo focus:outline-none focus:border-sol-mar";
+const campo = "h-12 w-full min-w-0 box-border px-3.5 rounded-xl border-[1.5px] border-sol-borda bg-white text-base font-normal text-sol-fundo focus:outline-none focus:border-sol-mar";
+// Botão dentro de um cartão de passagem (protótipo: 44 px, raio 12, contorno azul)
+const btnSite = "w-full flex items-center justify-center gap-1.5 min-h-[44px] px-3 py-1.5 rounded-xl border-[1.5px] border-sol-mar bg-white text-sol-mar text-sm font-bold active:scale-[.98] transition-transform disabled:opacity-60";
 const linkTexto = "inline-flex items-center min-h-[44px] text-[13px] font-bold text-sol-mar underline";
 const dataCompleta: Intl.DateTimeFormatOptions = { day: "2-digit", month: "2-digit", year: "numeric" };
 // Link de compra: só endereço seguro (https)
@@ -79,7 +83,7 @@ export function EscolherAeroporto({ lado, rotulo, valor, aoEscolher, placeholder
 
   return (
     <div className="flex flex-col gap-1.5 min-w-0">
-      <label htmlFor={id} className="text-[13px] font-extrabold">{rotulo}</label>
+      <label htmlFor={id} className="text-sm font-bold">{rotulo}</label>
       <div ref={caixa} className="relative">
         <input
           id={id}
@@ -130,30 +134,35 @@ export function EscolherAeroporto({ lado, rotulo, valor, aoEscolher, placeholder
 
 // ---------- "Ver no site" ----------
 
-// O link de compra só é pedido quando a pessoa toca no botão. Os links aparecem em lista: nenhuma janela
-// abre sozinha.
-export function VerNoSite({ opcaoId, moeda, temVolta }: { opcaoId: string; moeda: string; temVolta: boolean }) {
+// O link de compra só é pedido quando a pessoa toca no botão. Antes de abrir o site do parceiro, a tela
+// "Você vai sair da Sol" explica com quem é a compra; o site só abre no "Continuar". Nenhuma janela abre sozinha.
+export function VerNoSite({ opcao, consultadoEm, viagemId }: { opcao: Opcao; consultadoEm?: string | null; viagemId?: number | null }) {
   const { token } = useClientAuth();
   const [links, setLinks] = useState<LinkDeCompra[] | null>(null);
+  const [saindo, setSaindo] = useState<LinkDeCompra | null>(null);
   const [carregando, setCarregando] = useState(false);
   const [aviso, setAviso] = useState("");
+  const temVolta = !!opcao.volta;
 
   async function abrir() {
     if (carregando) return;
     setCarregando(true); setAviso("");
-    const r = await pedirVoos<{ links: LinkDeCompra[] }>(token, "/link", { id: opcaoId });
+    const r = await pedirVoos<{ links: LinkDeCompra[] }>(token, "/link", { id: opcao.id });
     setCarregando(false);
     if (r.ok && r.dados && Array.isArray(r.dados.links)) {
       const bons = r.dados.links.filter((l) => l && linkSeguro(l.url));
-      if (bons.length > 0) setLinks(bons);
-      else setAviso("Não achei o link desta passagem. Faça a busca de novo.");
+      if (bons.length > 0) {
+        setLinks(bons);
+        // Um parceiro só: a explicação aparece direto. Vários: a pessoa escolhe primeiro.
+        if (bons.length === 1) setSaindo(bons[0]);
+      } else setAviso("Não achei o link desta passagem. Faça a busca de novo.");
     } else setAviso(r.erro ?? (r.status === 0 ? "Sem conexão." : "Não consegui pegar o link agora. Tente de novo."));
   }
 
   if (!links) {
     return (
       <div className="flex flex-col gap-1.5">
-        <button type="button" data-ver-no-site disabled={carregando} onClick={abrir} className={`${btnSecundario} !min-h-[44px] !text-sm disabled:opacity-60`}>
+        <button type="button" data-ver-no-site disabled={carregando} onClick={abrir} className={btnSite}>
           <ExternalLink size={16} aria-hidden /> {carregando ? "Buscando o link..." : "Ver no site"}
         </button>
         {aviso && <p role="status" className="m-0 text-[13px] font-bold [overflow-wrap:anywhere]">{aviso}</p>}
@@ -162,29 +171,31 @@ export function VerNoSite({ opcaoId, moeda, temVolta }: { opcaoId: string; moeda
   }
   return (
     <div className="flex flex-col gap-1.5" data-links-de-compra>
-      <span className="text-xs font-extrabold text-sol-texto2">Onde comprar</span>
+      {links.length > 1 && <span className="text-xs font-extrabold text-sol-texto2">Onde comprar</span>}
       <ul className="m-0 p-0 list-none flex flex-col gap-1.5">
         {links.map((l, i) => {
+          const nome = (l.parceiro ?? "").trim();
           const detalhe = [
             l.tipo === "companhia" ? "site da companhia" : l.tipo === "agencia" ? "agência" : null,
             l.tarifa,
             temVolta && Array.isArray(l.trechos) && l.trechos.length === 1 ? `só a ${l.trechos[0]}` : null,
           ].filter(Boolean).join(" · ");
+          const sozinho = links.length === 1 && !detalhe;
           return (
             <li key={`${i}-${l.url}`}>
-              <a data-link-de-compra href={linkSeguro(l.url)!} target="_blank" rel="noopener noreferrer"
-                className="flex items-center gap-2.5 min-h-[48px] px-3 py-2 rounded-xl border-[1.5px] border-sol-borda bg-white text-sol-fundo no-underline">
-                <span className="flex-1 min-w-0 flex flex-col">
-                  <strong className="text-sm [overflow-wrap:anywhere]">{l.parceiro || "Abrir o site"}</strong>
-                  {detalhe && <span className="text-xs text-sol-texto2 [overflow-wrap:anywhere]">{detalhe}</span>}
+              <button type="button" data-sair-para-parceiro={nome} onClick={() => setSaindo(l)}
+                aria-label={`Ver e comprar no site${nome ? ` de ${nome}` : ""} (abre fora do app)`} className={`${btnSite} ${sozinho ? "" : "!justify-start text-left"}`}>
+                <span className={`min-w-0 flex flex-col ${sozinho ? "" : "flex-1"}`}>
+                  <span className="[overflow-wrap:anywhere]">{nome ? `Ver no site de ${nome}` : "Ver no site"}</span>
+                  {detalhe && <span className="text-xs font-normal text-sol-texto2 [overflow-wrap:anywhere]">{detalhe}</span>}
                 </span>
-                {typeof l.preco === "number" && <strong className="flex-none text-sm">{preco(l.preco, l.moeda ?? moeda)}</strong>}
-                <ExternalLink size={16} className="flex-none text-sol-mar" aria-hidden />
-              </a>
+                {!sozinho && typeof l.preco === "number" && <strong className="flex-none text-sm text-sol-fundo whitespace-nowrap">{preco(l.preco, l.moeda ?? opcao.moeda)}</strong>}
+              </button>
             </li>
           );
         })}
       </ul>
+      {saindo && <VooSaindo link={saindo} opcao={opcao} consultadoEm={consultadoEm} viagemId={viagemId} aoFechar={() => setSaindo(null)} />}
     </div>
   );
 }
@@ -197,23 +208,35 @@ function MaisUmDia({ trecho }: { trecho: { partida: string | null; chegada: stri
   return <span className="ml-1 text-xs font-bold text-sol-texto2 whitespace-nowrap">+{dias} {dias === 1 ? "dia" : "dias"}</span>;
 }
 
-function BlocoTrecho({ rotulo, t }: { rotulo: string; t: Trecho }) {
+// Linha de horários do protótipo: saída e aeroporto | duração, traço, paradas | chegada e aeroporto
+function LinhaDoTrecho({ nome, rotulo, t }: { nome: "ida" | "volta"; rotulo?: string; t: Trecho }) {
   const onde = conexoes(t);
   const numeros = (t.segmentos ?? []).map(numeroDoVoo).filter(Boolean) as string[];
   const operadoras = [...new Set((t.segmentos ?? []).filter((s) => s.operadora && s.operadora !== s.companhia).map((s) => s.operadora as string))];
   const tempo = duracao(t.duracaoMin);
   return (
-    <div className="flex flex-col gap-1 pt-3 border-t border-sol-linha" data-voo-trecho={rotulo.toLowerCase()}>
-      <div className="flex flex-wrap items-baseline justify-between gap-x-3 text-xs">
-        <span className="font-extrabold">{rotulo} · {diaCurto(t.partida)}</span>
-        <span className="min-w-0 text-sol-texto2 [overflow-wrap:anywhere]">{t.companhia ?? "Companhia não informada"}</span>
+    <div className="flex flex-col gap-1" data-voo-trecho={nome}>
+      {rotulo && (
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3 text-xs">
+          <span className="font-extrabold">{rotulo} · {diaDaSemana(t.partida) || diaCurto(t.partida)}</span>
+          {t.companhia && <span className="min-w-0 text-sol-texto2 [overflow-wrap:anywhere]">{t.companhia}</span>}
+        </div>
+      )}
+      <div className="grid grid-cols-[auto_1fr_auto] items-center gap-2">
+        <span className="flex flex-col">
+          <strong className="text-base leading-tight">{hora(t.partida)}</strong>
+          <span className="text-xs text-sol-texto2">{t.origem}</span>
+        </span>
+        <span className="min-w-0 flex flex-col items-center text-center text-xs text-sol-texto2">
+          <span>{tempo || "\u00A0"}</span>
+          <span aria-hidden className="w-full h-0.5 my-[3px] bg-sol-borda" />
+          <span className="[overflow-wrap:anywhere]">{escalasTexto(t.escalas)}{t.escalas > 0 && onde.length > 0 ? ` · ${onde.join(", ")}` : ""}</span>
+        </span>
+        <span className="flex flex-col items-end text-right">
+          <strong className="text-base leading-tight">{hora(t.chegada)}<MaisUmDia trecho={t} /></strong>
+          <span className="text-xs text-sol-texto2">{t.destino}</span>
+        </span>
       </div>
-      <p className="m-0 text-[17px] font-extrabold leading-snug [overflow-wrap:anywhere]">
-        {hora(t.partida)} {t.origem} → {hora(t.chegada)} {t.destino}<MaisUmDia trecho={t} />
-      </p>
-      <p className="m-0 text-[13px] text-sol-texto2 [overflow-wrap:anywhere]">
-        {tempo ? `${tempo} · ` : ""}{escalasTexto(t.escalas)}{t.escalas > 0 && onde.length > 0 ? ` em ${onde.join(", ")}` : ""}
-      </p>
       {numeros.length > 0 && (
         <p className="m-0 text-xs text-sol-texto2 [overflow-wrap:anywhere]">
           {numeros.length === 1 ? "Voo" : "Voos"} {numeros.join(", ")}{operadoras.length > 0 ? ` · operado por ${operadoras.join(", ")}` : ""}
@@ -223,27 +246,29 @@ function BlocoTrecho({ rotulo, t }: { rotulo: string; t: Trecho }) {
   );
 }
 
-/** Cartão completo de uma opção de passagem (tela "Voos"). */
-export function CartaoOpcao({ opcao }: { opcao: Opcao }) {
+/** Cartão completo de uma opção de passagem (tela "Voos"), no desenho do protótipo: companhia e preço, horários, botão do site. */
+export function CartaoOpcao({ opcao, consultadoEm, viagemId }: { opcao: Opcao; consultadoEm?: string | null; viagemId?: number | null }) {
+  const { ida, volta } = opcao;
+  const nome = opcao.mista ? "Companhias diferentes" : ida.companhia ?? "Companhia não informada";
   return (
     <article data-voo-opcao={opcao.id} className={`${cartao} flex flex-col gap-3 p-4`}>
-      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-        <p className="m-0 leading-tight">
-          <span className="text-xs text-sol-texto2">a partir de </span>
-          <strong className="font-display text-[22px] font-extrabold whitespace-nowrap">{preco(opcao.preco, opcao.moeda)}</strong>
+      <div className="flex items-start gap-2.5">
+        <strong className="flex-1 min-w-0 text-[15px] leading-snug [overflow-wrap:anywhere]">{nome}</strong>
+        <p className="m-0 flex-none flex flex-col items-end text-right leading-tight">
+          <strong className="font-display text-[18px] font-extrabold whitespace-nowrap"><span className="text-xs font-semibold">a partir de</span> {preco(opcao.preco, opcao.moeda)}</strong>
+          <span className="text-xs text-sol-texto2">{volta ? "ida e volta" : "só ida"}</span>
         </p>
-        <span className="text-xs text-sol-texto2">{opcao.volta ? "ida e volta" : "só ida"}</span>
       </div>
-      <BlocoTrecho rotulo="Ida" t={opcao.ida} />
-      {opcao.volta && <BlocoTrecho rotulo="Volta" t={opcao.volta} />}
+      <LinhaDoTrecho nome="ida" rotulo={volta ? "Ida" : undefined} t={ida} />
+      {volta && <div className="pt-3 border-t border-sol-linha"><LinhaDoTrecho nome="volta" rotulo="Volta" t={volta} /></div>}
       {opcao.mista && <p className="m-0 text-xs text-sol-texto2">Esta opção junta companhias diferentes.</p>}
-      <VerNoSite opcaoId={opcao.id} moeda={opcao.moeda} temVolta={!!opcao.volta} />
+      <VerNoSite opcao={opcao} consultadoEm={consultadoEm} viagemId={viagemId} />
     </article>
   );
 }
 
 // Linha curta de uma opção, para o cartão da viagem
-function LinhaOpcao({ opcao }: { opcao: Opcao }) {
+function LinhaOpcao({ opcao, consultadoEm, viagemId }: { opcao: Opcao; consultadoEm?: string | null; viagemId?: number | null }) {
   const { ida, volta } = opcao;
   const tempo = duracao(ida.duracaoMin);
   return (
@@ -262,7 +287,7 @@ function LinhaOpcao({ opcao }: { opcao: Opcao }) {
           {volta && <span className="text-xs text-sol-texto2">ida e volta</span>}
         </p>
       </div>
-      <VerNoSite opcaoId={opcao.id} moeda={opcao.moeda} temVolta={!!volta} />
+      <VerNoSite opcao={opcao} consultadoEm={consultadoEm} viagemId={viagemId} />
     </li>
   );
 }
@@ -279,25 +304,27 @@ export function AvisoDePrecos({ busca, completo = false }: { busca: Pick<Busca, 
 
 // ---------- voo guardado ----------
 
-export function LinhaVooSalvo({ voo, viagem, aoApagar, apagando = false }: { voo: Voo; viagem?: string | null; aoApagar: (voo: Voo) => void; apagando?: boolean }) {
+/** Linha de um voo guardado. Abre a tela "Voo da viagem", onde ficam os horários e o "Remover voo". */
+export function LinhaVooSalvo({ voo, viagem, sentido = null }: { voo: Voo; viagem?: string | null; sentido?: "ida" | "volta" | null }) {
   const sai = hora(voo.partida), chega = hora(voo.chegada);
   return (
-    <li data-voo-salvo={voo.id} className="flex items-start gap-3 px-4 py-3 border-t border-sol-linha first:border-t-0">
-      <Plane size={18} className="flex-none mt-0.5 text-sol-mar" aria-hidden />
-      <div className="flex-1 min-w-0 flex flex-col gap-0.5">
-        <strong className="text-[15px] leading-snug [overflow-wrap:anywhere]">{voo.companhiaNome ? `${voo.companhiaNome} · ` : ""}{voo.companhia} {voo.numero}</strong>
-        <span className="text-sm [overflow-wrap:anywhere]">{formatarData(voo.data, dataCompleta) ?? voo.data} · {voo.origem} → {voo.destino}</span>
-        {(sai || chega) && (
-          <span className="text-sm">
-            {sai ? `Sai ${sai}` : ""}{sai && chega ? " · " : ""}{chega ? `${sai ? "chega" : "Chega"} ${chega}` : ""}{sai && chega && <MaisUmDia trecho={voo} />}
-          </span>
-        )}
-        <span className="text-xs text-sol-texto2">{voo.fonte === "ignav" ? "horário conferido na Ignav" : sai || chega ? "horário informado por você" : "horário não informado"}</span>
-        {viagem && <span className="text-xs text-sol-texto2 [overflow-wrap:anywhere]">Viagem: {viagem}</span>}
-      </div>
-      <button type="button" disabled={apagando} onClick={() => aoApagar(voo)} className="flex-none min-h-[44px] px-1 text-[13px] font-bold text-sol-sos underline disabled:opacity-50">
-        {apagando ? "Apagando..." : "Apagar"}
-      </button>
+    <li data-voo-salvo={voo.id} className="border-t border-sol-linha first:border-t-0">
+      <Link to={rotaDoVoo(voo.id)} data-abrir-voo={voo.id} className="flex items-start gap-3 px-4 py-3 text-sol-fundo no-underline">
+        <Plane size={18} className="flex-none mt-0.5 text-sol-mar" aria-hidden />
+        <span className="flex-1 min-w-0 flex flex-col gap-0.5">
+          {sentido && <span className="text-xs font-extrabold text-sol-texto2">{rotuloDoSentido(sentido)}</span>}
+          <strong className="text-[15px] leading-snug [overflow-wrap:anywhere]">{voo.companhiaNome ? `${voo.companhiaNome} · ` : ""}{voo.companhia} {voo.numero}</strong>
+          <span className="text-sm [overflow-wrap:anywhere]">{formatarData(voo.data, dataCompleta) ?? voo.data} · {voo.origem} → {voo.destino}</span>
+          {(sai || chega) && (
+            <span className="text-sm">
+              {sai ? `Sai ${sai}` : ""}{sai && chega ? " · " : ""}{chega ? `${sai ? "chega" : "Chega"} ${chega}` : ""}{sai && chega && <MaisUmDia trecho={voo} />}
+            </span>
+          )}
+          <span className="text-xs text-sol-texto2">{voo.fonte === "ignav" ? "horário conferido na Ignav" : sai || chega ? "horário informado por você" : "horário não informado"}</span>
+          {viagem && <span className="text-xs text-sol-texto2 [overflow-wrap:anywhere]">Viagem: {viagem}</span>}
+        </span>
+        <ChevronRight size={18} className="flex-none self-center text-sol-texto2" aria-hidden />
+      </Link>
     </li>
   );
 }
@@ -313,8 +340,6 @@ export default function VoosDaViagem({ viagemId, destino, chegada, saida }: { vi
   const [buscando, setBuscando] = useState(false);
   const [avisoBusca, setAvisoBusca] = useState("");
   const [trocando, setTrocando] = useState(false);
-  const [aviso, setAviso] = useState("");
-  const [apagando, setApagando] = useState<number | null>(null);
 
   // Voos guardados: uma vez por conta. O pedido repetido pelo React em desenvolvimento vira um só (lib/voos).
   useEffect(() => {
@@ -352,18 +377,6 @@ export default function VoosDaViagem({ viagemId, destino, chegada, saida }: { vi
   if (!v2 || !meus) return null;
   if (daViagem.length === 0 && encerrada) return null;
 
-  async function apagar(voo: Voo) {
-    if (!window.confirm(`Apagar o voo ${voo.companhia} ${voo.numero} desta viagem?`)) return;
-    setApagando(voo.id); setAviso("");
-    const r = await pedirVoos<{ ok: true }>(token, "/apagar", { id: voo.id });
-    if (r.ok) {
-      esquecerParaViagem();
-      const novo = await carregarMeusVoos(token, true);
-      if (novo.ok && novo.dados && Array.isArray(novo.dados.voos)) setMeus(novo.dados);
-      else setMeus((atual) => atual && { ...atual, voos: atual.voos.filter((v) => v.id !== voo.id) });
-    } else setAviso(r.erro ?? (r.status === 0 ? "Sem conexão." : "Não consegui apagar agora. Tente de novo."));
-    setApagando(null);
-  }
   function escolherOrigem(lugar: Lugar | null) {
     if (!lugar) return;
     guardarOrigem(lugar);
@@ -371,6 +384,8 @@ export default function VoosDaViagem({ viagemId, destino, chegada, saida }: { vi
   }
 
   const telaVoos = `/app/v2/voos?viagem=${viagemId}`;
+  const viagem = { chegada, saida };
+  const casa = origem?.codigo ?? meus.origemPadrao?.codigo ?? null;
   const s = podeSugerir ? sugestao : null;
   const podeTrocar = !!s && (s.estado === "ok" || s.estado === "mesma-cidade");
 
@@ -380,10 +395,9 @@ export default function VoosDaViagem({ viagemId, destino, chegada, saida }: { vi
 
       {daViagem.length > 0 && (
         <ul className="m-0 -mx-4 p-0 list-none flex flex-col">
-          {daViagem.map((v) => <LinhaVooSalvo key={v.id} voo={v} aoApagar={apagar} apagando={apagando === v.id} />)}
+          {daViagem.map((v) => <LinhaVooSalvo key={v.id} voo={v} sentido={sentidoDoVoo(v, viagem, daViagem, casa)} />)}
         </ul>
       )}
-      {aviso && <p role="status" className="m-0 text-sm font-bold [overflow-wrap:anywhere]">{aviso}</p>}
 
       {podeSugerir && buscando && (
         <p role="status" className="m-0 flex items-center gap-2 text-sm text-sol-texto2">
@@ -405,7 +419,7 @@ export default function VoosDaViagem({ viagemId, destino, chegada, saida }: { vi
           ) : (
             <>
               <ul className="m-0 p-0 list-none flex flex-col gap-3">
-                {s.opcoes.slice(0, 3).map((o) => <LinhaOpcao key={o.id} opcao={o} />)}
+                {s.opcoes.slice(0, 3).map((o) => <LinhaOpcao key={o.id} opcao={o} consultadoEm={s.consultadoEm} viagemId={viagemId} />)}
               </ul>
               <AvisoDePrecos busca={s} />
             </>
@@ -441,9 +455,49 @@ export default function VoosDaViagem({ viagemId, destino, chegada, saida }: { vi
       )}
 
       <div className="flex flex-wrap items-center gap-x-5 gap-y-0">
-        <Link to={`${telaVoos}&adicionar=1`} data-link-adicionar-voo className={linkTexto}>Adicionar meu voo</Link>
+        <Link to={rotaAdicionarVoo({ viagemId })} data-link-adicionar-voo className={linkTexto}>Adicionar meu voo</Link>
         {podeTrocar && !trocando && <button type="button" data-trocar-origem onClick={() => setTrocando(true)} className={linkTexto}>Trocar a cidade de saída</button>}
       </div>
     </section>
+  );
+}
+
+// ---------- linha do voo no Início ----------
+
+/**
+ * Linha para o cartão escuro da viagem no Início: "Voo de volta · seg 05/10, 23:10 · JPA → GRU".
+ * Mostra o próximo voo guardado da viagem (ou o último, se todos já passaram) e abre a tela "Voo da viagem".
+ * Não aparece enquanto carrega nem quando a viagem não tem voo. Usa a lista de voos já pedida (lib/voos).
+ */
+export function VooNoInicio({ viagemId }: { viagemId: number | null | undefined }) {
+  const { token, profile } = useClientAuth();
+  const { viagensReais } = useViagens();
+  const v2 = temV2(profile);
+  const [meus, setMeus] = useState<MeusVoos | null>(null);
+
+  useEffect(() => {
+    setMeus(null);
+    if (!v2 || !token || !viagemId) return;
+    let cancelado = false;
+    void carregarMeusVoos(token).then((r) => { if (!cancelado && r.ok && r.dados && Array.isArray(r.dados.voos)) setMeus(r.dados); });
+    return () => { cancelado = true; };
+  }, [v2, token, viagemId]);
+
+  if (!v2 || !meus || !viagemId) return null;
+  const daViagem = meus.voos.filter((v) => v.viagemId === viagemId);
+  if (daViagem.length === 0) return null;
+  const hoje = hojeISO();
+  const voo = daViagem.find((v) => v.data >= hoje) ?? daViagem[daViagem.length - 1];
+  const viagem = viagensReais.find((v) => v.id === viagemId) ?? null;
+  const rotulo = rotuloDoSentido(sentidoDoVoo(voo, viagem, daViagem, lerOrigem()?.codigo ?? meus.origemPadrao?.codigo ?? null));
+  const sai = hora(voo.partida);
+  const quando = `${diaDaSemana(voo.data) || voo.data}${sai ? `, ${sai}` : ""}`;
+  return (
+    <Link to={rotaDoVoo(voo.id)} data-voo-no-inicio={voo.id} aria-label={`${rotulo}, ${quando}, de ${voo.origem} para ${voo.destino}. Abrir o voo`}
+      className="flex items-center gap-2 h-11 px-3 rounded-xl bg-sol-fundo-2 text-white text-[13px] no-underline">
+      <Plane size={16} className="flex-none" aria-hidden />
+      <span className="flex-1 min-w-0 truncate"><strong>{rotulo}</strong> · {quando} · {voo.origem} → {voo.destino}</span>
+      <ChevronRight size={16} className="flex-none" aria-hidden />
+    </Link>
   );
 }

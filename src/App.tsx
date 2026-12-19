@@ -23,7 +23,11 @@ import AppRoteiroCusto from "./pages/app/AppRoteiroCusto";
 import AppVideo from "./pages/app/AppVideo";
 import AppCodigo from "./pages/app/AppCodigo";
 import AppGrupo from "./pages/app/AppGrupo";
+import AppDicas from "./pages/app/AppDicas";
+import AppDicaEscrever from "./pages/app/AppDicaEscrever";
 import AppVoos from "./pages/app/AppVoos";
+import AppVooAdicionar from "./pages/app/AppVooAdicionar";
+import AppVoo from "./pages/app/AppVoo";
 import VitrinePublica from "./pages/VitrinePublica";
 import AppCriador from "@/pages/app/AppCriador";
 import AppImportar from "@/pages/app/AppImportar";
@@ -271,9 +275,13 @@ const router = createBrowserRouter([
           { path: "v2/criador", element: <AppCriador /> },
           { path: "v2/importar", element: <AppImportar /> },
           { path: "v2/voos", element: <AppVoos /> },
+          { path: "v2/voo/novo", element: <AppVooAdicionar /> },
+          { path: "v2/voo/:id", element: <AppVoo /> },
           { path: "v2/enviar/:id", element: <AppEnviarRoteiro /> },
           { path: "v2/video/:id", element: <AppVideo /> },
           { path: "v2/codigo", element: <AppCodigo /> },
+          { path: "v2/dicas", element: <AppDicas /> },
+          { path: "v2/dicas/escrever", element: <AppDicaEscrever /> },
           { path: "v2/grupo/roteiro/:id", element: <AppGrupo /> },
           { path: "v2/grupo/:codigo", element: <AppGrupo /> },
           { path: "admin", element: <Suspense fallback={<Carregando />}><AppAdmin /></Suspense> },

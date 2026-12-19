@@ -66,7 +66,44 @@ export function chegaOutroDia(trecho: { partida: string | null; chegada: string 
 }
 
 export function escalasTexto(n: number): string {
-  return n <= 0 ? "direto" : n === 1 ? "1 escala" : `${n} escalas`;
+  return n <= 0 ? "direto" : n === 1 ? "1 parada" : `${n} paradas`;
+}
+
+const SEMANA = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+/** "2026-10-05" (ou com hora) → "seg 05/10"; com `ano`, "seg 05/10/2026". É o dia do calendário, sem fuso. */
+export function diaDaSemana(local: string | null | undefined, ano = false): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(local ?? "");
+  if (!m) return "";
+  const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+  if (Number.isNaN(d.getTime())) return "";
+  return `${SEMANA[d.getUTCDay()]} ${m[3]}/${m[2]}${ano ? `/${m[1]}` : ""}`;
+}
+
+/** Datas de uma viagem em poucas letras: "04/10", "04 e 05/10", "04 a 08/10" ou "28/09 a 02/10". */
+export function datasDaViagem(chegada: string | null | undefined, saida: string | null | undefined): string {
+  const c = /^(\d{4})-(\d{2})-(\d{2})/.exec(chegada ?? ""), s = /^(\d{4})-(\d{2})-(\d{2})/.exec(saida ?? "");
+  if (!c) return "";
+  if (!s || s[0] <= c[0]) return `${c[3]}/${c[2]}`;
+  if (c[1] !== s[1] || c[2] !== s[2]) return `${c[3]}/${c[2]} a ${s[3]}/${s[2]}`;
+  return `${c[3]} ${Number(s[3]) - Number(c[3]) === 1 ? "e" : "a"} ${s[3]}/${s[2]}`;
+}
+
+/** Nome de quem dá os horários e os preços de voo, como aparece para a pessoa. */
+export const FONTE_DE_VOOS = "Ignav";
+
+/** Hora do aparelho agora: "17:40" */
+export function horaAgora(): string {
+  return new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+}
+
+/** Momento da consulta, na hora do aparelho: "hoje, 17:40" ou "05/10, 17:40". Sem data válida, "". */
+export function consultadoQuando(iso: string | null | undefined): string {
+  const d = new Date(iso ?? "");
+  if (!iso || Number.isNaN(d.getTime())) return "";
+  const h = d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+  const hoje = new Date();
+  const mesmoDia = d.getFullYear() === hoje.getFullYear() && d.getMonth() === hoje.getMonth() && d.getDate() === hoje.getDate();
+  return mesmoDia ? `hoje, ${h}` : `${d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })}, ${h}`;
 }
 
 /** "Consultado às 14:32" (hora do aparelho) */
@@ -95,6 +132,63 @@ export function numeroDoVoo(s: { companhia: string | null; numero: string | null
 export function rotuloLugar(l: Lugar): string {
   return l.cidade ? `${l.cidade} (${l.codigo})` : l.codigo;
 }
+
+// ---------- telas do voo ----------
+
+/** Tela "Voo da viagem" de um voo guardado. */
+export const rotaDoVoo = (id: number) => `/app/v2/voo/${id}`;
+
+/** O que a tela "Adicionar voo" aceita no endereço. Só preenche os campos: nada é procurado nem salvo sozinho. */
+export interface VooParaPreencher { viagemId?: number | null; companhia?: string | null; numero?: string | null; data?: string | null; de?: string | null; para?: string | null }
+
+export function rotaAdicionarVoo(p: VooParaPreencher = {}): string {
+  const q = new URLSearchParams();
+  if (p.viagemId) q.set("viagem", String(p.viagemId));
+  if (p.companhia) q.set("companhia", p.companhia);
+  if (p.numero) q.set("numero", p.numero);
+  if (p.data) q.set("data", p.data);
+  if (p.de) q.set("de", p.de);
+  if (p.para) q.set("para", p.para);
+  const texto = q.toString();
+  return `/app/v2/voo/novo${texto ? `?${texto}` : ""}`;
+}
+
+/** Primeiro voo de uma opção de passagem, para preencher a tela "Adicionar voo" (a pessoa confere antes de salvar). */
+export function vooDaOpcao(opcao: Opcao, trechos?: ("ida" | "volta")[] | null): VooParaPreencher {
+  const soVolta = Array.isArray(trechos) && trechos.length === 1 && trechos[0] === "volta";
+  const t = soVolta && opcao.volta ? opcao.volta : opcao.ida;
+  const s = (t.segmentos ?? [])[0];
+  if (!s) return { data: (t.partida ?? "").slice(0, 10), de: t.origem, para: t.destino };
+  const m = /^([A-Z0-9]{2}) (\d{1,4})$/.exec(numeroDoVoo(s) ?? "");
+  return { ...(m ? { companhia: m[1], numero: m[2].replace(/^0+(?=\d)/, "") } : {}), data: (s.partida ?? "").slice(0, 10), de: s.origem, para: s.destino };
+}
+
+const maisDias = (iso: string, n: number) => new Date(Date.UTC(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, Number(iso.slice(8, 10)) + n)).toISOString().slice(0, 10);
+
+/**
+ * "ida" ou "volta" só quando dá para afirmar; senão null (a tela escreve só "Voo").
+ * Datas: ida = sai até 2 dias antes da chegada da viagem; volta = sai no dia da saída ou no seguinte.
+ * Aeroportos desmentem a data quando: o voo "de ida" chega na cidade de saída da pessoa (`casa`), o "de volta"
+ * sai dela, ou a viagem tem o mesmo trajeto, no mesmo sentido, do outro lado.
+ */
+export function sentidoDoVoo(voo: Voo, viagem: { chegada: string; saida: string } | null | undefined, daViagem: Voo[], casa?: string | null): "ida" | "volta" | null {
+  const chegada = (viagem?.chegada ?? "").slice(0, 10), saida = (viagem?.saida ?? "").slice(0, 10);
+  const ehDia = (d: string) => /^\d{4}-\d{2}-\d{2}$/.test(d);
+  if (!ehDia(chegada) || !ehDia(saida) || saida <= chegada) return null;
+  const pelaData = (v: Voo): "ida" | "volta" | null => (!ehDia(v.data) ? null
+    : v.data >= maisDias(chegada, -2) && v.data <= chegada ? "ida"
+    : v.data >= saida && v.data <= maisDias(saida, 1) ? "volta"
+    : null);
+  const sentido = pelaData(voo);
+  if (!sentido) return null;
+  if (casa && (sentido === "ida" ? voo.destino === casa : voo.origem === casa)) return null;
+  const outroLado = sentido === "ida" ? "volta" : "ida";
+  if (daViagem.some((o) => o.id !== voo.id && pelaData(o) === outroLado && o.origem === voo.origem && o.destino === voo.destino)) return null;
+  return sentido;
+}
+
+/** "Voo de ida", "Voo de volta" ou só "Voo". */
+export const rotuloDoSentido = (sentido: "ida" | "volta" | null) => (sentido === "ida" ? "Voo de ida" : sentido === "volta" ? "Voo de volta" : "Voo");
 
 // ---------- cidade de saída guardada no aparelho ----------
 
@@ -154,10 +248,24 @@ function umaVez<T>(chave: string, pedir: () => Promise<Resposta<T>>): Promise<Re
   return p;
 }
 
-/** Voos guardados da pessoa. `deNovo` = depois de adicionar ou apagar (não reaproveita pedido em andamento). */
+// Voos guardados: a resposta boa vale por 1 minuto, para o Início, a tela da viagem e a tela do voo não
+// pedirem a mesma lista a cada abertura. Adicionar ou apagar um voo joga a resposta fora (esquecerParaViagem).
+const MEUS_VALE_MS = 60 * 1000;
+let meusGuardados: { chave: string; em: number; resposta: Resposta<MeusVoos> } | null = null;
+let meusVersao = 0;
+
+/** Voos guardados da pessoa. `deNovo` = depois de adicionar ou apagar (não reaproveita resposta nem pedido em andamento). */
 export function carregarMeusVoos(token: string | null, deNovo = false): Promise<Resposta<MeusVoos>> {
-  if (deNovo) return pedirVoos<MeusVoos>(token, "");
-  return umaVez(`meus|${token ?? ""}`, () => pedirVoos<MeusVoos>(token, ""));
+  const chave = `meus|${token ?? ""}`;
+  if (!deNovo && meusGuardados && meusGuardados.chave === chave && Date.now() - meusGuardados.em < MEUS_VALE_MS) return Promise.resolve(meusGuardados.resposta);
+  const pedir = async () => {
+    const versao = meusVersao;
+    const r = await pedirVoos<MeusVoos>(token, "");
+    // Só guarda se nenhum voo foi adicionado ou apagado enquanto o pedido estava a caminho
+    if (versao === meusVersao && r.ok && r.dados && Array.isArray(r.dados.voos)) meusGuardados = { chave, em: Date.now(), resposta: r };
+    return r;
+  };
+  return deNovo ? pedir() : umaVez(chave, pedir);
 }
 
 // Cada busca de aeroporto custa: o mesmo texto não é pedido duas vezes enquanto o app está aberto.
@@ -203,4 +311,6 @@ export async function buscarParaViagem(token: string | null, viagemId: number, o
 /** Depois de adicionar ou apagar um voo, a resposta guardada deixa de valer. */
 export function esquecerParaViagem(): void {
   paraViagemGuardadas.clear();
+  meusGuardados = null;
+  meusVersao += 1;
 }

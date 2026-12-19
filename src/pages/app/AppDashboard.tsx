@@ -6,6 +6,7 @@ import { useFeitas, useRoteiro, useViagens } from "@/contexts/ViagensContext";
 import { BotaoSOS, Carregando, btnSecundario, cartao, formatarData, Aviso, FotoOuInicial } from "@/components/app/ui";
 import { IconeTempo } from "@/components/app/IconeTempo";
 import { useAlbum } from "@/components/app/Album";
+import { VooNoInicio } from "@/components/app/VoosDaViagem";
 import { useCidade } from "@/lib/cidade";
 import { explicarSemPosicao } from "@/lib/gps";
 import AvisosDaSol from "@/components/app/AvisosDaSol";
@@ -81,6 +82,7 @@ function CartaoViagem({ viagem }: { viagem: Viagem }) {
   const ai = dia ? dia.activities.findIndex((_, i) => !feitas[chaveAtividade(di, i)]) : -1;
   const proxima = dia && ai >= 0 ? dia.activities[ai] : null;
   const base = `/app/roteiro?id=${encodeURIComponent(viagem.id)}`;
+  const { viagensReais } = useViagens();
 
   return (
     <section aria-label="Sua viagem" className="flex flex-col gap-3 px-3.5 py-3 rounded-2xl bg-sol-fundo text-white">
@@ -111,6 +113,9 @@ function CartaoViagem({ viagem }: { viagem: Viagem }) {
           <ChevronRight size={20} />
         </Link>
       )}
+
+      {/* V2 · VOO: o voo salvo desta viagem aparece aqui (protótipo: linha do voo no cartão escuro) */}
+      <VooNoInicio viagemId={viagensReais.find((v) => v.roteiros.includes(viagem.id))?.id} />
 
       <div className="grid grid-cols-3 gap-1.5">
         {[

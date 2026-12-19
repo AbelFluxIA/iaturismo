@@ -1,13 +1,16 @@
 import { useCallback, useEffect, useState } from "react";
-import { Navigate, useNavigate, useParams } from "react-router-dom";
-import { Car, Check, Copy, Share2, ThumbsDown, ThumbsUp, Users } from "lucide-react";
+import { Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { Car, Check } from "lucide-react";
 import { API_URL, useClientAuth } from "@/contexts/ClientAuthContext";
-import { Carregando, TopBar, btnPrimario, btnSecundario, cartao, formatarData } from "@/components/app/ui";
+import { Aviso, Carregando, Chip, H2, TopBar, btnPrimario, btnSecundario, cartao, formatarData } from "@/components/app/ui";
+import GrupoVotos, { Confirmacao, linkAcao, type AvisoGrupo } from "@/pages/app/AppGrupoVotos";
 import { temV2 } from "@/lib/v2";
 
-// V2 · GRU: roteiro em grupo. O dono convida por link; quem entra sugere paradas, vota ("Quero" / "Prefiro
-// outra") e, com o roteiro fechado, diz se vai. Só o dono inclui no roteiro, fecha, remove gente e encerra.
+// V2 · GRU: roteiro em grupo. O dono convida por link; quem entra sugere paradas, vota ("Quero" / "Outra")
+// e, com o roteiro fechado, diz se vai. Só o dono inclui no roteiro, fecha, remove gente e encerra.
 // Ninguém vê o telefone de ninguém, e a hospedagem do dono não aparece para os participantes.
+// Duas telas na mesma página: a do grupo (protótipo V2_GrupoConvidar) e, com ?tela=votos, a de
+// "Sugestões e votos" (V2_GrupoVotar, em AppGrupoVotos.tsx).
 interface Parada { periodo: string; hora: string; nome: string; deslocamento: string | null; custo: string | null; conferido: boolean }
 interface Membro { id: number | null; apelido: string; dono: boolean; eu: boolean; presenca: "vou" | "nao_vou" | null }
 interface Sugestao { id: number; nome: string; apelido: string; identificado: boolean; estado: "sugestao" | "incluida" | "recusada"; quero: number; outra: number; meuVoto: "quero" | "outra" | null; minha: boolean }
@@ -15,7 +18,6 @@ export interface Grupo {
   codigo: string; url: string; papel: "dono" | "participante" | "visitante"; itineraryId: string | null; destino: string; chegada: string | null; saida: string | null
   dono: string | null; fechado: boolean; cheio: boolean; max: number; roteiro: { numero: number; paradas: Parada[] }[]; membros: Membro[]; sugestoes: Sugestao[]
 }
-const ehPontoDePartida = (s: string) => /^[^\p{L}\d]*ponto de partida/iu.test(s);
 
 export function RoteiroDoGrupo({ roteiro }: { roteiro: Grupo["roteiro"] }) {
   return (
@@ -40,18 +42,30 @@ export function RoteiroDoGrupo({ roteiro }: { roteiro: Grupo["roteiro"] }) {
   );
 }
 
+const rotuloPequeno = "mt-1 text-xs font-extrabold tracking-[0.04em] uppercase text-sol-texto2";
+const marcado = "!border-sol-mar !bg-sol-claro !text-sol-claro-texto";
+
+// Etiqueta de presença de cada pessoa. Quem criou o grupo vai; os outros só respondem depois da versão final fechada.
+function EtiquetaPresenca({ m, fechado }: { m: Membro; fechado: boolean }) {
+  const chip = m.presenca === "nao_vou" ? <Chip tom="vermelho">Não vai</Chip>
+    : m.presenca === "vou" || m.dono ? <Chip tom="verde">Eu vou</Chip>
+    : fechado ? <Chip tom="cinza">Não respondeu</Chip> : null;
+  return chip && <span className="flex-none flex items-center">{chip}</span>;
+}
+
 export default function AppGrupo() {
   const { codigo, id } = useParams<{ codigo?: string; id?: string }>();
+  const [params] = useSearchParams();
   const { token, profile } = useClientAuth();
   const navegar = useNavigate();
   const [g, setG] = useState<Grupo | null>(null);
   const [estado, setEstado] = useState<"carregando" | "ok" | "sem-grupo" | "nao" | "erro">("carregando");
-  const [aviso, setAviso] = useState("");
+  const [aviso, setAviso] = useState<AvisoGrupo | null>(null);
   const [ocupado, setOcupado] = useState<string | null>(null);
-  const [nome, setNome] = useState("");
-  const [incluindo, setIncluindo] = useState<Sugestao | null>(null);
-  const [alvo, setAlvo] = useState("");
+  const [confirmando, setConfirmando] = useState<string | null>(null); // "fechar" | "encerrar" | "sair" | "rem-<id>"
   const v2 = temV2(profile);
+  const emVotos = params.get("tela") === "votos";
+  const avisar = useCallback((texto: string, tom: AvisoGrupo["tom"] = "info") => setAviso({ texto, tom }), []);
 
   const carregar = useCallback(async () => {
     try {
@@ -62,6 +76,8 @@ export default function AppGrupo() {
     } catch { setEstado("erro"); }
   }, [codigo, id, token]);
   useEffect(() => { if (v2 && token) void carregar(); }, [v2, token, carregar]);
+  // Cada tela começa sem o aviso e sem a confirmação da outra
+  useEffect(() => { setAviso(null); setConfirmando(null); }, [emVotos]);
 
   if (profile && !v2) return <Navigate to="/app/perfil" replace />;
   // Aberto pelo roteiro (dono): quando o grupo já existe, a tela passa a usar o endereço do convite
@@ -69,21 +85,21 @@ export default function AppGrupo() {
   if (!profile || estado === "carregando") return <Carregando />;
 
   async function chamar(caminho: string, corpo: Record<string, unknown>, chave: string): Promise<boolean> {
-    setAviso(""); setOcupado(chave);
+    setAviso(null); setOcupado(chave);
     let ok = false;
     try {
       const r = await fetch(`${API_URL}/api/app/v2/grupo/${caminho}`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify(corpo) });
       const d = await r.json().catch(() => null);
       ok = r.ok;
-      if (!r.ok) setAviso(d?.error ?? "Não consegui agora. Tente de novo.");
+      if (!r.ok) avisar(d?.error ?? "Não consegui agora. Tente de novo.", "erro");
       else if (caminho === "criar" && d?.codigo) { navegar(`/app/v2/grupo/${d.codigo}`, { replace: true }); return true; }
-      else if (caminho === "denunciar") setAviso(`Denúncia recebida${d?.numero ? ` (${d.numero})` : ""}. A equipe Sol analisa em até 2 dias úteis.`);
+      else if (caminho === "denunciar") avisar(`Denúncia recebida${d?.numero ? ` (${d.numero})` : ""}. A equipe Sol analisa em até 2 dias úteis.`, "ok");
       await carregar();
-    } catch { setAviso("Sem conexão."); }
+    } catch { avisar("Sem conexão.", "erro"); }
     setOcupado(null);
     return ok;
   }
-  async function copiar(url: string) { try { await navigator.clipboard.writeText(url); setAviso("Link copiado."); } catch { setAviso(url); } }
+  async function copiar(url: string) { try { await navigator.clipboard.writeText(url); avisar("Link copiado.", "ok"); } catch { avisar("Não consegui copiar. Segure o dedo sobre o link para copiar."); } }
   async function enviarConvite(url: string, destino: string) {
     try { if (navigator.share) await navigator.share({ title: `Roteiro em grupo: ${destino}`, text: "Entre no meu roteiro na Sol para sugerir e votar nas paradas.", url }); else await copiar(url); } catch { /* a pessoa fechou */ }
   }
@@ -91,16 +107,17 @@ export default function AppGrupo() {
   if (estado === "sem-grupo") {
     return (
       <div className="flex flex-col">
-        <TopBar title="Roteiro em grupo" back="/app/v2" />
-        <div className="flex flex-col gap-4 px-5">
-          <div className={`${cartao} flex flex-col gap-2.5 p-4`}>
-            <h2 className="m-0 flex items-center gap-2 text-base font-extrabold"><Users size={20} aria-hidden /> Monte este roteiro com quem vai junto</h2>
-            <p className="m-0 text-sm leading-snug">Você recebe um link de convite. Quem entra sugere paradas e vota. Você decide o que entra, fecha a versão final e vê quem confirmou.</p>
-            <p className="m-0 text-[13px] leading-snug text-sol-texto2"><strong>Quem entra vê:</strong> destino, datas e paradas do roteiro, e o primeiro nome de cada pessoa. <strong>Não vê:</strong> sua hospedagem, seu telefone nem o seu nome completo.</p>
-            <p className="m-0 text-[13px] leading-snug text-sol-texto2">A Sol não divide custos nem move dinheiro entre as pessoas.</p>
+        <TopBar title="Viajar em grupo" back="/app/v2" />
+        <div className="flex flex-col gap-2.5 px-5 pt-1 pb-4">
+          <H2>Monte este roteiro com quem vai junto</H2>
+          <p className="m-0 text-sm leading-[1.45] text-sol-texto2">Você recebe um link de convite. Quem entra sugere paradas e vota. Você decide o que entra, fecha a versão final e vê quem confirmou.</p>
+          <div className={`${cartao} flex flex-col gap-1 px-4 py-3.5`}>
+            <span className={rotuloPequeno}>O que quem entra vê</span>
+            <p className="m-0 text-[13px] leading-[1.45] text-sol-texto2">Destino, datas e paradas do roteiro, e o primeiro nome de cada pessoa. Não vê a sua hospedagem, o seu telefone nem o seu nome completo.</p>
           </div>
-          {aviso && <p role="status" className="m-0 text-sm font-bold [overflow-wrap:anywhere]">{aviso}</p>}
-          <button type="button" disabled={ocupado === "criar"} onClick={() => chamar("criar", { itineraryId: id }, "criar")} className={`${btnPrimario} disabled:opacity-60`}>{ocupado === "criar" ? "Criando..." : "Criar grupo e pegar o link"}</button>
+          <p className="m-0 text-xs leading-[1.45] text-sol-texto2">A Sol não divide custos nem move dinheiro entre as pessoas.</p>
+          {aviso && <Aviso tom={aviso.tom}>{aviso.texto}</Aviso>}
+          <button type="button" data-criar-grupo disabled={ocupado === "criar"} onClick={() => chamar("criar", { itineraryId: id }, "criar")} className={`${btnPrimario} mt-1 disabled:opacity-60`}>{ocupado === "criar" ? "Criando..." : "Criar grupo e pegar o link"}</button>
         </div>
       </div>
     );
@@ -108,9 +125,9 @@ export default function AppGrupo() {
   if (estado !== "ok" || !g) {
     return (
       <div className="flex flex-col">
-        <TopBar title="Roteiro em grupo" back="/app/v2" />
-        <div className="flex flex-col gap-3 px-5">
-          <p className={`${cartao} m-0 p-4 text-sm`}>{estado === "nao" ? "Este convite não existe mais. Quem convidou pode ter encerrado o grupo." : "Não consegui abrir o grupo agora. Confira a internet e tente de novo."}</p>
+        <TopBar title="Viajar em grupo" back="/app/v2" />
+        <div className="flex flex-col gap-2.5 px-5 pt-1 pb-4">
+          <Aviso tom={estado === "nao" ? "neutro" : "erro"}>{estado === "nao" ? "Este convite não existe mais. Quem convidou pode ter encerrado o grupo." : "Não consegui abrir o grupo agora. Confira a internet e tente de novo."}</Aviso>
           {estado === "erro" && <button type="button" onClick={() => { setEstado("carregando"); void carregar(); }} className={btnSecundario}>Tentar de novo</button>}
         </div>
       </div>
@@ -118,36 +135,34 @@ export default function AppGrupo() {
   }
 
   const dono = g.papel === "dono", dentro = g.papel !== "visitante";
-  const eu = g.membros.find((m) => m.eu);
-  const abertas = g.sugestoes.filter((s) => s.estado === "sugestao");
-  const decididas = g.sugestoes.filter((s) => s.estado !== "sugestao");
-  const confirmados = g.membros.filter((m) => !m.dono && m.presenca === "vou").length;
-  const paradasParaTrocar = g.roteiro.flatMap((d) => d.paradas.map((p, i) => ({ chave: `${d.numero}|${i}`, dia: d.numero - 1, indice: i, nome: p.nome, rotulo: `Dia ${d.numero}, ${p.hora}: ${p.nome}` }))).filter((p) => !ehPontoDePartida(p.nome));
+  const caminhoDoGrupo = `/app/v2/grupo/${encodeURIComponent(g.codigo)}`;
+  if (emVotos && dentro) return <GrupoVotos g={g} ocupado={ocupado} aviso={aviso} chamar={chamar} avisar={avisar} voltar={caminhoDoGrupo} />;
 
-  async function incluir() {
-    const p = paradasParaTrocar.find((x) => x.chave === alvo);
-    if (!incluindo || !p) return;
-    if (await chamar("incluir", { id: incluindo.id, dia: p.dia, indice: p.indice, parada: p.nome }, `incluir-${incluindo.id}`)) { setIncluindo(null); setAlvo(""); setAviso(`“${incluindo.nome}” entrou no roteiro. A Sol conferiu o lugar e refez os deslocamentos.`); }
-  }
+  const eu = g.membros.find((m) => m.eu);
+  const abertas = g.sugestoes.filter((s) => s.estado === "sugestao").length;
+  const confirmados = g.membros.filter((m) => !m.dono && m.presenca === "vou").length;
+  const responder = (presenca: "vou" | "nao_vou") => chamar("presenca", { codigo: g.codigo, presenca }, "presenca");
 
   return (
     <div className="flex flex-col">
-      <TopBar title="Roteiro em grupo" back="/app/v2" />
-      <div className="flex flex-col gap-4 px-5" data-grupo={g.papel}>
-        <div className={`${cartao} flex flex-col gap-1.5 p-4`}>
-          <h2 className="m-0 font-display font-extrabold text-[22px] leading-tight [overflow-wrap:anywhere]">{g.destino || "Roteiro"}</h2>
-          <p className="m-0 text-sm text-sol-texto2">
+      <TopBar title="Viajar em grupo" step={g.destino || undefined} back="/app/v2" />
+      <div className="flex flex-col gap-2.5 px-5 pt-1 pb-4" data-grupo={g.papel}>
+        {dono && <p className="m-0 text-sm leading-[1.45] text-sol-texto2">Convide pessoas por link. Quem tem conta verificada sugere paradas e vota; quem não tem só vê.</p>}
+        {g.papel === "participante" && <p className="m-0 text-sm leading-[1.45] text-sol-texto2">Você está no grupo de {g.dono ?? "quem convidou"}. Sugira paradas e vote; quem criou o grupo decide o que entra.</p>}
+
+        <div className="flex items-start gap-2">
+          <p className="flex-1 min-w-0 m-0 text-sm leading-[1.45] [overflow-wrap:anywhere]">
             {g.chegada ? `${formatarData(g.chegada)}${g.saida && g.saida !== g.chegada ? ` a ${formatarData(g.saida)}` : ""} · ` : ""}{g.roteiro.length} {g.roteiro.length === 1 ? "dia" : "dias"} · {dono ? "o roteiro é seu" : `roteiro de ${g.dono ?? "quem convidou"}`}
           </p>
-          <p className="m-0 text-sm font-bold">{g.fechado ? "Versão final fechada pelo dono." : "Aberto para sugestões e votos."}</p>
+          <span data-grupo-estado={g.fechado ? "fechado" : "aberto"} className="flex-none flex">{g.fechado ? <Chip tom="vermelho">Fechado</Chip> : <Chip tom="verde">Aberto a sugestões</Chip>}</span>
         </div>
 
-        {aviso && <p role="status" className="m-0 text-sm font-bold [overflow-wrap:anywhere]">{aviso}</p>}
+        {aviso && <Aviso tom={aviso.tom}>{aviso.texto}</Aviso>}
 
         {!dentro && (
-          <div className={`${cartao} flex flex-col gap-2.5 p-4`}>
-            <p className="m-0 text-sm leading-snug">{g.dono ?? "Uma pessoa"} convidou você para montar este roteiro em grupo. {g.membros.length} {g.membros.length === 1 ? "pessoa já está" : "pessoas já estão"} no grupo.</p>
-            <p className="m-0 text-[13px] leading-snug text-sol-texto2">Ao entrar, as outras pessoas do grupo veem o seu primeiro nome, as paradas que você sugerir e se você confirmou presença. Elas não veem o seu telefone.</p>
+          <div className={`${cartao} flex flex-col gap-2 px-4 py-3.5`}>
+            <p className="m-0 text-sm leading-[1.45]">{g.dono ?? "Uma pessoa"} convidou você para montar este roteiro em grupo. {g.membros.length} {g.membros.length === 1 ? "pessoa já está" : "pessoas já estão"} no grupo.</p>
+            <p className="m-0 text-[13px] leading-[1.45] text-sol-texto2">Ao entrar, as outras pessoas do grupo veem o seu primeiro nome, as paradas que você sugerir e se você confirmou presença. Elas não veem o seu telefone.</p>
             {g.cheio
               ? <p className="m-0 text-sm font-bold">Grupo cheio.</p>
               : <button type="button" data-entrar-no-grupo disabled={ocupado === "entrar"} onClick={() => chamar("entrar", { codigo: g.codigo }, "entrar")} className={`${btnPrimario} disabled:opacity-60`}>{ocupado === "entrar" ? "Entrando..." : "Entrar no grupo"}</button>}
@@ -155,121 +170,95 @@ export default function AppGrupo() {
         )}
 
         {dono && (
-          <section className={`${cartao} flex flex-col gap-2.5 p-4`} aria-label="Convite">
-            <h3 className="m-0 text-[15px] font-extrabold">Convide quem vai junto</h3>
-            <p className="m-0 text-[13px] leading-snug text-sol-texto2">Envie o link. Quem abre vê o roteiro (sem a sua hospedagem) e entra no grupo com a conta da Sol. Cabem até {g.max} pessoas, com você.</p>
+          <section className={`${cartao} flex flex-col gap-2 px-4 py-3.5`} aria-label="Link do grupo">
+            <span className={rotuloPequeno}>Link do grupo</span>
+            <span data-link-do-grupo className="font-mono text-sm font-semibold break-all select-all">{g.url}</span>
             <div className="grid grid-cols-2 gap-2">
-              <button type="button" onClick={() => enviarConvite(g.url, g.destino)} className={`${btnPrimario} !text-sm`}><Share2 size={16} /> Enviar convite</button>
-              <button type="button" onClick={() => copiar(g.url)} className={`${btnSecundario} !text-sm`}><Copy size={16} /> Copiar link</button>
+              <button type="button" data-copiar-link onClick={() => copiar(g.url)} className={btnSecundario}>Copiar</button>
+              <button type="button" data-compartilhar-link onClick={() => enviarConvite(g.url, g.destino)} className={btnPrimario}>Compartilhar</button>
             </div>
-          </section>
-        )}
-
-        {dentro && (
-          <section className="flex flex-col gap-2" aria-label="Pessoas do grupo">
-            <h3 className="m-0 text-sm font-extrabold">Quem está no grupo ({g.membros.length}){g.fechado ? ` · ${confirmados} ${confirmados === 1 ? "confirmou" : "confirmaram"}` : ""}</h3>
-            <ul className={`${cartao} m-0 p-0 list-none flex flex-col overflow-hidden`}>
-              {g.membros.map((m, i) => (
-                <li key={m.id ?? `m${i}`} className="flex items-center gap-3 min-h-[48px] px-4 py-2 border-t border-sol-linha first:border-t-0">
-                  <span className="flex-1 min-w-0 text-[15px] font-semibold [overflow-wrap:anywhere]">{m.apelido}{m.eu ? " (você)" : ""}</span>
-                  <span className="text-xs text-sol-texto2">{m.dono ? "dono do roteiro" : g.fechado ? (m.presenca === "vou" ? "vai" : m.presenca === "nao_vou" ? "não vai" : "não respondeu") : ""}</span>
-                  {dono && m.id != null && (
-                    <button type="button" disabled={ocupado === `rem-${m.id}`} onClick={() => { if (window.confirm(`Remover ${m.apelido} do grupo? A pessoa perde o acesso na hora.`)) void chamar("remover", { codigo: g.codigo, membro: m.id }, `rem-${m.id}`); }}
-                      className="min-h-[36px] text-[13px] font-bold text-sol-sos underline disabled:opacity-50">Remover</button>
-                  )}
-                </li>
-              ))}
-            </ul>
+            <span className="text-xs leading-[1.45] text-sol-texto2">Quem abre o link vê o roteiro, sem a sua hospedagem. Cabem até {g.max} pessoas, com você.</span>
           </section>
         )}
 
         {g.fechado && g.papel === "participante" && (
-          <section className={`${cartao} flex flex-col gap-2.5 p-4`} aria-label="Confirmar presença">
-            <h3 className="m-0 text-[15px] font-extrabold">Você vai?</h3>
+          <section className={`${cartao} flex flex-col gap-2 px-4 py-3.5`} aria-label="Confirmar presença">
+            <span className={rotuloPequeno}>Você vai?</span>
             <div className="grid grid-cols-2 gap-2">
-              <button type="button" aria-pressed={eu?.presenca === "vou"} disabled={ocupado === "presenca"} onClick={() => chamar("presenca", { codigo: g.codigo, presenca: "vou" }, "presenca")}
-                className={`${eu?.presenca === "vou" ? btnPrimario : btnSecundario} !text-sm`}>{eu?.presenca === "vou" && <Check size={16} />} Eu vou</button>
-              <button type="button" aria-pressed={eu?.presenca === "nao_vou"} disabled={ocupado === "presenca"} onClick={() => chamar("presenca", { codigo: g.codigo, presenca: "nao_vou" }, "presenca")}
-                className={`${eu?.presenca === "nao_vou" ? btnPrimario : btnSecundario} !text-sm`}>{eu?.presenca === "nao_vou" && <Check size={16} />} Não vou</button>
+              <button type="button" data-presenca="nao_vou" aria-pressed={eu?.presenca === "nao_vou"} disabled={ocupado === "presenca"} onClick={() => responder("nao_vou")}
+                className={`${btnSecundario} disabled:opacity-60 ${eu?.presenca === "nao_vou" ? marcado : ""}`}>{eu?.presenca === "nao_vou" && <Check size={16} aria-hidden />} Não vou</button>
+              <button type="button" data-presenca="vou" aria-pressed={eu?.presenca === "vou"} disabled={ocupado === "presenca"} onClick={() => responder("vou")}
+                className={`${eu?.presenca ? btnSecundario : btnPrimario} disabled:opacity-60 ${eu?.presenca === "vou" ? marcado : ""}`}>{eu?.presenca === "vou" && <Check size={16} aria-hidden />} Eu vou</button>
             </div>
-            <span className="text-xs text-sol-texto2">O dono do roteiro vê a sua resposta. Você pode mudar depois.</span>
+            <span className="text-xs leading-[1.45] text-sol-texto2">Quem criou o grupo vê a sua resposta. Você pode mudar depois.</span>
           </section>
         )}
 
         {dentro && (
-          <section className="flex flex-col gap-2" aria-label="Paradas sugeridas">
-            <h3 className="m-0 text-sm font-extrabold">Paradas sugeridas</h3>
-            {abertas.length === 0 && <p className={`${cartao} m-0 p-4 text-sm text-sol-texto2`}>{g.fechado ? "Nenhuma sugestão em aberto." : "Ninguém sugeriu parada ainda. Comece você."}</p>}
-            {abertas.map((s) => (
-              <article key={s.id} data-sugestao={s.id} className={`${cartao} flex flex-col gap-2 p-4`}>
-                <strong className="text-[15px] leading-snug [overflow-wrap:anywhere]">{s.nome}</strong>
-                <span className="text-xs text-sol-texto2">{s.minha ? "Sugestão sua" : `Sugestão de ${s.apelido}`}{s.identificado ? "" : " · a Sol não achou este lugar no mapa da cidade"}</span>
-                <div className="flex flex-wrap items-center gap-2">
-                  <button type="button" aria-pressed={s.meuVoto === "quero"} onClick={() => chamar("votar", { id: s.id, voto: s.meuVoto === "quero" ? null : "quero" }, `v-${s.id}`)}
-                    className={`inline-flex items-center gap-1.5 min-h-[40px] px-3.5 rounded-full border-[1.5px] text-[13px] font-bold ${s.meuVoto === "quero" ? "bg-sol-mar border-sol-mar text-white" : "bg-white border-sol-borda text-sol-fundo"}`}><ThumbsUp size={14} aria-hidden /> Quero · {s.quero}</button>
-                  <button type="button" aria-pressed={s.meuVoto === "outra"} onClick={() => chamar("votar", { id: s.id, voto: s.meuVoto === "outra" ? null : "outra" }, `v-${s.id}`)}
-                    className={`inline-flex items-center gap-1.5 min-h-[40px] px-3.5 rounded-full border-[1.5px] text-[13px] font-bold ${s.meuVoto === "outra" ? "bg-sol-fundo border-sol-fundo text-white" : "bg-white border-sol-borda text-sol-fundo"}`}><ThumbsDown size={14} aria-hidden /> Prefiro outra · {s.outra}</button>
-                </div>
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-                  {dono && !g.fechado && <button type="button" onClick={() => { setIncluindo(s); setAlvo(""); setAviso(""); }} className="min-h-[36px] text-[13px] font-bold text-sol-mar underline">Incluir no roteiro</button>}
-                  {(s.minha || dono) && <button type="button" onClick={() => { if (window.confirm(s.minha ? "Apagar a sua sugestão?" : "Dispensar esta sugestão?")) void chamar("sugestao/apagar", { id: s.id }, `a-${s.id}`); }} className="min-h-[36px] text-[13px] font-bold text-sol-sos underline">{s.minha ? "Apagar" : "Dispensar"}</button>}
-                  {!s.minha && <button type="button" onClick={() => { if (window.confirm("Denunciar esta sugestão para a equipe Sol?")) void chamar("denunciar", { id: s.id }, `d-${s.id}`); }} className="min-h-[36px] text-[13px] font-bold text-sol-texto2 underline">Denunciar</button>}
-                </div>
-                {incluindo?.id === s.id && (
-                  <div className="flex flex-col gap-2 p-3 rounded-xl bg-sol-painel">
-                    <label className="flex flex-col gap-1.5 text-[13px] font-extrabold">
-                      Entra no lugar de qual parada?
-                      <select value={alvo} onChange={(e) => setAlvo(e.target.value)} className="min-h-[44px] px-3 rounded-xl border-[1.5px] border-sol-borda bg-white text-sm font-normal text-sol-fundo">
-                        <option value="">Escolha a parada</option>
-                        {paradasParaTrocar.map((p) => <option key={p.chave} value={p.chave}>{p.rotulo}</option>)}
-                      </select>
-                    </label>
-                    <span className="text-xs text-sol-texto2">A Sol confere o lugar no mapa e refaz os deslocamentos do dia. É a mesma troca de atividade da Guia e leva até um minuto.</span>
-                    <div className="grid grid-cols-2 gap-2">
-                      <button type="button" onClick={() => setIncluindo(null)} className={`${btnSecundario} !text-sm`}>Cancelar</button>
-                      <button type="button" disabled={!alvo || ocupado === `incluir-${s.id}`} onClick={incluir} className={`${btnPrimario} !text-sm disabled:opacity-60`}>{ocupado === `incluir-${s.id}` ? "Incluindo..." : "Incluir"}</button>
+          <section className="flex flex-col gap-2.5" aria-label="Pessoas do grupo">
+            <H2>Quem vai</H2>
+            <ul className={`${cartao} m-0 list-none flex flex-col gap-0.5 px-4 py-2.5`}>
+              {g.membros.map((m, i) => {
+                const chave = `rem-${m.id}`;
+                const podeRemover = dono && m.id != null;
+                const extras = [m.eu && "você", m.dono && "criou o grupo"].filter(Boolean).join(", ");
+                return (
+                  <li key={m.id ?? `m${i}`} data-membro={m.dono ? "dono" : "participante"} className="flex flex-col">
+                    <div className="flex items-center gap-2.5 min-h-[48px]">
+                      <span aria-hidden className="flex-none flex items-center justify-center w-[34px] h-[34px] rounded-full bg-sol-claro text-sol-claro-texto font-extrabold">{(m.apelido.trim().charAt(0) || "?").toUpperCase()}</span>
+                      <span className="flex-1 min-w-0 font-bold leading-snug [overflow-wrap:anywhere]">{m.apelido}{extras ? ` (${extras})` : ""}</span>
+                      <EtiquetaPresenca m={m} fechado={g.fechado} />
                     </div>
-                  </div>
-                )}
-              </article>
-            ))}
-            {decididas.length > 0 && (
-              <ul className="m-0 p-0 list-none flex flex-col gap-1 text-[13px] text-sol-texto2">
-                {decididas.map((s) => <li key={s.id} className="[overflow-wrap:anywhere]">{s.estado === "incluida" ? "Entrou no roteiro" : "Dispensada pelo dono"}: {s.nome}</li>)}
-              </ul>
-            )}
-            {!g.fechado && (
-              <form onSubmit={async (e) => { e.preventDefault(); if (await chamar("sugerir", { codigo: g.codigo, nome }, "sugerir")) setNome(""); }} className="flex flex-col gap-2">
-                <label className="flex flex-col gap-1.5 text-sm font-extrabold">
-                  Sugerir uma parada
-                  <input value={nome} onChange={(e) => setNome(e.target.value.slice(0, 80))} maxLength={80} placeholder="Nome do lugar. Ex.: Farol do Cabo Branco"
-                    className="min-h-[48px] px-3 rounded-xl border-[1.5px] border-sol-borda bg-white text-[15px] font-normal text-sol-fundo" />
-                </label>
-                <button type="submit" disabled={ocupado === "sugerir" || nome.trim().length < 3} className={`${btnSecundario} !text-sm disabled:opacity-60`}>{ocupado === "sugerir" ? "Conferindo o lugar..." : "Sugerir"}</button>
-              </form>
-            )}
+                    {podeRemover && confirmando !== chave && (
+                      <button type="button" data-remover-membro disabled={ocupado === chave} onClick={() => setConfirmando(chave)} className={`${linkAcao} self-start -mt-1.5 ml-[44px] text-sol-sos`}>Remover</button>
+                    )}
+                    {podeRemover && confirmando === chave && (
+                      <div className="pb-2">
+                        <Confirmacao titulo={`Remover ${m.apelido} do grupo?`} texto="A pessoa perde o acesso na hora." confirmar="Remover" perigo ocupado={ocupado === chave}
+                          aoManter={() => setConfirmando(null)} aoConfirmar={async () => { await chamar("remover", { codigo: g.codigo, membro: m.id }, chave); setConfirmando(null); }} />
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+            <p className="m-0 text-xs leading-[1.45] text-sol-texto2">
+              {g.membros.length} {g.membros.length === 1 ? "pessoa" : "pessoas"} no grupo, de até {g.max}. {g.fechado ? `${confirmados} ${confirmados === 1 ? "confirmou" : "confirmaram"} presença. ` : "Cada pessoa diz se vai depois que a versão final for fechada. "}A Sol não divide custos nem move dinheiro entre as pessoas.
+            </p>
+            <button type="button" data-abrir-votos onClick={() => navegar(`${caminhoDoGrupo}?tela=votos`)} className={`${btnSecundario} mt-1`}>Sugestões e votos{abertas > 0 ? ` · ${abertas}` : ""}</button>
           </section>
         )}
 
         <section className="flex flex-col gap-2.5" aria-label="Roteiro">
-          <h3 className="m-0 text-sm font-extrabold">O roteiro{g.fechado ? " (versão final)" : ""}</h3>
+          <H2>O roteiro{g.fechado ? " (versão final)" : ""}</H2>
           <RoteiroDoGrupo roteiro={g.roteiro} />
-          {dono && g.itineraryId && <button type="button" onClick={() => navegar(`/app/roteiro?id=${encodeURIComponent(g.itineraryId!)}`)} className={`${btnSecundario} !text-sm`}>Abrir o meu roteiro completo</button>}
+          {dono && g.itineraryId && <button type="button" onClick={() => navegar(`/app/roteiro?id=${encodeURIComponent(g.itineraryId!)}`)} className={btnSecundario}>Abrir o meu roteiro completo</button>}
         </section>
 
-        {dentro && <p className="m-0 text-xs leading-snug text-sol-texto2">A Sol não divide custos nem move dinheiro entre as pessoas do grupo.</p>}
-
         {dono && (
-          <div className="flex flex-col gap-2 pb-2">
-            <button type="button" disabled={ocupado === "fechar"} onClick={() => { if (g.fechado || window.confirm("Fechar a versão final? As sugestões param e cada pessoa passa a dizer se vai.")) void chamar("fechar", { codigo: g.codigo, fechar: !g.fechado }, "fechar"); }}
-              className={`${g.fechado ? btnSecundario : btnPrimario} disabled:opacity-60`}>{g.fechado ? "Reabrir para sugestões" : "Fechar a versão final"}</button>
-            <button type="button" onClick={async () => { if (window.confirm("Encerrar o grupo? O link do convite para de funcionar e as sugestões são apagadas. O seu roteiro continua com você.") && (await chamar("encerrar", { codigo: g.codigo }, "encerrar"))) navegar("/app/v2", { replace: true }); }}
-              className="self-start min-h-[44px] text-[13px] font-bold text-sol-sos underline">Encerrar o grupo</button>
+          <div className="flex flex-col gap-2 mt-1">
+            {confirmando === "fechar" ? (
+              <Confirmacao titulo="Fechar a versão final?" texto="As sugestões param e cada pessoa passa a dizer se vai." confirmar={ocupado === "fechar" ? "Fechando..." : "Fechar"} ocupado={ocupado === "fechar"}
+                aoManter={() => setConfirmando(null)} aoConfirmar={async () => { await chamar("fechar", { codigo: g.codigo, fechar: true }, "fechar"); setConfirmando(null); }} />
+            ) : (
+              <button type="button" data-fechar-versao={g.fechado ? "reabrir" : "fechar"} disabled={ocupado === "fechar"} onClick={() => (g.fechado ? void chamar("fechar", { codigo: g.codigo, fechar: false }, "fechar") : setConfirmando("fechar"))}
+                className={`${btnSecundario} disabled:opacity-60`}>{g.fechado ? "Reabrir para sugestões" : "Fechar a versão final"}</button>
+            )}
+            {confirmando === "encerrar" ? (
+              <Confirmacao titulo="Encerrar o grupo?" texto="O link do convite para de funcionar e as sugestões são apagadas. O seu roteiro continua com você." manter="Manter" confirmar={ocupado === "encerrar" ? "Encerrando..." : "Encerrar"} perigo ocupado={ocupado === "encerrar"}
+                aoManter={() => setConfirmando(null)} aoConfirmar={async () => { if (await chamar("encerrar", { codigo: g.codigo }, "encerrar")) navegar("/app/v2", { replace: true }); else setConfirmando(null); }} />
+            ) : (
+              <button type="button" data-encerrar-grupo onClick={() => setConfirmando("encerrar")} className={`${linkAcao} self-start text-sol-sos`}>Encerrar o grupo</button>
+            )}
           </div>
         )}
         {g.papel === "participante" && (
-          <button type="button" onClick={async () => { if (window.confirm("Sair deste grupo?") && (await chamar("sair", { codigo: g.codigo }, "sair"))) navegar("/app/v2", { replace: true }); }}
-            className="self-start min-h-[44px] text-[13px] font-bold text-sol-sos underline">Sair do grupo</button>
+          confirmando === "sair" ? (
+            <Confirmacao titulo="Sair deste grupo?" manter="Ficar" confirmar={ocupado === "sair" ? "Saindo..." : "Sair"} perigo ocupado={ocupado === "sair"}
+              aoManter={() => setConfirmando(null)} aoConfirmar={async () => { if (await chamar("sair", { codigo: g.codigo }, "sair")) navegar("/app/v2", { replace: true }); else setConfirmando(null); }} />
+          ) : (
+            <button type="button" data-sair-do-grupo onClick={() => setConfirmando("sair")} className={`${linkAcao} self-start text-sol-sos`}>Sair do grupo</button>
+          )
         )}
       </div>
     </div>
