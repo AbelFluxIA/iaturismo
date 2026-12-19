@@ -114,6 +114,9 @@ export function EnviarFotos({ aoTerminar, envio }: { aoTerminar?: () => void; en
   const { token, isDemo } = useClientAuth();
   if (envio && !envio.podeEnviar && envio.motivo) {
     const b = TEXTO_BLOQUEIO[envio.motivo];
+    if (envio.motivo === "viagem_encerrada") {
+      return <p role="note" data-album-encerrado className="m-0 px-3.5 py-3 rounded-[14px] bg-[#EEF1F4] text-sm leading-[1.45] text-sol-fundo"><strong>{b.titulo}.</strong> {b.texto}</p>;
+    }
     return (
       <div className={`${cartao} flex flex-col gap-1.5 p-4`}>
         <span className="flex items-center gap-2 text-[15px] font-extrabold"><Lock size={16} className="text-sol-texto2" />{b.titulo}</span>
@@ -173,28 +176,42 @@ function EnviarFotosLiberado({ aoTerminar, token, isDemo }: { aoTerminar?: () =>
         className="hidden"
         onChange={(e) => { const lista = Array.from(e.target.files ?? []); e.target.value = ""; enviar(lista); }}
       />
-      <button type="button" disabled={!!progresso} onClick={() => entrada.current?.click()} className={btnPrimario}>
-        <Camera size={18} />
-        {progresso ? `Enviando ${Math.min(progresso.feitas + 1, progresso.total)} de ${progresso.total}...` : "Enviar fotos"}
-      </button>
-      {temV2(profile) && (
+      {temV2(profile) ? (
         <>
           <input ref={camera} type="file" accept="image/*" capture="environment" className="hidden"
             onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) setPrevia({ arquivo: f, url: URL.createObjectURL(f) }); }} />
-          <button type="button" disabled={!!progresso} onClick={() => camera.current?.click()} className={btnSecundario}>
-            <Camera size={18} /> Tirar foto para a Sol
-          </button>
-          <p className="m-0 text-xs text-sol-texto2">A foto vai direto para o álbum, sem ficar na galeria. Se a câmera não abrir, use "Enviar fotos".</p>
+          {/* Protótipo v2: "Tirar foto" é o botão principal, à esquerda de "Enviar fotos" */}
+          <div className="grid grid-cols-2 gap-2">
+            <button type="button" data-tirar-foto disabled={!!progresso} onClick={() => camera.current?.click()} className={`${btnPrimario} disabled:opacity-60`}>
+              <Camera size={18} aria-hidden /> Tirar foto
+            </button>
+            <button type="button" data-enviar-fotos disabled={!!progresso} onClick={() => entrada.current?.click()} className={`${btnSecundario} disabled:opacity-60`}>
+              {progresso ? `Enviando ${Math.min(progresso.feitas + 1, progresso.total)} de ${progresso.total}...` : "Enviar fotos"}
+            </button>
+          </div>
+          <p className="m-0 text-xs leading-[1.45] text-sol-texto2">“Tirar foto” manda a foto direto para o álbum, sem ficar na galeria. Se a câmera não abrir, use “Enviar fotos”.</p>
         </>
+      ) : (
+        <button type="button" data-enviar-fotos disabled={!!progresso} onClick={() => entrada.current?.click()} className={btnPrimario}>
+          <Camera size={18} aria-hidden />
+          {progresso ? `Enviando ${Math.min(progresso.feitas + 1, progresso.total)} de ${progresso.total}...` : "Enviar fotos"}
+        </button>
       )}
       {previa && (
-        <div role="dialog" aria-modal="true" aria-label="Prévia da foto" className="fixed inset-0 z-[85] flex flex-col bg-black text-white font-corpo">
-          <div className="flex-1 min-h-0 flex items-center justify-center p-3">
-            <img src={previa.url} alt="Foto que você acabou de tirar" className="max-w-full max-h-full object-contain rounded-lg" />
+        <div role="dialog" aria-modal="true" aria-labelledby="previa-titulo" data-previa-da-foto className="fixed inset-0 z-[85] flex flex-col bg-sol-areia text-sol-fundo font-corpo">
+          <div className="flex-none w-full max-w-[480px] mx-auto flex flex-col px-5 pt-[max(24px,env(safe-area-inset-top))] pb-1.5">
+            <span className="text-xs font-semibold text-sol-texto2">Câmera</span>
+            <h2 id="previa-titulo" className="m-0 font-display font-extrabold text-[21px] leading-[1.15] tracking-[-0.01em]">Prévia</h2>
           </div>
-          <div className="flex-none grid grid-cols-2 gap-2.5 px-4 pt-3 pb-[max(16px,env(safe-area-inset-bottom))]">
-            <button type="button" onClick={() => { fecharPrevia(); camera.current?.click(); }} className={btnSecundario}>Tirar de novo</button>
-            <button type="button" onClick={() => { const f = previa.arquivo; fecharPrevia(); void enviar([f]); }} className={btnPrimario}>Usar foto</button>
+          <div className="flex-1 min-h-0 w-full max-w-[480px] mx-auto flex items-center justify-center px-5 py-2">
+            <img src={previa.url} alt="Foto que você acabou de tirar" className="max-w-full max-h-full object-contain rounded-[18px] bg-[#EEF1F4]" />
+          </div>
+          <div className="flex-none w-full max-w-[480px] mx-auto flex flex-col gap-2 px-5 pt-2 pb-[max(16px,env(safe-area-inset-bottom))]">
+            <div className="grid grid-cols-2 gap-2">
+              <button type="button" data-tirar-de-novo onClick={() => { fecharPrevia(); camera.current?.click(); }} className={btnSecundario}>Tirar de novo</button>
+              <button type="button" data-usar-foto onClick={() => { const f = previa.arquivo; fecharPrevia(); void enviar([f]); }} className={btnPrimario}>Usar foto</button>
+            </div>
+            <p className="m-0 text-xs leading-[1.45] text-sol-texto2">“Usar foto” envia a foto para o álbum, reduzida como as outras. “Tirar de novo” descarta esta.</p>
           </div>
         </div>
       )}
@@ -224,7 +241,7 @@ export function GradeFotos({ fotos, aoApagar }: { fotos: Foto[]; aoApagar?: (fot
           >
             <img src={f.url} alt="" className="w-full h-full object-cover" loading="lazy" />
             {f.legenda && (
-              <span className="absolute bottom-1 left-1 px-1.5 py-0.5 rounded-full bg-black/60 text-[10px] font-extrabold text-sol-sun">Sol</span>
+              <span className="absolute bottom-1 left-1 px-1.5 py-0.5 rounded-full bg-black/60 text-xs font-extrabold text-sol-sun">Sol</span>
             )}
           </button>
         ))}
@@ -237,11 +254,13 @@ export function GradeFotos({ fotos, aoApagar }: { fotos: Foto[]; aoApagar?: (fot
 function Visualizador({ fotos, inicial, fechar, aoApagar }: { fotos: Foto[]; inicial: number; fechar: () => void; aoApagar?: (foto: Foto) => Promise<boolean> }) {
   const [i, setI] = useState(inicial);
   const [apagando, setApagando] = useState(false);
+  const [confirmando, setConfirmando] = useState(false);
   const [reportando, setReportando] = useState(false);
   const foto = fotos[i];
   if (!foto) { fechar(); return null; }
   async function apagar() {
-    if (!aoApagar || !window.confirm("Apagar esta foto? Não dá para desfazer.")) return;
+    if (!aoApagar) return;
+    setConfirmando(false);
     setApagando(true);
     const ok = await aoApagar(foto);
     setApagando(false);
@@ -276,15 +295,25 @@ function Visualizador({ fotos, inicial, fechar, aoApagar }: { fotos: Foto[]; ini
             <span className="block mt-1 text-xs text-white/70">Gerado por IA, pode conter erros.</span>
           </p>
         )}
-        <button type="button" onClick={() => setReportando(true)} className="self-start min-h-[36px] text-xs font-bold text-white/80 underline">Reportar este comentário ou esta foto</button>
+        <button type="button" onClick={() => setReportando(true)} className="self-start min-h-[44px] text-xs font-bold text-white/80 underline">Reportar este comentário ou esta foto</button>
+        {confirmando && (
+          <div role="alertdialog" aria-label="Apagar esta foto?" data-confirmar-apagar-foto className="flex flex-col gap-2 p-3.5 rounded-2xl bg-white text-sol-fundo">
+            <strong className="text-[15px] leading-snug">Apagar esta foto?</strong>
+            <span className="text-sm leading-snug text-sol-texto2">Não dá para desfazer.</span>
+            <div className="grid grid-cols-2 gap-2">
+              <button type="button" onClick={() => setConfirmando(false)} className={btnSecundario}>Cancelar</button>
+              <button type="button" data-apagar-sim onClick={apagar} className={`${btnPrimario} !bg-sol-sos !text-white`}>Apagar</button>
+            </div>
+          </div>
+        )}
         <div className="flex items-center justify-between">
           <button type="button" aria-label="Foto anterior" disabled={i === 0} onClick={() => setI(i - 1)} className="w-12 h-12 flex items-center justify-center disabled:opacity-30">
             <ChevronLeft size={28} />
           </button>
           <span className="flex items-center gap-4">
-            {urlSegura(foto.url) && <a href={urlSegura(foto.url)!} target="_blank" rel="noopener noreferrer" className="text-sm font-bold text-white/90 underline">Abrir original</a>}
+            {urlSegura(foto.url) && <a href={urlSegura(foto.url)!} target="_blank" rel="noopener noreferrer" className="inline-flex items-center min-h-[44px] text-sm font-bold text-white/90 underline">Abrir original</a>}
             {aoApagar && (
-              <button type="button" disabled={apagando} onClick={apagar} className="flex items-center gap-1 min-h-[44px] text-sm font-bold text-red-300 disabled:opacity-50">
+              <button type="button" data-apagar-foto disabled={apagando || confirmando} onClick={() => setConfirmando(true)} className="flex items-center gap-1 min-h-[44px] text-sm font-bold text-red-300 disabled:opacity-50">
                 <Trash2 size={16} /> {apagando ? "Apagando…" : "Apagar"}
               </button>
             )}
