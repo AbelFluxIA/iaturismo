@@ -425,7 +425,7 @@ function RoteiroDetalhe() {
             </ol>
             {fotosLigadas && <p className="m-0 -mt-1 text-xs text-sol-texto2">Fotos dos locais: Google Maps</p>}
 
-            <EstimativaDoDia estimativa={dados?.estimativa} indice={di} />
+            <EstimativaDoDia estimativa={dados?.estimativa} indice={di} contaEm={`/app/roteiro/custo?${idParam ? `id=${encodeURIComponent(idParam)}` : `codigo=${encodeURIComponent(codigo ?? "")}`}&d=${di}`} />
 
             {/* O PDF do roteiro ficava só na aba Info e ninguém achava: agora tem botão aqui também */}
             <div className={`grid gap-1.5 ${urlSegura(dados?.pdfUrl) ? "grid-cols-3" : "grid-cols-5"}`}>
@@ -714,25 +714,30 @@ function ExcluirRoteiro({ id, destino, outros, aoFechar }: { id: string; destino
     if (r.ok) { navigate("/app/roteiro", { replace: true, state: { excluido: nomeCurto(destino) || "viagem", viagemFicou: r.viagemFicou } }); return; }
     setErro("erro" in r ? r.erro : "Não consegui excluir agora. Tente de novo."); setOcupado(false);
   }
+  const nome = nomeCurto(destino) || "viagem";
   return (
-    <div role="dialog" aria-modal="true" aria-labelledby="excluir-roteiro-titulo" className="fixed inset-0 z-[90] flex items-end justify-center bg-black/50" onClick={(e) => { if (e.target === e.currentTarget && !ocupado) aoFechar(); }}>
-      <div className="w-full max-w-[430px] flex flex-col gap-3 px-5 pt-5 pb-[max(20px,env(safe-area-inset-bottom))] rounded-t-[24px] bg-sol-areia text-sol-fundo font-corpo">
-        <div className="flex items-start justify-between gap-2">
-          <h2 id="excluir-roteiro-titulo" className="m-0 font-display font-extrabold text-[21px] leading-tight">Excluir o roteiro de {nomeCurto(destino) || "viagem"}?</h2>
-          <button type="button" aria-label="Fechar" disabled={ocupado} onClick={aoFechar} className="flex-none w-11 h-11 -mr-2 -mt-2 flex items-center justify-center"><X size={22} /></button>
+    <div role="dialog" aria-modal="true" aria-labelledby="excluir-roteiro-titulo" data-excluir-tela className="fixed inset-0 z-[90] overflow-y-auto bg-sol-areia text-sol-fundo font-corpo">
+      <div className="w-full max-w-[480px] mx-auto flex flex-col">
+        <div className="flex items-center gap-1 px-4 pt-[max(24px,env(safe-area-inset-top))] pb-1.5">
+          <button type="button" aria-label="Voltar" disabled={ocupado} onClick={aoFechar} className="flex-none flex items-center justify-center w-12 h-12 -ml-2 text-sol-fundo"><ChevronLeft size={24} /></button>
+          <div className="flex-1 min-w-0 flex flex-col">
+            <span className="text-xs font-semibold text-sol-texto2">Roteiro</span>
+            <span className="font-display font-extrabold text-[21px] leading-[1.15] tracking-[-0.01em]">Excluir roteiro</span>
+          </div>
         </div>
-        <ul className="m-0 pl-5 flex flex-col gap-1.5 text-[14px] leading-snug">
-          <li><strong>Sai:</strong> o roteiro, o PDF e o link dele. Quem tiver o link não consegue mais abrir.</li>
-          <li><strong>Fica:</strong> a viagem e as fotos do álbum. Elas são da viagem, não do roteiro.</li>
-          {outros > 0 && <li><strong>Fica:</strong> {outros === 1 ? "o outro roteiro" : `os outros ${outros} roteiros`} desta viagem.</li>}
-          <li><strong>Não volta:</strong> o limite de roteiros da semana. Ele conta os roteiros gerados, mesmo os excluídos.</li>
-        </ul>
-        <p className="m-0 text-[13px] text-sol-texto2">Não dá para desfazer.</p>
-        {erro && <Aviso tom="erro">{erro}</Aviso>}
-        <button type="button" disabled={ocupado} onClick={excluir} className="flex items-center justify-center gap-2 min-h-[52px] px-4 rounded-full bg-sol-sos text-white text-base font-extrabold disabled:opacity-60">
-          <Trash2 size={18} /> {ocupado ? "Excluindo..." : "Excluir roteiro"}
-        </button>
-        <button type="button" disabled={ocupado} onClick={aoFechar} className={btnSecundario}>Manter o roteiro</button>
+        <div className="flex flex-col gap-3 px-5 pt-1 pb-[max(20px,env(safe-area-inset-bottom))]">
+          <span aria-hidden className="self-start w-14 h-14 rounded-full bg-[#FDECEA] text-sol-sos flex items-center justify-center"><Trash2 size={26} /></span>
+          <h2 id="excluir-roteiro-titulo" className="m-0 mt-1 font-display font-extrabold text-[24px] leading-[1.15]">Excluir o roteiro de {nome}?</h2>
+          <p className="m-0 text-[15px] leading-snug text-sol-texto2">O roteiro sai de Meus roteiros, junto com o checklist, o PDF e os links dele (link privado, grupo e diário). Não dá para desfazer.</p>
+          <div role="note" className="px-3.5 py-3 rounded-[14px] bg-sol-claro text-sol-claro-texto border border-[#CDE6F0] text-sm leading-snug">
+            A viagem e o álbum continuam{outros > 0 ? `, e ${outros === 1 ? "o outro roteiro" : `os outros ${outros} roteiros`} desta viagem também` : ""}. O roteiro usado continua contando na cota da semana.
+          </div>
+          {erro && <Aviso tom="erro">{erro}</Aviso>}
+          <div className="grid grid-cols-2 gap-2 mt-1">
+            <button type="button" disabled={ocupado} onClick={aoFechar} className={btnSecundario}>Cancelar</button>
+            <button type="button" disabled={ocupado} onClick={excluir} data-confirmar-excluir className="flex items-center justify-center min-h-[48px] px-4 rounded-[14px] bg-sol-sos text-white text-[15px] font-bold disabled:opacity-60">{ocupado ? "Excluindo..." : "Excluir"}</button>
+          </div>
+        </div>
       </div>
     </div>
   );

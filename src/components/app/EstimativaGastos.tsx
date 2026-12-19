@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Car, ChevronDown, Ticket, Utensils, Wallet } from "lucide-react";
+import { Link } from "react-router-dom";
+import { Car, ChevronDown, ChevronRight, Ticket, Utensils, Wallet } from "lucide-react";
 import { cartao } from "@/components/app/ui";
 
 // Estimativa de gasto calculada pelo servidor a partir do próprio roteiro (custo de cada parada e trechos de carro).
@@ -31,7 +32,7 @@ export function lerEstimativa(d: unknown): Estimativa | null {
   return e.dias.every((x) => x && x.total && typeof x.total.min === "number" && Array.isArray(x.itens) && Array.isArray(x.semPreco)) ? e : null;
 }
 
-const reais = (n: number) => `R$ ${Math.round(n).toLocaleString("pt-BR")}`;
+export const reais = (n: number) => `R$ ${Math.round(n).toLocaleString("pt-BR")}`;
 export const faixa = (f: Faixa) => (f.min === f.max ? `cerca de ${reais(f.max)}` : `${reais(f.min)} a ${reais(f.max)}`);
 const km = (n: number) => `${n.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} km`;
 
@@ -48,7 +49,8 @@ function Linha({ Icone, rotulo, valor, detalhe }: { Icone: typeof Car; rotulo: s
   );
 }
 
-export function EstimativaDoDia({ estimativa, indice }: { estimativa: Estimativa | null | undefined; indice: number }) {
+// contaEm: endereço da tela "A conta do dia" (protótipo v2). Sem ele, a conta abre aqui mesmo.
+export function EstimativaDoDia({ estimativa, indice, contaEm }: { estimativa: Estimativa | null | undefined; indice: number; contaEm?: string }) {
   const [aberta, setAberta] = useState(false);
   const d = estimativa?.dias[indice];
   if (!estimativa || !d) return null;
@@ -79,7 +81,10 @@ export function EstimativaDoDia({ estimativa, indice }: { estimativa: Estimativa
       )}
       {estimativa.deCarro && <p className="m-0 text-xs leading-snug text-sol-texto2">Você vai de carro: combustível, pedágio e estacionamento não entram nesta conta.</p>}
       {d.semPreco.length > 0 && <p className="m-0 text-xs leading-snug text-sol-texto2">Sem preço no roteiro (confira no local): {d.semPreco.join(", ")}.</p>}
-      {d.itens.length > 0 && (
+      {d.itens.length > 0 && contaEm && (
+        <Link to={contaEm} data-ver-a-conta className="self-start flex items-center gap-1 min-h-[44px] text-[13px] font-bold text-sol-mar no-underline">Ver a conta <ChevronRight size={16} aria-hidden /></Link>
+      )}
+      {d.itens.length > 0 && !contaEm && (
         <>
           <button type="button" aria-expanded={aberta} onClick={() => setAberta((v) => !v)} className="self-start flex items-center gap-1 min-h-[36px] text-[13px] font-bold text-sol-mar">
             {aberta ? "Esconder a conta" : "Ver a conta"} <ChevronDown size={16} className={aberta ? "rotate-180" : ""} aria-hidden />

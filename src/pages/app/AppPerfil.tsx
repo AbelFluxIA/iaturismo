@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ehNativo } from "@/lib/nativo";
 import { ModoEquipe } from "@/components/app/ModoEquipe";
 import { useNavigate } from "react-router-dom";
@@ -26,9 +26,29 @@ function preferencias(perfil: string | null | undefined, grupo: string | null | 
   return itens;
 }
 
+// Grupo de linhas do Perfil (protótipo v2): título em maiúsculas de 13 px e caixa de raio 18
+function Grupo({ titulo, children }: { titulo: string; children: ReactNode }) {
+  return (
+    <nav aria-label={titulo} className="flex flex-col gap-1.5">
+      <h2 className="m-0 mx-1 text-[13px] font-extrabold tracking-[0.04em] uppercase text-sol-texto2">{titulo}</h2>
+      <div className="flex flex-col rounded-[18px] bg-white border border-sol-linha overflow-hidden">{children}</div>
+    </nav>
+  );
+}
+
 export default function AppPerfil() {
   const { profile, name, phone, token, isDemo, logout, refreshProfile } = useClientAuth();
   const { viagens } = useViagens();
+  // Estado do pedido de criador, para a linha "Pedido de criador" (protótipo v2)
+  const [criador, setCriador] = useState<string | null>(null);
+  const v2 = temV2(profile);
+  useEffect(() => {
+    if (!token || isDemo || !v2) return;
+    let vivo = true;
+    fetch(`${API_URL}/api/app/v2/criador`, { headers: { Authorization: `Bearer ${token}` } })
+      .then((r) => (r.ok ? r.json() : null)).then((d) => { if (vivo) setCriador(d?.estado ?? null); }).catch(() => {});
+    return () => { vivo = false; };
+  }, [token, isDemo, v2]);
   const navigate = useNavigate();
   const nome = name || profile?.name || "Viajante";
   const creditos = profile?.freeCredits ?? 0;
@@ -131,31 +151,51 @@ export default function AppPerfil() {
 
 </div>
 <div className="sol-col">
-        <nav aria-label="Conta" className="flex flex-col rounded-[18px] bg-white border border-sol-linha overflow-hidden">
-          <LinhaMenu to="/app/config" titulo="Minha conta e viagem" detalhe={profile?.destination ?? undefined} />
-          {!ehNativo && <LinhaMenu titulo="WhatsApp associado" detalhe={mascararTelefone(profile?.phone || phone)} emBreve />}
-          {!ehNativo && <LinhaMenu titulo="Idioma" detalhe="Português" emBreve />}
-          {!ehNativo && <LinhaMenu titulo="Aparência" detalhe="Automático" emBreve />}
-          <LinhaMenu to="/app/creditos" titulo="Créditos e indicações" selo={creditos > 0 ? `${creditos} ${creditos === 1 ? "crédito" : "créditos"}` : undefined} />
-          {!ehNativo && <LinhaMenu titulo="Compras" emBreve />}
-          <LinhaMenu to="/app/guia/comparar" titulo="Com e sem a Guia" />
-          {temV2(profile) && !ehNativo && <LinhaMenu to="/app/v2/codigo" titulo="Tenho um código promocional" />}
-          <LinhaMenu to="/app/roteiro" titulo="Minhas viagens e álbuns" detalhe={viagens ? `${viagens.length} ${viagens.length === 1 ? "viagem" : "viagens"}` : undefined} />
-          <LinhaMenu to="/app/seguranca" titulo="Segurança e contatos de emergência" />
-          <LinhaMenu to="/app/localizacao" titulo="Localização durante a viagem" detalhe={profile?.consentimentos?.localizacao_viagem?.aceito ? "Ligada" : "Desligada"} />
-          <LinhaMenu to="/app/ia" titulo="IA de terceiros (OpenAI e Google)" detalhe={profile?.consentimentos?.ia_terceiros?.aceito ? "Aceita" : "Desligada"} />
-          <LinhaMenu to="/app/notificacoes" titulo="Notificações" />
-          <LinhaMenu href={paginaSol("privacidade")} titulo="Política de Privacidade" />
-          <LinhaMenu href={paginaSol("termos")} titulo="Termos de Uso" />
-          <LinhaMenu href={paginaSol("suporte")} titulo="Suporte e contatos" />
-          <LinhaMenu to="/app/fontes" titulo="Sobre a Sol e fontes oficiais" detalhe="App privado, não é órgão do governo" />
-          {SOL_WHATSAPP && <LinhaMenu href={`https://wa.me/${SOL_WHATSAPP}`} titulo="Falar com a Sol no WhatsApp" />}
-          <Instalar>{(instalar, rotulo) => <LinhaMenu onClick={instalar} titulo={rotulo} detalhe="Abre direto pelo ícone" />}</Instalar>
-          <LinhaMenu to="/app/chat" titulo="Ajuda e suporte" detalhe="Pergunte à Sol" />
-          {profile?.admin && <LinhaMenu to="/app/admin" titulo="Administração" selo="interno" />}
-          {temV2(profile) && <LinhaMenu to="/app/v2" titulo="Diário da viagem e criadores" detalhe="Diário, importar de vídeo, vitrine" selo="novo" />}
-          <LinhaMenu to="/app/perfil/excluir" titulo="Excluir minha conta" tom="perigo" />
-        </nav>
+        {/* Grupos do protótipo v2: cada um com o seu título e a sua caixa */}
+        <div aria-label="Conta" className="flex flex-col gap-4">
+          <Grupo titulo="Viagens">
+            <LinhaMenu to="/app/roteiro" titulo="Minhas viagens e álbuns" detalhe={viagens ? `${viagens.length} ${viagens.length === 1 ? "viagem" : "viagens"}` : undefined} />
+          </Grupo>
+          <Grupo titulo="Guia e pagamentos">
+            <LinhaMenu to="/app/guia/comparar" titulo="Com e sem a Guia" />
+            {!ehNativo && <LinhaMenu titulo="Compras" emBreve />}
+            <LinhaMenu to="/app/creditos" titulo="Créditos e indicações" selo={creditos > 0 ? `${creditos} ${creditos === 1 ? "crédito" : "créditos"}` : undefined} />
+            {temV2(profile) && !ehNativo && <LinhaMenu to="/app/v2/codigo" titulo="Tenho um código promocional" />}
+          </Grupo>
+          <Grupo titulo="Família e segurança">
+            <LinhaMenu to="/app/seguranca" titulo="Segurança e contatos de emergência" />
+          </Grupo>
+          {temV2(profile) && (
+            <Grupo titulo="Criador e redes">
+              <LinhaMenu to="/app/v2" titulo="Roteiros publicados e diário" detalhe="Links, grupo, importar" />
+              <LinhaMenu to="/app/v2/criador" titulo={criador === "aprovado" ? "Área do criador" : "Pedido de criador"} detalhe={criador === "analise" ? "Em análise" : criador === "aprovado" ? "Aprovado" : criador === "recusado" ? "Recusado" : undefined} />
+            </Grupo>
+          )}
+          <Grupo titulo="Conta e acesso">
+            <LinhaMenu to="/app/config" titulo="Minha conta e viagem" detalhe={profile?.destination ?? undefined} />
+            {!ehNativo && <LinhaMenu titulo="WhatsApp associado" detalhe={mascararTelefone(profile?.phone || phone)} emBreve />}
+            <Instalar>{(instalar, rotulo) => <LinhaMenu onClick={instalar} titulo={rotulo} detalhe="Abre direto pelo ícone" />}</Instalar>
+          </Grupo>
+          <Grupo titulo="Preferências">
+            {!ehNativo && <LinhaMenu titulo="Idioma" detalhe="Português" emBreve />}
+            {!ehNativo && <LinhaMenu titulo="Aparência" detalhe="Automático" emBreve />}
+            <LinhaMenu to="/app/notificacoes" titulo="Configurações e notificações" />
+          </Grupo>
+          <Grupo titulo="Privacidade e ajuda">
+            <LinhaMenu to="/app/localizacao" titulo="Localização durante a viagem" detalhe={profile?.consentimentos?.localizacao_viagem?.aceito ? "Ligada" : "Desligada"} />
+            <LinhaMenu to="/app/ia" titulo="IA de terceiros (OpenAI e Google)" detalhe={profile?.consentimentos?.ia_terceiros?.aceito ? "Aceita" : "Desligada"} />
+            <LinhaMenu href={paginaSol("privacidade")} titulo="Política de Privacidade" />
+            <LinhaMenu href={paginaSol("termos")} titulo="Termos de Uso" />
+            <LinhaMenu to="/app/chat" titulo="Ajuda e suporte" detalhe="Pergunte à Sol" />
+            <LinhaMenu href={paginaSol("suporte")} titulo="Suporte e contatos" />
+            {SOL_WHATSAPP && <LinhaMenu href={`https://wa.me/${SOL_WHATSAPP}`} titulo="Falar com a Sol no WhatsApp" />}
+            <LinhaMenu to="/app/fontes" titulo="Sobre a Sol e fontes oficiais" detalhe="App privado, não é órgão do governo" />
+            {profile?.admin && <LinhaMenu to="/app/admin" titulo="Administração" selo="interno" />}
+          </Grupo>
+          <nav aria-label="Excluir conta" className="flex flex-col rounded-[18px] bg-white border border-sol-linha overflow-hidden">
+            <LinhaMenu to="/app/perfil/excluir" titulo="Excluir minha conta" tom="perigo" />
+          </nav>
+        </div>
 
       <button
         type="button"
