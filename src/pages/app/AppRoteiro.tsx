@@ -4,7 +4,7 @@ import { Users,
   BookOpen, Camera, Check, ChevronLeft, ChevronRight, ClipboardCheck, Download, LocateFixed, Lock, Map as MapIcon, MessageCircle, Pencil, Phone, Plus, Route, Share2, CloudSun, Star, Trash2, X,
 } from "lucide-react";
 import { EstimativaDaViagem, EstimativaDoDia, type Estimativa } from "@/components/app/EstimativaGastos";
-import { useClientAuth } from "@/contexts/ClientAuthContext";
+import { API_URL, useClientAuth } from "@/contexts/ClientAuthContext";
 import { useFeitas, useRoteiro, useViagens } from "@/contexts/ViagensContext";
 import { Aviso, Carregando, Segmentos, TituloSecao, Vazio, btnPrimario, btnSecundario, cartao, formatarData } from "@/components/app/ui";
 import { ViagemFotos } from "@/components/app/ViagemFotos";
@@ -54,7 +54,27 @@ const dataCurta = (iso: string | null) => {
 
 type AbaLista = "proximos" | "feitos" | "albuns";
 
+// V2 · RPU-05.9: links privados ativos da pessoa, por roteiro (para a marca "Link privado ativo" e a contagem)
+interface LinkAtivo { aberturas: number; cadastros: number }
+function useLinksPrivados(): Record<string, LinkAtivo> {
+  const { token, profile } = useClientAuth();
+  const v2 = !!temV2(profile);
+  const [links, setLinks] = useState<Record<string, LinkAtivo>>({});
+  useEffect(() => {
+    if (!v2 || !token) return;
+    let vivo = true;
+    fetch(`${API_URL}/api/app/v2/roteiros-links`, { headers: { Authorization: `Bearer ${token}` } })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => { if (vivo && j && j.links && typeof j.links === "object") setLinks(j.links as Record<string, LinkAtivo>); })
+      .catch(() => { /* sem ligação: a lista segue sem a marca */ });
+    return () => { vivo = false; };
+  }, [v2, token]);
+  return links;
+}
+const textoDoLink = (l: LinkAtivo) => `Link privado ativo · aberto ${l.aberturas} ${l.aberturas === 1 ? "vez" : "vezes"}`;
+
 function MeusRoteiros() {
+  const links = useLinksPrivados();
   const { profile } = useClientAuth();
   const { viagens, viagensReais, falhou } = useViagens();
   const [params, setParams] = useSearchParams();
@@ -91,13 +111,13 @@ function MeusRoteiros() {
               {gratis ? `Roteiros: ${textoSemCobranca(semCompraNoApp(profile), `${reaisBR(profile?.regras?.diaRoteiroPreco ?? 4.9)} por dia além da cota`).replace(/^(Hoje|Sem)/, (m) => m.toLowerCase())}` : `${profile?.freeCredits ?? 0} roteiros para usar`}
             </span>
             <Link to="/app/criar" className={`${btnPrimario} no-underline`}><Plus size={18} strokeWidth={2.4} /> Criar roteiro</Link>
-            <Link to="/app/viagem/nova" className="self-center min-h-[40px] flex items-center text-sm font-bold text-sol-mar underline">Nova viagem, sem roteiro</Link>
+            <Link to="/app/viagem/nova" className="self-center min-h-[44px] flex items-center text-sm font-bold text-sol-mar underline">Nova viagem, sem roteiro</Link>
           </section>
           {comVarios.filter((v) => v.escolherPrincipal).map((v) => <EscolherPrincipal key={v.id} viagem={v} roteiros={viagens} />)}
           {agora.length > 0 && <TituloSecao>Em andamento</TituloSecao>}
-          {agora.map((v) => <CartaoAndamento key={v.id} v={v} guiaAtiva={!!profile?.hasCompanion} />)}
+          {agora.map((v) => <CartaoAndamento key={v.id} v={v} guiaAtiva={!!profile?.hasCompanion} link={links[v.id]} />)}
           {futuras.length > 0 && <TituloSecao>Futuros</TituloSecao>}
-          {futuras.map((v) => <CartaoData key={v.id} v={v} papel={papel(v.id)} />)}
+          {futuras.map((v) => <CartaoData key={v.id} v={v} papel={papel(v.id)} link={links[v.id]} />)}
           {semRoteiroAbertas.length > 0 && <TituloSecao>Viagens sem roteiro</TituloSecao>}
           {semRoteiroAbertas.map((v) => <CartaoViagemSemRoteiro key={v.id} v={v} />)}
           {agora.length + futuras.length + semRoteiroAbertas.length === 0 && (
@@ -114,7 +134,7 @@ function MeusRoteiros() {
         ) : (
           <>
             <p className="m-0 text-sm text-sol-texto2">Viagens já concluídas. Toque para rever o roteiro e o que você marcou como feito.</p>
-            {passadas.map((v) => <CartaoData key={v.id} v={v} passada papel={papel(v.id)} />)}
+            {passadas.map((v) => <CartaoData key={v.id} v={v} passada papel={papel(v.id)} link={links[v.id]} />)}
             {semRoteiroPassadas.map((v) => <CartaoViagemSemRoteiro key={v.id} v={v} passada />)}
             <Link to="/app/viagem/nova?passada=1" className={`${btnSecundario} no-underline`}><Camera size={18} /> Adicionar uma viagem que já aconteceu</Link>
           </>
@@ -131,7 +151,7 @@ function MeusRoteiros() {
   );
 }
 
-function CartaoAndamento({ v, guiaAtiva }: { v: Viagem; guiaAtiva: boolean }) {
+function CartaoAndamento({ v, guiaAtiva, link }: { v: Viagem; guiaAtiva: boolean; link?: LinkAtivo }) {
   const { dados } = useRoteiro(v.id);
   const { feitas } = useFeitas(v.id);
   const andamento = diaDaViagem(v.arrivalDate, v.departureDate);
@@ -146,6 +166,7 @@ function CartaoAndamento({ v, guiaAtiva }: { v: Viagem; guiaAtiva: boolean }) {
         {andamento?.total && <span className="flex-none text-xs font-extrabold px-2.5 py-1 rounded-full bg-sol-sun text-sol-fundo">Dia {andamento.dia} de {andamento.total}</span>}
       </span>
       <span className="text-sm text-sol-azul-suave">{[formatarData(v.arrivalDate), formatarData(v.departureDate)].filter(Boolean).join(" a ")} · {diasNoCalendario(v.arrivalDate, v.departureDate, v.days)} {diasNoCalendario(v.arrivalDate, v.departureDate, v.days) === 1 ? "dia" : "dias"}</span>
+      {link && <span data-link-ativo className="text-[13px] font-bold text-[#8FE0B5]">{textoDoLink(link)}</span>}
       <span className="flex items-center gap-2 pt-2.5 border-t border-white/15 text-[13px] font-bold">
         <span className="flex-1">{hoje.length ? `${feitasHoje} de ${hoje.length} atividades feitas hoje` : "Ver o roteiro"}</span>
         <span className="text-sol-azul-suave">{guiaAtiva ? "Guia ativa" : "Guia não ativa"}</span>
@@ -177,10 +198,10 @@ function CartaoViagemSemRoteiro({ v, passada = false }: { v: ViagemReal; passada
       {v.jaAconteceu ? (
         <>
           <ViagemFotos viagemId={v.id} discreto />
-          <Link to="/app/mural" className="self-start min-h-[36px] flex items-center text-sm font-bold text-sol-mar underline">Abrir o álbum</Link>
+          <Link to="/app/mural" className="self-start min-h-[44px] flex items-center text-sm font-bold text-sol-mar underline">Abrir o álbum</Link>
         </>
       ) : passada ? (
-        <Link to="/app/mural" className="self-start min-h-[36px] flex items-center text-sm font-bold text-sol-mar underline">Abrir o álbum</Link>
+        <Link to="/app/mural" className="self-start min-h-[44px] flex items-center text-sm font-bold text-sol-mar underline">Abrir o álbum</Link>
       ) : (
         <Link to={`/app/criar?destino=${encodeURIComponent(v.destino)}&chegada=${v.chegada}&saida=${v.saida}`} className={`${btnSecundario} !text-sm no-underline`}><Plus size={16} /> Criar roteiro para esta viagem</Link>
       )}
@@ -212,7 +233,7 @@ function EscolherPrincipal({ viagem, roteiros }: { viagem: ViagemReal; roteiros:
   );
 }
 
-function CartaoData({ v, passada = false, papel }: { v: Viagem; passada?: boolean; papel?: "principal" | "opcao" }) {
+function CartaoData({ v, passada = false, papel, link }: { v: Viagem; passada?: boolean; papel?: "principal" | "opcao"; link?: LinkAtivo }) {
   const { mes, dia } = dataCurta(v.arrivalDate);
   return (
     <Link to={`/app/roteiro?id=${encodeURIComponent(v.id)}`} className={`${cartao} flex items-center gap-3 p-3.5 text-sol-fundo no-underline ${passada ? "opacity-90" : ""}`}>
@@ -223,6 +244,7 @@ function CartaoData({ v, passada = false, papel }: { v: Viagem; passada?: boolea
       <span className="flex-1 min-w-0 flex flex-col gap-0.5">
         <span className="text-base font-extrabold truncate">{nomeCurto(v.destination) || "Roteiro"}</span>
         <span className="text-[13px] text-sol-texto2">{diasNoCalendario(v.arrivalDate, v.departureDate, v.days)} {diasNoCalendario(v.arrivalDate, v.departureDate, v.days) === 1 ? "dia" : "dias"}{passada ? " · já passou" : ""}{papel === "principal" ? " · roteiro principal" : papel === "opcao" ? " · outra opção" : ""}</span>
+        {link && <span data-link-ativo className="text-[13px] font-bold text-[#14533C]">{textoDoLink(link)}</span>}
       </span>
       <ChevronRight size={20} className="flex-none text-sol-texto2" />
     </Link>
@@ -271,6 +293,7 @@ function RoteiroDetalhe() {
   const telaLarga = useLarguraMinima(1200);
   const ladoALado = telaLarga && (aba === "dia" || aba === "mapa");
   const idParam = params.get("id");
+  const linksAtivos = useLinksPrivados();
   const codigo = params.get("codigo");
   const { dados, loading } = useRoteiro(idParam, codigo);
   const viagem = viagens?.find((v) => v.id === idParam) ?? null;
@@ -349,8 +372,9 @@ function RoteiroDetalhe() {
         {/* Atalhos da v2 (protótipo): enviar por link privado, montar em grupo e diário. Só no roteiro da própria pessoa. */}
         {temV2(profile) && meu && idParam && (
           <div data-atalhos-v2 className="flex gap-1.5 overflow-x-auto no-scrollbar -mx-5 px-5">
-            {([["enviar", "Enviar roteiro"], ["grupo/roteiro", "Grupo"], ["diario", "Diário"]] as const).map(([caminho, rotulo]) => (
-              <Link key={caminho} to={`/app/v2/${caminho}/${encodeURIComponent(idParam)}`} className="flex-none inline-flex items-center min-h-[44px] px-3 rounded-full border-[1.5px] border-sol-borda bg-white text-sol-fundo text-[13px] font-bold no-underline whitespace-nowrap">{rotulo}</Link>
+            {([["enviar", linksAtivos[idParam] ? "Link privado ativo" : "Enviar roteiro"], ["grupo/roteiro", "Grupo"], ["diario", "Diário"]] as const).map(([caminho, rotulo]) => (
+              <Link key={caminho} to={`/app/v2/${caminho}/${encodeURIComponent(idParam)}`} data-atalho={caminho}
+                className={`flex-none inline-flex items-center gap-1.5 min-h-[44px] px-3 rounded-full border-[1.5px] text-[13px] font-bold no-underline whitespace-nowrap ${caminho === "enviar" && linksAtivos[idParam] ? "border-[#BFE3D0] bg-[#DCEFE6] text-[#14533C]" : "border-sol-borda bg-white text-sol-fundo"}`}>{rotulo}</Link>
             ))}
           </div>
         )}
