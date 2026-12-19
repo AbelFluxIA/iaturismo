@@ -877,3 +877,13 @@ Observações para o David:
 - **Preço de janeiro.** A frase do desconto mostra os preços que o servidor tem hoje (Guia R$ 9,90/dia; R$ 4,90 por dia de roteiro além da cota) e a data 01/01/2027 da RA-CLU-18. A cobrança em si continua desligada até a equipe mandar ligar.
 - **Não feito, por ser decisão ou trabalho grande:** álbum compartilhado entre companheiros (RA-VIA-08, RA-FOT-12), roteiro "diferenciado" (RA-ROT-27), acessibilidade no roteiro (RA-ROT-28), widget, login com conta Apple ou Google, compra pela loja (Apple e Google) e a troca para a v2.
 
+### Respostas às perguntas de `Sol_Pendencias_do_App_para_a_Flux` (seções 12 a 15)
+
+| Seção | Pergunta | Resposta |
+|---|---|---|
+| 12 (RA-NAV-08) | O app das lojas é o mesmo código do navegador? | Sim. O app de loja leva dentro dele a mesma versão do navegador, então a correção vale para os dois, a partir da versão que for publicada. O layout de computador da RA-NAV-08 está no ar; a varredura de 19/12 em 1280 px passou nas 28 telas sem rolagem lateral |
+| 13 (TODO-706) | O app pede e lê o sinal de idade da loja? | Não. Nenhuma versão (Android 15 a 17, iPhone 1.13 a 1.15) chama o serviço de idade da Apple nem o do Google; o app não recebe nem guarda nada disso. A tela que apareceu no iPhone é do sistema da Apple, não é nossa. Para ligar o sinal de idade ao cadastro (critérios 1 a 5) é trabalho novo, ainda não feito; falta a foto da tela para saber qual é |
+| 14.1 (TODO-709) | Há brasão, selo ou logo de órgão público no app? | Não. O app cita INMET, Anatel, Defesa Civil e Cemaden só por nome e endereço; o ícone ao lado é um desenho genérico de prédio, não o símbolo de nenhum órgão. Ícone do app e tela de abertura só têm a marca Sol. As capturas da loja e o site ficam para a conferência do Instituto |
+| 14.2 (TODO-710) | O app atende aos requisitos de memória e de código? | Código: o app tem 7,3 MB de código DEX (medido no arquivo 1.15), abaixo dos 10 MB a partir dos quais o Google exige os 25% de otimização; hoje a exigência não se aplica. Memória: só dá para ver no painel "Android vitals" do Play Console, a que a Flux não tem acesso; precisa de usuários reais para ter medição |
+| 15 (TODO-720) | Fonte e aviso de app privado dentro do app | Já existiam, escondidos; ficaram no primeiro nível na 1.15. Ver `GOOGLE_PLAY_RESPOSTAS_DA_FLUX.md`, seção 9 |
+
