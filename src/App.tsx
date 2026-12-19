@@ -19,6 +19,8 @@ import DiarioPublico from "./pages/DiarioPublico";
 import GrupoPublico from "./pages/GrupoPublico";
 import LinkPrivadoPublico from "./pages/LinkPrivadoPublico";
 import AppEnviarRoteiro from "./pages/app/AppEnviarRoteiro";
+import AppVideo from "./pages/app/AppVideo";
+import AppCodigo from "./pages/app/AppCodigo";
 import AppGrupo from "./pages/app/AppGrupo";
 import AppVoos from "./pages/app/AppVoos";
 import VitrinePublica from "./pages/VitrinePublica";
@@ -268,6 +270,8 @@ const router = createBrowserRouter([
           { path: "v2/importar", element: <AppImportar /> },
           { path: "v2/voos", element: <AppVoos /> },
           { path: "v2/enviar/:id", element: <AppEnviarRoteiro /> },
+          { path: "v2/video/:id", element: <AppVideo /> },
+          { path: "v2/codigo", element: <AppCodigo /> },
           { path: "v2/grupo/roteiro/:id", element: <AppGrupo /> },
           { path: "v2/grupo/:codigo", element: <AppGrupo /> },
           { path: "admin", element: <Suspense fallback={<Carregando />}><AppAdmin /></Suspense> },

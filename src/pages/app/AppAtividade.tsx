@@ -5,6 +5,7 @@ import { useClientAuth, API_URL } from "@/contexts/ClientAuthContext";
 import { AbrirRota } from "@/components/app/AbrirRota";
 import { FotoParada, localDaParada } from "@/components/app/FotoParada";
 import DicasDoLugar from "@/components/app/DicasDoLugar";
+import VideosDoLugar from "@/components/app/VideosDoLugar";
 import { atualizarRoteiroGuardado, useFeitas, useRoteiro, useViagens } from "@/contexts/ViagensContext";
 import { Carregando, TopBar, Vazio, btnPrimario, btnSecundario, cartao } from "@/components/app/ui";
 import { queryDoMapa } from "@/lib/geo";
@@ -262,6 +263,7 @@ export default function AppAtividade() {
         )}
 
         {/* V2 · DIC: dicas de quem esteve no lugar (a linha "Ponto de partida do dia" não é um lugar) */}
+        {id && destino && !/^[^\p{L}\d]*ponto de partida/iu.test(atv.name) && <VideosDoLugar lugar={atv.name} cidade={destino} />}
         {id && destino && !/^[^\p{L}\d]*ponto de partida/iu.test(atv.name) && <DicasDoLugar lugar={atv.name} cidade={destino} />}
 
         <button

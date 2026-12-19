@@ -17,3 +17,6 @@ export function textoSemCobranca(semCompra: boolean, depois?: string): string {
   if (semCompra) return antes ? "Sem cobrança até 31/12/2026" : "Sem cobrança";
   return `Hoje com desconto: R$ 0,00${antes && depois ? ` · a partir de 01/01/2027: ${depois}` : ""}`;
 }
+
+// D-326: até 31/12/2026 nenhum texto do app diz "grátis". Usado onde o protótipo traz a palavra (código promocional).
+export const podeDizerGratis = (): boolean => hojeLocal() >= COBRANCA_COMECA;

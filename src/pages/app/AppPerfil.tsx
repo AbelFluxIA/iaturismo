@@ -139,6 +139,7 @@ export default function AppPerfil() {
           <LinhaMenu to="/app/creditos" titulo="Créditos e indicações" selo={creditos > 0 ? `${creditos} ${creditos === 1 ? "crédito" : "créditos"}` : undefined} />
           {!ehNativo && <LinhaMenu titulo="Compras" emBreve />}
           <LinhaMenu to="/app/guia/comparar" titulo="Com e sem a Guia" />
+          {temV2(profile) && !ehNativo && <LinhaMenu to="/app/v2/codigo" titulo="Tenho um código promocional" />}
           <LinhaMenu to="/app/roteiro" titulo="Minhas viagens e álbuns" detalhe={viagens ? `${viagens.length} ${viagens.length === 1 ? "viagem" : "viagens"}` : undefined} />
           <LinhaMenu to="/app/seguranca" titulo="Segurança e contatos de emergência" />
           <LinhaMenu to="/app/localizacao" titulo="Localização durante a viagem" detalhe={profile?.consentimentos?.localizacao_viagem?.aceito ? "Ligada" : "Desligada"} />
