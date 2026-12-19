@@ -1,29 +1,44 @@
 import { useCallback, useEffect, useState } from "react";
-import { Navigate, useParams } from "react-router-dom";
-import { Eye, EyeOff } from "lucide-react";
+import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { API_URL, useClientAuth } from "@/contexts/ClientAuthContext";
-import { Aviso, Carregando, TopBar, btnPrimario, btnSecundario, cartao } from "@/components/app/ui";
+import { Aviso, Carregando, Chip, H2, TopBar, btnPrimario, btnSecundario, cartao } from "@/components/app/ui";
+import { AvisosDaSituacao, EtiquetaEstado, diaPorExtenso, foiEnviado, type AvisoDiario, type Diario, type Parada, type TelaDiario } from "@/pages/app/AppDiarioComum";
+import DiarioParada, { LIMITE_DA_NOTA } from "@/pages/app/AppDiarioParada";
+import DiarioPublicar, { DiarioLink } from "@/pages/app/AppDiarioPublicar";
 import { temV2 } from "@/lib/v2";
 
 // V2 · Diário da viagem (DIA-01 e DIA-02): junta o roteiro com as fotos do álbum e uma nota curta por parada.
 // Nasce privado; publicar é escolha do dono e a equipe aprova antes de o link funcionar.
-interface Foto { url: string; legenda: string | null; oculta: boolean }
-interface Parada { chave: string; hora: string; nome: string; nota: string; fotos: Foto[] }
-interface Diario { itineraryId: string; destino: string | null; estado: "privado" | "analise" | "publico" | "recusado"; url: string | null; motivo: string | null; desatualizado?: boolean; noAr?: boolean; totalFotos: number; dias: { numero: number; data: string | null; paradas: Parada[] }[] }
+// Quatro telas do protótipo na mesma página (/app/v2/diario/:id):
+//   sem ?tela          → lista de dias e paradas (V2_DiarioMontar)
+//   ?tela=parada&p=... → uma parada: nota e fotos (V2_DiarioParada, em AppDiarioParada.tsx)
+//   ?tela=publicar     → revisão antes de pedir a publicação (V2_DiarioPublicar, em AppDiarioPublicar.tsx)
+//   ?tela=link         → depois do pedido: situação, link, compartilhar e tirar do ar
+// As notas e as fotos ocultas ficam aqui, para não se perderem ao trocar de tela antes de salvar.
 
-const ESTADO: Record<Diario["estado"], string> = { privado: "Privado: só você vê", analise: "Em análise pela equipe", publico: "Publicado", recusado: "A equipe não aprovou" };
+// Linha de baixo de cada parada na lista: "3 fotos · sem nota", "3 fotos · “Céu laranja”", "Nenhuma foto ainda"
+function resumoDaParada(p: Parada, nota: string, ocultas: Set<string>) {
+  const total = p.fotos.length;
+  const fora = p.fotos.filter((f) => ocultas.has(f.url)).length;
+  const fotos = total === 0 ? "Nenhuma foto ainda" : `${total} ${total === 1 ? "foto" : "fotos"}${fora ? ` (${fora} ${fora === 1 ? "oculta" : "ocultas"})` : ""}`;
+  const texto = nota.trim();
+  if (!texto) return total === 0 ? fotos : `${fotos} · sem nota`;
+  return `${fotos} · “${texto.length > 60 ? `${texto.slice(0, 60).trimEnd()}…` : texto}”`;
+}
 
 export default function AppDiario() {
   const { id } = useParams<{ id: string }>();
+  const [params] = useSearchParams();
+  const local = useLocation();
+  const navegar = useNavigate();
   const { profile, token } = useClientAuth();
   const [d, setD] = useState<Diario | null>(null);
   const [erro, setErro] = useState("");
-  const [aviso, setAviso] = useState("");
+  const [aviso, setAviso] = useState<AvisoDiario | null>(null);
   const [notas, setNotas] = useState<Record<string, string>>({});
   const [ocultas, setOcultas] = useState<Set<string>>(new Set());
   const [mudou, setMudou] = useState(false);
   const [ocupado, setOcupado] = useState(false);
-  const [confirmar, setConfirmar] = useState(false);
 
   const carregar = useCallback(async () => {
     try {
@@ -39,101 +54,133 @@ export default function AppDiario() {
   }, [id, token]);
   useEffect(() => { if (temV2(profile)) void carregar(); }, [temV2(profile), carregar]);
 
+  const doRoteiro = `/app/roteiro?id=${encodeURIComponent(id ?? "")}`;
   if (profile && !temV2(profile)) return <Navigate to="/app/perfil" replace />;
-  if (erro) return <div className="flex flex-col"><TopBar title="Diário da viagem" back="/app/v2" /><p role="alert" className="mx-5 text-sm font-bold text-sol-sos">{erro}</p></div>;
+  if (erro) {
+    return (
+      <div className="flex flex-col">
+        <TopBar title="Diário da viagem" back={doRoteiro} />
+        <div className="flex flex-col gap-2.5 px-5 pt-1 pb-4" data-diario-erro>
+          <Aviso tom="erro">{erro}</Aviso>
+          <button type="button" data-tentar-de-novo onClick={() => { setErro(""); void carregar(); }} className={btnSecundario}>Tentar de novo</button>
+        </div>
+      </div>
+    );
+  }
   if (!d) return <Carregando />;
 
+  // Qual tela está aberta. Endereço que não vale (parada que não existe, link de diário privado) cai na lista.
+  const base = `/app/v2/diario/${encodeURIComponent(id ?? "")}`;
+  const pedida = params.get("tela");
+  const enviado = foiEnviado(d);
+  const precisaEnviarDeNovo = enviado && (!!d.desatualizado || mudou);
+  const diaAberto = pedida === "parada" ? d.dias.find((x) => x.paradas.some((p) => p.chave === params.get("p"))) : undefined;
+  const paradaAberta = diaAberto?.paradas.find((p) => p.chave === params.get("p"));
+  const tela: TelaDiario = paradaAberta ? "parada"
+    : pedida === "publicar" && (!enviado || precisaEnviarDeNovo) ? "publicar"
+    : (pedida === "link" || pedida === "publicar") && enviado ? "link"
+    : "lista";
+  const avisoDaqui = aviso && (!aviso.tela || aviso.tela === tela) ? aviso : null;
+  const avisar = (texto: string, tom: AvisoDiario["tom"] = "info") => setAviso({ texto, tom, tela });
+
+  // As telas de dentro ficam sempre uma só "página" acima da lista, para o voltar do aparelho funcionar
+  const veioDaLista = !!(local.state as { daLista?: boolean } | null)?.daLista;
+  function abrir(consulta: string) { setAviso(null); navegar(`${base}?${consulta}`, { state: { daLista: true } }); }
+  function trocar(consulta: string, novo?: AvisoDiario) { setAviso(novo ?? null); navegar(`${base}?${consulta}`, { replace: true, state: local.state }); }
+  function paraLista(novo?: AvisoDiario) {
+    setAviso(novo ?? null);
+    if (veioDaLista) navegar(-1); else navegar(base, { replace: true });
+  }
+
   async function chamar(caminho: string, corpo: Record<string, unknown>) {
-    setOcupado(true); setAviso("");
+    setOcupado(true); setAviso(null);
     try {
       const r = await fetch(`${API_URL}/api/app/v2/diario/${caminho}`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ itineraryId: d!.itineraryId, ...corpo }) });
       const j = await r.json().catch(() => null);
-      if (!r.ok) { setAviso(j?.error ?? "Não consegui agora. Tente de novo."); setOcupado(false); return false; }
-    } catch { setAviso("Sem conexão."); setOcupado(false); return false; }
+      if (!r.ok) { avisar(j?.error ?? "Não consegui agora. Tente de novo.", "erro"); setOcupado(false); return false; }
+    } catch { avisar("Sem conexão.", "erro"); setOcupado(false); return false; }
     await carregar(); setOcupado(false); return true;
   }
   const salvar = () => chamar("salvar", { notas, ocultas: [...ocultas] });
+  async function salvarDaLista() { if (await salvar()) avisar("Diário salvo.", "ok"); }
+  async function salvarParada() {
+    if (!mudou) { paraLista(); return; }
+    if (await salvar()) paraLista({ texto: "Diário salvo.", tom: "ok" });
+  }
   async function publicar() {
     const jaNoAr = !!d?.noAr;
-    setConfirmar(false); if (mudou && !(await salvar())) return;
-    if (await chamar("publicar", {})) setAviso(jaNoAr ? "Nova versão enviada. A versão anterior segue no ar até a equipe aprovar a nova." : "Pedido enviado. O link passa a funcionar quando a equipe aprovar.");
+    if (mudou && !(await salvar())) return;
+    if (await chamar("publicar", {})) trocar("tela=link", { texto: jaNoAr ? "Nova versão enviada. A versão anterior segue no ar até a equipe aprovar a nova." : "Pedido enviado. O link passa a funcionar quando a equipe aprovar.", tom: "ok" });
   }
+  async function tirarDoAr() { if (await chamar("despublicar", {})) paraLista({ texto: "O link do diário saiu do ar.", tom: "ok" }); }
   const alternar = (url: string) => { setOcultas((s) => { const n = new Set(s); if (n.has(url)) n.delete(url); else n.add(url); return n; }); setMudou(true); };
-  async function copiar() { if (!d?.url) return; try { await navigator.clipboard.writeText(d.url); setAviso("Link copiado."); } catch { setAviso(d.url); } }
+  const mudarNota = (chave: string, texto: string) => { setNotas((n) => ({ ...n, [chave]: texto.slice(0, LIMITE_DA_NOTA) })); setMudou(true); };
 
+  if (tela === "parada" && paradaAberta && diaAberto) {
+    const quando = [diaPorExtenso(diaAberto.data) ?? `Dia ${diaAberto.numero}`, paradaAberta.hora].filter(Boolean).join(" · ");
+    return (
+      <DiarioParada d={d} parada={paradaAberta} quando={quando} nota={notas[paradaAberta.chave] ?? ""} ocultas={ocultas} mudou={mudou} ocupado={ocupado} aviso={avisoDaqui}
+        aoMudarNota={(texto) => mudarNota(paradaAberta.chave, texto)} aoAlternarFoto={alternar} aoSalvar={salvarParada} voltar={() => paraLista()} />
+    );
+  }
+  if (tela === "publicar") return <DiarioPublicar d={d} notas={notas} ocultas={ocultas} ocupado={ocupado} aviso={avisoDaqui} avisar={avisar} aoPublicar={publicar} voltar={() => paraLista()} />;
+  if (tela === "link") return <DiarioLink d={d} mudou={mudou} ocupado={ocupado} aviso={avisoDaqui} avisar={avisar} aoNovaVersao={() => trocar("tela=publicar")} aoTirarDoAr={tirarDoAr} voltar={() => paraLista()} />;
+
+  // ── Lista de dias e paradas ──
   return (
     <div className="flex flex-col">
-      <TopBar title="Diário da viagem" step={d.destino ?? undefined} back="/app/v2" />
-      <div className="flex flex-col gap-4 px-5 pb-28">
-        <div className={`${cartao} flex flex-col gap-2 p-4`}>
-          <strong className="text-[15px]">{d.estado === "analise" && d.noAr ? "Nova versão em análise (a anterior segue no ar)" : ESTADO[d.estado]}</strong>
-          {d.estado === "recusado" && d.motivo && <span className="text-sm text-sol-texto2">Motivo: {d.motivo}</span>}
-          {d.estado === "publico" && d.motivo && <span className="text-sm text-sol-texto2">A última atualização não foi aprovada: {d.motivo}. A versão anterior segue no ar.</span>}
-          {(d.desatualizado || (mudou && d.estado !== "privado" && d.estado !== "recusado")) && (
-            <span className="p-2.5 rounded-xl bg-sol-painel text-[13px] leading-snug">Você mudou o diário depois de enviar. A página pública continua com a versão enviada; para atualizar, envie de novo. Foto que você oculta ou apaga sai da página na hora.</span>
-          )}
-          {d.url && d.estado !== "privado" && <span className="text-xs break-all text-sol-texto2">{d.url}</span>}
-          <span className="text-xs text-sol-texto2">{d.totalFotos} {d.totalFotos === 1 ? "foto" : "fotos"} desta viagem no álbum. Quando o álbum expira, o diário continua, sem as fotos.</span>
-          <div className="flex flex-wrap gap-2 pt-1">
-            {d.estado === "privado" || d.estado === "recusado"
-              ? <button type="button" disabled={ocupado} onClick={() => setConfirmar(true)} className={`${btnPrimario} !text-sm`}>Publicar</button>
-              : <>
-                  {(d.desatualizado || mudou) && <button type="button" disabled={ocupado} onClick={() => setConfirmar(true)} className={`${btnPrimario} !text-sm`}>Enviar nova versão</button>}
-                  <button type="button" disabled={ocupado} onClick={() => { if (window.confirm("Despublicar o diário? O link sai do ar na hora.")) void chamar("despublicar", {}); }} className={`${btnSecundario} !text-sm`}>Despublicar</button>
-                </>}
-            {d.url && d.estado !== "privado" && <button type="button" onClick={copiar} className={`${btnSecundario} !text-sm`}>Copiar link</button>}
-          </div>
-          {confirmar && (
-            <div className="flex flex-col gap-2 p-3 rounded-xl bg-sol-painel text-[13px] leading-snug">
-              <strong>Publicar o diário na internet?</strong>
-              <span><strong>Aparece:</strong> destino, as paradas com foto ou nota, as fotos que você deixou visíveis, as suas notas e o seu primeiro nome.</span>
-              <span><strong>Não aparece:</strong> localização exata, hospedagem, nome completo e telefone. As fotos ocultas ficam de fora.</span>
-              <span>{d.noAr ? "A equipe Sol confere antes: até lá a versão anterior segue no ar." : 'A equipe Sol confere antes: até lá o link mostra "Em análise".'}</span>
-              <span>Vai a público exatamente o que está aqui agora. O que você mudar depois só aparece quando enviar de novo.</span>
-              <div className="grid grid-cols-2 gap-2 pt-1">
-                <button type="button" onClick={() => setConfirmar(false)} className={`${btnSecundario} !text-sm`}>Agora não</button>
-                <button type="button" disabled={ocupado} onClick={publicar} className={`${btnPrimario} !text-sm`}>Pedir publicação</button>
-              </div>
-            </div>
-          )}
+      <TopBar title="Diário da viagem" step={d.destino ?? undefined} back={doRoteiro} />
+      <div className="flex flex-col gap-2.5 px-5 pt-1 pb-4" data-diario-tela="lista" data-diario-estado={d.estado}>
+        <p className="m-0 text-sm leading-[1.45] text-sol-texto2">A Sol organizou as fotos do álbum por dia e por parada, na ordem do roteiro. Toque numa parada para escrever uma nota e escolher as fotos.</p>
+        <div className="flex flex-wrap gap-2">
+          <EtiquetaEstado d={d} />
+          <span data-total-fotos className="flex-none flex"><Chip tom="azul">{d.totalFotos} {d.totalFotos === 1 ? "foto" : "fotos"}</Chip></span>
         </div>
-        {aviso && <p role="status" className="m-0 text-sm font-bold break-all">{aviso}</p>}
+
+        <AvisosDaSituacao d={d} mudou={mudou} />
+        {avisoDaqui && <Aviso tom={avisoDaqui.tom}>{avisoDaqui.texto}</Aviso>}
         {d.totalFotos === 0 && <Aviso tom="neutro">Ainda não há fotos desta viagem no álbum. O diário funciona só com as paradas e as suas notas, e as fotos entram sozinhas quando você enviar.</Aviso>}
 
-        {d.dias.map((dia) => (
-          <section key={dia.numero} aria-label={`Dia ${dia.numero}`} className="flex flex-col gap-2">
-            <h2 className="m-0 text-base font-extrabold">Dia {dia.numero}{dia.data ? ` · ${dia.data.slice(8, 10)}/${dia.data.slice(5, 7)}` : ""}</h2>
-            {dia.paradas.map((p) => (
-              <div key={p.chave} className={`${cartao} flex flex-col gap-2 p-3.5`}>
-                <span className="text-[15px] font-extrabold leading-snug"><span className="text-sol-texto2">{p.hora}</span> {p.nome}</span>
-                {p.fotos.length > 0 && (
-                  <div className="grid grid-cols-3 gap-1.5">
-                    {p.fotos.map((f) => {
-                      const fora = ocultas.has(f.url);
-                      return (
-                        <button key={f.url} type="button" onClick={() => alternar(f.url)} aria-pressed={!fora} aria-label={fora ? "Foto oculta: tocar para mostrar no diário" : "Foto visível: tocar para ocultar do diário"} className="relative aspect-square rounded-xl overflow-hidden">
-                          <img src={f.url} alt={f.legenda ?? "Foto da viagem"} loading="lazy" className={`w-full h-full object-cover ${fora ? "opacity-30" : ""}`} />
-                          <span className="absolute right-1 bottom-1 w-7 h-7 rounded-full bg-black/60 text-white flex items-center justify-center">{fora ? <EyeOff size={14} /> : <Eye size={14} />}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-                <label className="flex flex-col gap-1 text-xs font-bold text-sol-texto2">
-                  Nota desta parada (opcional)
-                  <textarea rows={2} maxLength={300} value={notas[p.chave] ?? ""} onChange={(e) => { setNotas((n) => ({ ...n, [p.chave]: e.target.value })); setMudou(true); }}
-                    placeholder="O que você achou?" className="px-3 py-2 rounded-xl border-[1.5px] border-sol-borda bg-white text-[15px] font-normal text-sol-fundo" />
-                </label>
-              </div>
-            ))}
-          </section>
-        ))}
-      </div>
-      {mudou && (
-        <div className="fixed inset-x-0 bottom-[var(--sol-nav,88px)] z-20 px-5 pb-3">
-          <button type="button" disabled={ocupado} onClick={salvar} className={`${btnPrimario} w-full max-w-[430px] mx-auto shadow-lg`}>{ocupado ? "Salvando..." : "Salvar diário"}</button>
+        {mudou && (
+          <div data-nao-salvo className={`${cartao} flex flex-col gap-2 px-4 py-3.5`}>
+            <strong className="text-[15px] leading-snug">Há mudanças que ainda não foram salvas</strong>
+            <button type="button" data-salvar disabled={ocupado} onClick={salvarDaLista} className={btnPrimario}>{ocupado ? "Salvando..." : "Salvar diário"}</button>
+          </div>
+        )}
+
+        {d.dias.map((dia) => {
+          const rotulo = diaPorExtenso(dia.data) ?? `Dia ${dia.numero}`;
+          return (
+            <section key={dia.numero} aria-label={rotulo} data-dia={dia.numero} className="flex flex-col gap-2.5">
+              <H2>{rotulo}</H2>
+              {dia.paradas.map((p) => (
+                <Link key={p.chave} data-parada={p.chave} to={`${base}?tela=parada&p=${encodeURIComponent(p.chave)}`} state={{ daLista: true }} onClick={() => setAviso(null)}
+                  className="flex items-center gap-3 min-h-[56px] px-3.5 py-2 rounded-[14px] border border-sol-linha bg-white text-sol-fundo no-underline">
+                  <span className="flex-1 min-w-0 flex flex-col gap-0.5">
+                    <span className="text-[15px] font-bold leading-snug [overflow-wrap:anywhere]">{p.nome}</span>
+                    <span data-parada-resumo className="text-[13px] leading-snug text-sol-texto2 [overflow-wrap:anywhere]">{resumoDaParada(p, notas[p.chave] ?? "", ocultas)}</span>
+                  </span>
+                </Link>
+              ))}
+            </section>
+          );
+        })}
+
+        <p className="m-0 text-xs leading-[1.45] text-sol-texto2">Sem notas, o diário funciona só com fotos e nomes das paradas. Quando o álbum expira, o diário continua, sem as fotos.</p>
+
+        <div className="flex flex-col gap-2 mt-1">
+          {!enviado ? (
+            <button type="button" data-abrir-publicar disabled={ocupado} onClick={() => abrir("tela=publicar")} className={btnPrimario}>Publicar diário</button>
+          ) : precisaEnviarDeNovo ? (
+            <div className="grid grid-cols-2 gap-2">
+              <button type="button" data-abrir-link disabled={ocupado} onClick={() => abrir("tela=link")} className={`${btnSecundario} !px-2 text-center`}>Link do diário</button>
+              <button type="button" data-nova-versao disabled={ocupado} onClick={() => abrir("tela=publicar")} className={`${btnPrimario} !px-2 text-center`}>Enviar nova versão</button>
+            </div>
+          ) : (
+            <button type="button" data-abrir-link disabled={ocupado} onClick={() => abrir("tela=link")} className={btnPrimario}>Link do diário</button>
+          )}
         </div>
-      )}
+      </div>
     </div>
   );
 }
