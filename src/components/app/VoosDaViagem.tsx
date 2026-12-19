@@ -1,0 +1,449 @@
+import { useEffect, useId, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import { ExternalLink, MapPin, Plane } from "lucide-react";
+import { useClientAuth } from "@/contexts/ClientAuthContext";
+import { btnSecundario, cartao, formatarData } from "@/components/app/ui";
+import { hojeISO } from "@/lib/roteiro";
+import { urlSegura } from "@/lib/utils";
+import { temV2 } from "@/lib/v2";
+import {
+  buscarAeroportos, buscarParaViagem, carregarMeusVoos, chegaOutroDia, conexoes, consultadoTexto, diaCurto, duracao, escalasTexto, esquecerParaViagem,
+  guardarOrigem, hora, lerOrigem, numeroDoVoo, pedirVoos, preco, rotuloLugar,
+  type Aeroporto, type Busca, type LinkDeCompra, type Lugar, type MeusVoos, type Opcao, type ParaViagem, type Trecho, type Voo,
+} from "@/lib/voos";
+
+// V2 · VOO: cartão "Voos da viagem". Mostra os voos que a pessoa adicionou nesta viagem. Se ainda não há
+// voo e a viagem é futura, a Sol já traz sozinha opções de passagem. A Sol não vende, não cobra e não emite:
+// a compra é sempre no site da companhia ou da agência.
+// As peças de baixo (campo de aeroporto, "Ver no site", cartão de opção, linha de voo) são usadas também
+// pela tela "Voos" (AppVoos).
+
+const campo = "h-12 w-full min-w-0 box-border px-3 rounded-xl border-[1.5px] border-sol-borda bg-white text-[15px] font-normal text-sol-fundo focus:outline-none focus:border-sol-mar";
+const linkTexto = "inline-flex items-center min-h-[44px] text-[13px] font-bold text-sol-mar underline";
+const dataCompleta: Intl.DateTimeFormatOptions = { day: "2-digit", month: "2-digit", year: "numeric" };
+// Link de compra: só endereço seguro (https)
+const linkSeguro = (url: string | null | undefined): string | null => { const u = urlSegura(url); return u && /^https:\/\//i.test(u) ? u : null; };
+
+// ---------- campo de aeroporto ----------
+
+// A pessoa digita a cidade ou o aeroporto e escolhe na lista. Cada busca custa: só depois de 3 letras,
+// com uma pausa de 400 ms, e nunca para o texto da opção que ela acabou de escolher.
+export function EscolherAeroporto({ lado, rotulo, valor, aoEscolher, placeholder = "Cidade ou aeroporto", autoFocus }: {
+  lado: "de" | "para";
+  rotulo: string;
+  valor: Lugar | null;
+  aoEscolher: (lugar: Lugar | null) => void;
+  placeholder?: string;
+  autoFocus?: boolean;
+}) {
+  const { token } = useClientAuth();
+  const [texto, setTexto] = useState(valor ? rotuloLugar(valor) : "");
+  const [lista, setLista] = useState<Aeroporto[]>([]);
+  const [aberto, setAberto] = useState(false);
+  const [nota, setNota] = useState("");
+  const escolhido = useRef<string | null>(valor ? rotuloLugar(valor) : null);
+  const caixa = useRef<HTMLDivElement>(null);
+  const id = useId();
+  const idLista = `${id}-lista`;
+
+  // Valor preenchido de fora (viagem, cidade guardada): o campo mostra, sem buscar
+  const codigo = valor?.codigo ?? "", cidade = valor?.cidade ?? "";
+  useEffect(() => {
+    if (!codigo) return;
+    const r = rotuloLugar({ codigo, cidade });
+    escolhido.current = r;
+    setTexto(r);
+  }, [codigo, cidade]);
+
+  useEffect(() => {
+    const q = texto.trim();
+    if (!aberto || q.length < 3 || texto === escolhido.current) { setLista([]); setNota(""); return; }
+    let cancelado = false;
+    const t = window.setTimeout(async () => {
+      setNota("Procurando...");
+      const r = await buscarAeroportos(token, q);
+      if (cancelado) return;
+      if (r.ok && r.dados) { setLista(r.dados); setNota(r.dados.length ? "" : "Não achei aeroporto com esse nome. Tente o nome da cidade."); }
+      else { setLista([]); setNota(r.erro ?? (r.desligado ? "" : r.status === 0 ? "Sem conexão." : "Não consegui procurar agora.")); }
+    }, 400);
+    return () => { cancelado = true; window.clearTimeout(t); };
+  }, [texto, aberto, token]);
+
+  function escolher(a: Aeroporto) {
+    const lugar = { codigo: a.codigo, cidade: a.cidade || a.nome || "" };
+    const r = rotuloLugar(lugar);
+    escolhido.current = r;
+    setTexto(r); setLista([]); setNota(""); setAberto(false);
+    aoEscolher(lugar);
+  }
+
+  return (
+    <div className="flex flex-col gap-1.5 min-w-0">
+      <label htmlFor={id} className="text-[13px] font-extrabold">{rotulo}</label>
+      <div ref={caixa} className="relative">
+        <input
+          id={id}
+          data-aeroporto={lado}
+          className={campo}
+          value={texto}
+          placeholder={placeholder}
+          autoComplete="off"
+          autoCorrect="off"
+          spellCheck={false}
+          autoFocus={autoFocus}
+          role="combobox"
+          aria-expanded={aberto && lista.length > 0}
+          aria-controls={idLista}
+          aria-autocomplete="list"
+          onFocus={() => setAberto(true)}
+          onBlur={(e) => { if (!caixa.current?.contains(e.relatedTarget as Node | null)) window.setTimeout(() => setAberto(false), 150); }}
+          onChange={(e) => { escolhido.current = null; setTexto(e.target.value.slice(0, 60)); if (valor) aoEscolher(null); }}
+        />
+        {aberto && lista.length > 0 && (
+          <ul id={idLista} role="listbox" aria-label="Aeroportos encontrados" className="absolute left-0 right-0 top-full z-20 m-0 mt-1 p-1 max-h-72 overflow-y-auto list-none rounded-xl bg-white border border-sol-borda shadow-lg">
+            {lista.map((a) => (
+              <li key={a.codigo} role="none">
+                <button
+                  type="button"
+                  role="option"
+                  aria-selected={false}
+                  data-aeroporto-opcao={a.codigo}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onBlur={(e) => { if (!caixa.current?.contains(e.relatedTarget as Node | null)) setAberto(false); }}
+                  onClick={() => escolher(a)}
+                  className="w-full flex items-start gap-2 min-h-[44px] px-3 py-2 rounded-lg text-left text-sm text-sol-fundo hover:bg-sol-areia"
+                >
+                  <MapPin size={16} className="flex-none mt-0.5 text-sol-mar" aria-hidden />
+                  <span className="min-w-0 [overflow-wrap:anywhere]">
+                    <strong>{a.cidade || a.nome} ({a.codigo})</strong>{a.nome && a.cidade ? ` · ${a.nome}` : ""}{a.pais && a.pais !== "BR" ? ` · ${a.pais}` : ""}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+      {aberto && nota && lista.length === 0 && <p role="status" className="m-0 text-xs text-sol-texto2 [overflow-wrap:anywhere]">{nota}</p>}
+    </div>
+  );
+}
+
+// ---------- "Ver no site" ----------
+
+// O link de compra só é pedido quando a pessoa toca no botão. Os links aparecem em lista: nenhuma janela
+// abre sozinha.
+export function VerNoSite({ opcaoId, moeda, temVolta }: { opcaoId: string; moeda: string; temVolta: boolean }) {
+  const { token } = useClientAuth();
+  const [links, setLinks] = useState<LinkDeCompra[] | null>(null);
+  const [carregando, setCarregando] = useState(false);
+  const [aviso, setAviso] = useState("");
+
+  async function abrir() {
+    if (carregando) return;
+    setCarregando(true); setAviso("");
+    const r = await pedirVoos<{ links: LinkDeCompra[] }>(token, "/link", { id: opcaoId });
+    setCarregando(false);
+    if (r.ok && r.dados && Array.isArray(r.dados.links)) {
+      const bons = r.dados.links.filter((l) => l && linkSeguro(l.url));
+      if (bons.length > 0) setLinks(bons);
+      else setAviso("Não achei o link desta passagem. Faça a busca de novo.");
+    } else setAviso(r.erro ?? (r.status === 0 ? "Sem conexão." : "Não consegui pegar o link agora. Tente de novo."));
+  }
+
+  if (!links) {
+    return (
+      <div className="flex flex-col gap-1.5">
+        <button type="button" data-ver-no-site disabled={carregando} onClick={abrir} className={`${btnSecundario} !min-h-[44px] !text-sm disabled:opacity-60`}>
+          <ExternalLink size={16} aria-hidden /> {carregando ? "Buscando o link..." : "Ver no site"}
+        </button>
+        {aviso && <p role="status" className="m-0 text-[13px] font-bold [overflow-wrap:anywhere]">{aviso}</p>}
+      </div>
+    );
+  }
+  return (
+    <div className="flex flex-col gap-1.5" data-links-de-compra>
+      <span className="text-xs font-extrabold text-sol-texto2">Onde comprar</span>
+      <ul className="m-0 p-0 list-none flex flex-col gap-1.5">
+        {links.map((l, i) => {
+          const detalhe = [
+            l.tipo === "companhia" ? "site da companhia" : l.tipo === "agencia" ? "agência" : null,
+            l.tarifa,
+            temVolta && Array.isArray(l.trechos) && l.trechos.length === 1 ? `só a ${l.trechos[0]}` : null,
+          ].filter(Boolean).join(" · ");
+          return (
+            <li key={`${i}-${l.url}`}>
+              <a data-link-de-compra href={linkSeguro(l.url)!} target="_blank" rel="noopener noreferrer"
+                className="flex items-center gap-2.5 min-h-[48px] px-3 py-2 rounded-xl border-[1.5px] border-sol-borda bg-white text-sol-fundo no-underline">
+                <span className="flex-1 min-w-0 flex flex-col">
+                  <strong className="text-sm [overflow-wrap:anywhere]">{l.parceiro || "Abrir o site"}</strong>
+                  {detalhe && <span className="text-xs text-sol-texto2 [overflow-wrap:anywhere]">{detalhe}</span>}
+                </span>
+                {typeof l.preco === "number" && <strong className="flex-none text-sm">{preco(l.preco, l.moeda ?? moeda)}</strong>}
+                <ExternalLink size={16} className="flex-none text-sol-mar" aria-hidden />
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+// ---------- opção de passagem ----------
+
+function MaisUmDia({ trecho }: { trecho: { partida: string | null; chegada: string | null } }) {
+  const dias = chegaOutroDia(trecho);
+  if (dias <= 0) return null;
+  return <span className="ml-1 text-xs font-bold text-sol-texto2 whitespace-nowrap">+{dias} {dias === 1 ? "dia" : "dias"}</span>;
+}
+
+function BlocoTrecho({ rotulo, t }: { rotulo: string; t: Trecho }) {
+  const onde = conexoes(t);
+  const numeros = (t.segmentos ?? []).map(numeroDoVoo).filter(Boolean) as string[];
+  const operadoras = [...new Set((t.segmentos ?? []).filter((s) => s.operadora && s.operadora !== s.companhia).map((s) => s.operadora as string))];
+  const tempo = duracao(t.duracaoMin);
+  return (
+    <div className="flex flex-col gap-1 pt-3 border-t border-sol-linha" data-voo-trecho={rotulo.toLowerCase()}>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 text-xs">
+        <span className="font-extrabold">{rotulo} · {diaCurto(t.partida)}</span>
+        <span className="min-w-0 text-sol-texto2 [overflow-wrap:anywhere]">{t.companhia ?? "Companhia não informada"}</span>
+      </div>
+      <p className="m-0 text-[17px] font-extrabold leading-snug [overflow-wrap:anywhere]">
+        {hora(t.partida)} {t.origem} → {hora(t.chegada)} {t.destino}<MaisUmDia trecho={t} />
+      </p>
+      <p className="m-0 text-[13px] text-sol-texto2 [overflow-wrap:anywhere]">
+        {tempo ? `${tempo} · ` : ""}{escalasTexto(t.escalas)}{t.escalas > 0 && onde.length > 0 ? ` em ${onde.join(", ")}` : ""}
+      </p>
+      {numeros.length > 0 && (
+        <p className="m-0 text-xs text-sol-texto2 [overflow-wrap:anywhere]">
+          {numeros.length === 1 ? "Voo" : "Voos"} {numeros.join(", ")}{operadoras.length > 0 ? ` · operado por ${operadoras.join(", ")}` : ""}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Cartão completo de uma opção de passagem (tela "Voos"). */
+export function CartaoOpcao({ opcao }: { opcao: Opcao }) {
+  return (
+    <article data-voo-opcao={opcao.id} className={`${cartao} flex flex-col gap-3 p-4`}>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+        <p className="m-0 leading-tight">
+          <span className="text-xs text-sol-texto2">a partir de </span>
+          <strong className="font-display text-[22px] font-extrabold whitespace-nowrap">{preco(opcao.preco, opcao.moeda)}</strong>
+        </p>
+        <span className="text-xs text-sol-texto2">{opcao.volta ? "ida e volta" : "só ida"}</span>
+      </div>
+      <BlocoTrecho rotulo="Ida" t={opcao.ida} />
+      {opcao.volta && <BlocoTrecho rotulo="Volta" t={opcao.volta} />}
+      {opcao.mista && <p className="m-0 text-xs text-sol-texto2">Esta opção junta companhias diferentes.</p>}
+      <VerNoSite opcaoId={opcao.id} moeda={opcao.moeda} temVolta={!!opcao.volta} />
+    </article>
+  );
+}
+
+// Linha curta de uma opção, para o cartão da viagem
+function LinhaOpcao({ opcao }: { opcao: Opcao }) {
+  const { ida, volta } = opcao;
+  const tempo = duracao(ida.duracaoMin);
+  return (
+    <li data-voo-opcao={opcao.id} className="flex flex-col gap-2 pt-3 border-t border-sol-linha first:border-t-0 first:pt-0">
+      <div className="flex items-start gap-3">
+        <div className="flex-1 min-w-0 flex flex-col gap-0.5">
+          <strong className="text-[15px] leading-snug">{hora(ida.partida)} → {hora(ida.chegada)}<MaisUmDia trecho={ida} /></strong>
+          <span className="text-xs text-sol-texto2 [overflow-wrap:anywhere]">
+            {opcao.mista ? "Companhias diferentes" : ida.companhia ?? "Companhia não informada"} · {escalasTexto(ida.escalas)}{tempo ? ` · ${tempo}` : ""}
+          </span>
+          {volta && <span className="text-xs text-sol-texto2 [overflow-wrap:anywhere]">Volta {hora(volta.partida)} → {hora(volta.chegada)} · {escalasTexto(volta.escalas)}</span>}
+        </div>
+        <p className="m-0 flex-none flex flex-col items-end text-right leading-tight">
+          <span className="text-[11px] text-sol-texto2">a partir de </span>
+          <strong className="text-[15px] whitespace-nowrap">{preco(opcao.preco, opcao.moeda)}</strong>
+          {volta && <span className="text-[11px] text-sol-texto2">ida e volta</span>}
+        </p>
+      </div>
+      <VerNoSite opcaoId={opcao.id} moeda={opcao.moeda} temVolta={!!volta} />
+    </li>
+  );
+}
+
+/** As duas linhas que acompanham qualquer lista de preços. `completo` = com a frase de onde a compra é feita. */
+export function AvisoDePrecos({ busca, completo = false }: { busca: Pick<Busca, "consultadoEm" | "fonte">; completo?: boolean }) {
+  return (
+    <div className="flex flex-col gap-1 text-xs leading-snug text-sol-texto2" data-voo-aviso-precos>
+      <p className="m-0 [overflow-wrap:anywhere]">{consultadoTexto(busca.consultadoEm)} · preços da {busca.fonte || "fonte de voos"}. Podem mudar; o valor final aparece no site da companhia.</p>
+      <p className="m-0">A Sol não vende, não cobra e não emite passagem.{completo ? " A compra é feita no site da companhia ou da agência." : ""}</p>
+    </div>
+  );
+}
+
+// ---------- voo guardado ----------
+
+export function LinhaVooSalvo({ voo, viagem, aoApagar, apagando = false }: { voo: Voo; viagem?: string | null; aoApagar: (voo: Voo) => void; apagando?: boolean }) {
+  const sai = hora(voo.partida), chega = hora(voo.chegada);
+  return (
+    <li data-voo-salvo={voo.id} className="flex items-start gap-3 px-4 py-3 border-t border-sol-linha first:border-t-0">
+      <Plane size={18} className="flex-none mt-0.5 text-sol-mar" aria-hidden />
+      <div className="flex-1 min-w-0 flex flex-col gap-0.5">
+        <strong className="text-[15px] leading-snug [overflow-wrap:anywhere]">{voo.companhiaNome ? `${voo.companhiaNome} · ` : ""}{voo.companhia} {voo.numero}</strong>
+        <span className="text-sm [overflow-wrap:anywhere]">{formatarData(voo.data, dataCompleta) ?? voo.data} · {voo.origem} → {voo.destino}</span>
+        {(sai || chega) && (
+          <span className="text-sm">
+            {sai ? `Sai ${sai}` : ""}{sai && chega ? " · " : ""}{chega ? `${sai ? "chega" : "Chega"} ${chega}` : ""}{sai && chega && <MaisUmDia trecho={voo} />}
+          </span>
+        )}
+        <span className="text-xs text-sol-texto2">{voo.fonte === "ignav" ? "horário conferido na Ignav" : sai || chega ? "horário informado por você" : "horário não informado"}</span>
+        {viagem && <span className="text-xs text-sol-texto2 [overflow-wrap:anywhere]">Viagem: {viagem}</span>}
+      </div>
+      <button type="button" disabled={apagando} onClick={() => aoApagar(voo)} className="flex-none min-h-[44px] px-1 text-[13px] font-bold text-sol-sos underline disabled:opacity-50">
+        {apagando ? "Apagando..." : "Apagar"}
+      </button>
+    </li>
+  );
+}
+
+// ---------- cartão da viagem ----------
+
+export default function VoosDaViagem({ viagemId, destino, chegada, saida }: { viagemId: number; destino: string; chegada: string; saida: string }) {
+  const { token, profile } = useClientAuth();
+  const v2 = temV2(profile);
+  const [meus, setMeus] = useState<MeusVoos | null>(null);
+  const [origem, setOrigem] = useState<Lugar | null>(() => lerOrigem());
+  const [sugestao, setSugestao] = useState<ParaViagem | null>(null);
+  const [buscando, setBuscando] = useState(false);
+  const [avisoBusca, setAvisoBusca] = useState("");
+  const [trocando, setTrocando] = useState(false);
+  const [aviso, setAviso] = useState("");
+  const [apagando, setApagando] = useState<number | null>(null);
+
+  // Voos guardados: uma vez por conta. O pedido repetido pelo React em desenvolvimento vira um só (lib/voos).
+  useEffect(() => {
+    setMeus(null);
+    if (!v2 || !token) return;
+    let cancelado = false;
+    void carregarMeusVoos(token).then((r) => { if (!cancelado && r.ok && r.dados && Array.isArray(r.dados.voos)) setMeus(r.dados); });
+    return () => { cancelado = true; };
+  }, [v2, token]);
+
+  const hoje = hojeISO();
+  const diaIda = (chegada ?? "").slice(0, 10), diaVolta = (saida ?? "").slice(0, 10);
+  const daViagem = meus ? meus.voos.filter((v) => v.viagemId === viagemId) : [];
+  const futura = !!diaIda && diaIda >= hoje;
+  const encerrada = !!(diaVolta || diaIda) && (diaVolta || diaIda) < hoje;
+  // Regra do produto: viagem futura sem voo → a Sol já traz passagens sozinha
+  const podeSugerir = !!meus && meus.ligado && meus.podeBuscar && daViagem.length === 0 && futura;
+  const codigoOrigem = origem?.codigo ?? "";
+
+  useEffect(() => {
+    setSugestao(null); setAvisoBusca("");
+    if (!podeSugerir || !token) { setBuscando(false); return; }
+    let cancelado = false;
+    setBuscando(true);
+    void buscarParaViagem(token, viagemId, codigoOrigem || null).then((r) => {
+      if (cancelado) return;
+      setBuscando(false);
+      if (r.ok && r.dados) setSugestao(r.dados);
+      // Conta que não pode buscar ou buscas demais: o servidor explica. Qualquer outra falha: nada aparece.
+      else if (r.erro && (r.status === 403 || r.status === 429)) setAvisoBusca(r.erro);
+    });
+    return () => { cancelado = true; };
+  }, [podeSugerir, token, viagemId, codigoOrigem]);
+
+  if (!v2 || !meus) return null;
+  if (daViagem.length === 0 && encerrada) return null;
+
+  async function apagar(voo: Voo) {
+    if (!window.confirm(`Apagar o voo ${voo.companhia} ${voo.numero} desta viagem?`)) return;
+    setApagando(voo.id); setAviso("");
+    const r = await pedirVoos<{ ok: true }>(token, "/apagar", { id: voo.id });
+    if (r.ok) {
+      esquecerParaViagem();
+      const novo = await carregarMeusVoos(token, true);
+      if (novo.ok && novo.dados && Array.isArray(novo.dados.voos)) setMeus(novo.dados);
+      else setMeus((atual) => atual && { ...atual, voos: atual.voos.filter((v) => v.id !== voo.id) });
+    } else setAviso(r.erro ?? (r.status === 0 ? "Sem conexão." : "Não consegui apagar agora. Tente de novo."));
+    setApagando(null);
+  }
+  function escolherOrigem(lugar: Lugar | null) {
+    if (!lugar) return;
+    guardarOrigem(lugar);
+    setOrigem(lugar); setTrocando(false);
+  }
+
+  const telaVoos = `/app/v2/voos?viagem=${viagemId}`;
+  const s = podeSugerir ? sugestao : null;
+  const podeTrocar = !!s && (s.estado === "ok" || s.estado === "mesma-cidade");
+
+  return (
+    <section data-voos-da-viagem aria-label="Voos da viagem" className={`${cartao} flex flex-col gap-3 p-4`}>
+      <h2 className="m-0 flex items-center gap-2 text-[15px] font-extrabold"><Plane size={18} aria-hidden /> Voos da viagem</h2>
+
+      {daViagem.length > 0 && (
+        <ul className="m-0 -mx-4 p-0 list-none flex flex-col">
+          {daViagem.map((v) => <LinhaVooSalvo key={v.id} voo={v} aoApagar={apagar} apagando={apagando === v.id} />)}
+        </ul>
+      )}
+      {aviso && <p role="status" className="m-0 text-sm font-bold [overflow-wrap:anywhere]">{aviso}</p>}
+
+      {podeSugerir && buscando && (
+        <p role="status" className="m-0 flex items-center gap-2 text-sm text-sol-texto2">
+          <span className="flex-none inline-block h-4 w-4 animate-spin rounded-full border-b-2 border-sol-mar" aria-hidden /> Buscando passagens para esta viagem...
+        </p>
+      )}
+      {podeSugerir && !buscando && avisoBusca && <p role="status" className="m-0 text-[13px] text-sol-texto2 [overflow-wrap:anywhere]">{avisoBusca}</p>}
+
+      {s?.estado === "ok" && (
+        <div className="flex flex-col gap-3" data-voos-sugestoes>
+          <div className="flex flex-col gap-0.5">
+            <h3 className="m-0 text-sm font-extrabold">Passagens para esta viagem</h3>
+            <p className="m-0 text-[13px] text-sol-texto2 [overflow-wrap:anywhere]">
+              De {s.origem?.cidade || s.origem?.codigo} para {s.destino?.cidade || s.destino?.codigo} · ida {diaCurto(s.ida)}{s.volta ? `, volta ${diaCurto(s.volta)}` : ""}
+            </p>
+          </div>
+          {s.opcoes.length === 0 ? (
+            <p className="m-0 text-sm text-sol-texto2">Não achei passagem para estas datas agora.</p>
+          ) : (
+            <>
+              <ul className="m-0 p-0 list-none flex flex-col gap-3">
+                {s.opcoes.slice(0, 3).map((o) => <LinhaOpcao key={o.id} opcao={o} />)}
+              </ul>
+              <AvisoDePrecos busca={s} />
+            </>
+          )}
+          <Link to={telaVoos} data-ver-todas className={`${btnSecundario} !text-sm no-underline`}>{s.opcoes.length === 0 ? "Buscar com outras datas" : "Ver todas as opções"}</Link>
+        </div>
+      )}
+
+      {s?.estado === "sem-origem" && (
+        <div className="flex flex-col gap-2" data-voos-sem-origem>
+          <h3 className="m-0 text-sm font-extrabold">De onde você sai?</h3>
+          <p className="m-0 text-[13px] text-sol-texto2 [overflow-wrap:anywhere]">Diga a cidade de saída e eu busco passagens para {s.destino?.cidade || destino || "esta viagem"}.</p>
+          <EscolherAeroporto lado="de" rotulo="Cidade de saída" valor={null} aoEscolher={escolherOrigem} />
+        </div>
+      )}
+
+      {s?.estado === "sem-aeroporto" && (
+        <div className="flex flex-col gap-1" data-voos-sem-aeroporto>
+          <p className="m-0 text-sm text-sol-texto2">Não achei aeroporto para este destino.</p>
+          <Link to={telaVoos} className={`${linkTexto} self-start`}>Buscar passagem</Link>
+        </div>
+      )}
+
+      {s?.estado === "mesma-cidade" && !trocando && <p className="m-0 text-[13px] text-sol-texto2">A sua cidade de saída é a mesma do destino.</p>}
+
+      {daViagem.length === 0 && !podeSugerir && <p className="m-0 text-sm text-sol-texto2">Você ainda não adicionou voo nesta viagem.</p>}
+
+      {podeTrocar && trocando && (
+        <div className="flex flex-col gap-1" data-voos-trocar-origem>
+          <EscolherAeroporto lado="de" rotulo="Nova cidade de saída" valor={null} aoEscolher={escolherOrigem} autoFocus />
+          <button type="button" onClick={() => setTrocando(false)} className={`${linkTexto} self-start !text-sol-texto2`}>Cancelar</button>
+        </div>
+      )}
+
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-0">
+        <Link to={`${telaVoos}&adicionar=1`} data-link-adicionar-voo className={linkTexto}>Adicionar meu voo</Link>
+        {podeTrocar && !trocando && <button type="button" data-trocar-origem onClick={() => setTrocando(true)} className={linkTexto}>Trocar a cidade de saída</button>}
+      </div>
+    </section>
+  );
+}

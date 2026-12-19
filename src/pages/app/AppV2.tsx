@@ -100,6 +100,12 @@ export default function AppV2() {
           {prontos.length === 0 && grupos.length === 0 && <p className={`${cartao} m-0 p-4 text-sm text-sol-texto2`}>Você ainda não tem roteiro pronto para montar em grupo.</p>}
         </section>
 
+        <section className="flex flex-col gap-2.5" data-secao-voos>
+          <h2 className="m-0 text-base font-extrabold">Voos</h2>
+          <p className="m-0 text-sm leading-snug text-sol-texto2">Guarde o seu voo na viagem e veja opções de passagem com o preço de agora. A compra é feita no site da companhia.</p>
+          <Link to="/app/v2/voos" className={`${btnSecundario} no-underline`}>Abrir voos</Link>
+        </section>
+
         <section className="flex flex-col gap-2.5">
           <h2 className="m-0 text-base font-extrabold">Importar de vídeo ou link</h2>
           <p className="m-0 text-sm leading-snug text-sol-texto2">Cole o link de uma página de viagem ou envie um vídeo seu. A Sol lista os lugares citados, você confirma, e eles viram um roteiro conferido para as suas datas.</p>

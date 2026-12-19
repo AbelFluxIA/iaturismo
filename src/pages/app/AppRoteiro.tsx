@@ -22,6 +22,7 @@ import {
 } from "@/lib/roteiro";
 import { copiarTexto } from "@/lib/copiar";
 import { temV2 } from "@/lib/v2";
+import VoosDaViagem from "@/components/app/VoosDaViagem";
 import { reaisBR, semCompraNoApp, textoSemCobranca } from "@/lib/loja";
 import { FONTE_TELEFONES } from "@/lib/fontesOficiais";
 
@@ -781,6 +782,9 @@ function AbaInfo({ destino, chegada, saida, pdfUrl, chave, roteiroId, estimativa
         Números nacionais de emergência. Fonte:{" "}
         <a href={FONTE_TELEFONES.url} target="_blank" rel="noopener noreferrer" className="font-bold text-sol-mar underline">Anatel ({FONTE_TELEFONES.endereco})</a>. A Sol é um aplicativo privado, não é órgão do governo.
       </p>
+
+      {/* Voos da viagem (V2 · VOO): os voos guardados e, quando a viagem ainda não tem voo, as opções de passagem */}
+      {viagemReal && <VoosDaViagem viagemId={viagemReal.id} destino={viagemReal.destino} chegada={viagemReal.chegada} saida={viagemReal.saida} />}
 
       <TituloSecao>Este roteiro</TituloSecao>
       <div className={`${cartao} flex flex-col overflow-hidden`}>
