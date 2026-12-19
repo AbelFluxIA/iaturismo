@@ -171,8 +171,8 @@ function TelaDaGuia() {
           <div className="flex-1 min-w-0 flex flex-col">
             <h1 className="m-0 font-display font-extrabold text-[24px] leading-tight">Guia</h1>
             <span className="text-[13px] font-semibold text-sol-azul-suave">Acompanha a sua viagem em tempo real</span>
-            <span data-situacao-guia className="flex items-center gap-1.5 text-[13px] font-bold text-[#9BE8C0]">
-              <span className="w-2 h-2 rounded-full bg-[#9BE8C0]" />{situacaoDaGuia(guia, (d) => formatarData(d))}
+            <span data-situacao-guia className="flex items-center gap-1.5 text-[13px] font-bold text-[#8FE0B5]">
+              <span className="w-2 h-2 rounded-full bg-[#8FE0B5]" />{situacaoDaGuia(guia, (d) => formatarData(d))}
             </span>
           </div>
         </div>
@@ -277,7 +277,7 @@ export default function AppGuia() {
   return (
     <div className="flex flex-col gap-3 px-5 pt-7">
       <header className="flex items-center gap-2">
-        <h1 className="flex-1 m-0 font-display font-extrabold text-[28px] tracking-tight">Guia</h1>
+        <h1 className="flex-1 m-0 font-display font-extrabold text-[24px] tracking-[-0.02em]">Guia</h1>
       </header>
 
       <section className="flex flex-col gap-2 p-5 rounded-[22px] bg-sol-fundo text-white">

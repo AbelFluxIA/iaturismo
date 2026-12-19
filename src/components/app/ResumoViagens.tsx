@@ -33,7 +33,7 @@ function Numero({ valor, rotulo, nota }: { valor: number; rotulo: string; nota?:
     <div className="flex flex-col items-center justify-center min-h-[78px] px-1 py-2 rounded-2xl bg-sol-painel text-center">
       <span className="font-display font-extrabold text-[26px] leading-none">{valor}</span>
       <span className="mt-1 text-[13px] font-bold leading-tight">{rotulo}</span>
-      {nota && <span className="text-[11px] text-sol-texto2 leading-tight">{nota}</span>}
+      {nota && <span className="text-xs text-sol-texto2 leading-tight">{nota}</span>}
     </div>
   );
 }

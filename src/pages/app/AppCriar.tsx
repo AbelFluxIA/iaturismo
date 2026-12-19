@@ -561,7 +561,7 @@ function Inicio({ r, set, cota, irPara, rapido, importar }: {
           <BuscaCidade className={campo} value={r.destino} placeholder="Cidade, estado ou país" onChange={(destino) => set({ destino })} />
         </label>
         {tentou && !temDestino && (
-          <div role="alert" className="rounded-xl border-[1.5px] border-[#E8B4A8] bg-[#FCE7E2] px-3.5 py-3 text-sm font-semibold text-sol-fundo">
+          <div role="alert" className="rounded-xl border-[1.5px] border-[#F1CFCA] bg-[#FDECEA] px-3.5 py-3 text-sm font-semibold text-sol-fundo">
             Primeiro escreva o destino aqui em cima (ou toque em uma sugestão). Depois escolha como montar.
           </div>
         )}

@@ -5,7 +5,7 @@ import LembretesDaViagem from "@/components/app/LembretesDaViagem";
 import { ViagensProvider, useViagens } from "@/contexts/ViagensContext";
 import { RastreioViagem } from "@/lib/localizacao";
 import CentralBugs from "@/components/app/CentralBugs";
-import { Calendar, Check, Home, Map, MessageCircle, Plus, X, type LucideIcon } from "lucide-react";
+import { Calendar, Check, Compass, Home, Map, Plus, X, type LucideIcon } from "lucide-react";
 
 // A pergunta de localização na entrada só aparece uma vez por aparelho
 function jaPediuLocalizacao() {
@@ -37,7 +37,7 @@ const LARGURA_COLUNA = "max-w-[480px] min-[720px]:max-w-[680px]";
 const TELAS_DE_PAINEL = /^\/app(\/(perfil|roteiro|seguranca|mural|creditos))?$/;
 
 const ESQUERDA: Aba[] = [
-  { to: "/app", label: "Início", Icon: Home, ativa: (c) => c === "/app" || c.startsWith("/app/destinos") || c.startsWith("/app/v2/voo") },
+  { to: "/app", label: "Início", Icon: Home, ativa: (c) => c === "/app" || c.startsWith("/app/destinos") || c.startsWith("/app/v2/voo") || c.startsWith("/app/perfil") || c.startsWith("/app/seguranca") || c === "/app/tradutor" || c.startsWith("/app/v2/codigo") || c.startsWith("/app/v2/criador") },
   {
     to: "/app/roteiro",
     label: "Roteiros",
@@ -46,7 +46,7 @@ const ESQUERDA: Aba[] = [
       || /^\/app\/v2\/(diario|grupo|dicas|publico|video|enviar)/.test(c),
   },
 ];
-const GUIA: Aba = { to: "/app/guia", label: "Guia", Icon: MessageCircle, ativa: (c) => c.startsWith("/app/guia") || c === "/app/tradutor" };
+const GUIA: Aba = { to: "/app/guia", label: "Guia", Icon: Compass, ativa: (c) => c.startsWith("/app/guia") };
 // A aba Sol é a conversa com a Sol, a mesma do WhatsApp; a aba Guia tem os atalhos, os números e as funcionalidades da viagem
 const SOL: Aba = { to: "/app/chat", label: "Sol", imagem: "/sol-mark.png", ativa: (c) => c === "/app/chat" || c === "/app/whatsapp" };
 
@@ -60,11 +60,11 @@ function ItemAba({ aba, ativo, marcador, rotulo }: { aba: Aba; ativo: boolean; m
         ativo ? "text-sol-fundo font-extrabold" : "text-[#44565D] font-semibold"
       }`}
     >
-      <span className={`relative flex px-3.5 py-[3px] rounded-full ${ativo ? "bg-sol-sun" : "bg-transparent"}`}>
+      <span className={`relative flex px-3 py-[3px] rounded-full ${ativo ? "bg-sol-sun" : "bg-transparent"}`}>
         {aba.imagem ? <img src={aba.imagem} alt="" className="w-[22px] h-[22px] object-contain" /> : aba.Icon && <aba.Icon size={22} strokeWidth={1.9} />}
         {marcador && (
-          <span className={`absolute -top-1 right-1.5 w-[15px] h-[15px] rounded-full flex items-center justify-center text-white border-2 border-white ${marcador === "sim" ? "bg-sol-ok" : "bg-[#8A9599]"}`}>
-            {marcador === "sim" ? <Check size={9} strokeWidth={4} /> : <X size={9} strokeWidth={4} />}
+          <span className={`absolute -top-[3px] right-1 w-[15px] h-[15px] rounded-full flex items-center justify-center text-white border-[1.5px] border-white ${marcador === "sim" ? "bg-sol-ok" : "bg-[#8A9599]"}`}>
+            {marcador === "sim" ? <Check size={9} strokeWidth={4} /> : <X size={8} strokeWidth={4} />}
           </span>
         )}
       </span>
@@ -89,14 +89,14 @@ function BarraAbas({ navRef }: { navRef: React.RefObject<HTMLElement> }) {
     <nav
       ref={navRef}
       aria-label="Navegação principal"
-      className={`fixed bottom-0 left-1/2 -translate-x-1/2 w-full ${LARGURA_COLUNA} z-50 grid grid-cols-5 items-end bg-white border-t border-sol-linha min-[481px]:border-x min-[481px]:rounded-t-2xl px-1 pt-1.5 pb-[max(14px,env(safe-area-inset-bottom))] min-[1024px]:hidden`}
+      className={`fixed bottom-0 left-1/2 -translate-x-1/2 w-full ${LARGURA_COLUNA} z-50 grid grid-cols-5 items-end bg-white border-t border-sol-linha min-[481px]:border-x rounded-t-[20px] shadow-[0_-6px_20px_rgba(14,47,69,0.10)] px-1 pt-[5px] pb-[max(20px,env(safe-area-inset-bottom))] min-[1024px]:hidden`}
     >
-      {ESQUERDA.map((a) => <ItemAba key={a.to} aba={a} ativo={a.ativa(caminho, busca)} />)}
+      {ESQUERDA.map((a) => <ItemAba key={a.to} aba={a} ativo={a.ativa(caminho, busca)} rotulo={a.to === "/app/roteiro" ? "Meus roteiros" : undefined} />)}
       <Link
         to={criar ? "/app/criar" : "/app/hoje"}
         aria-label={criar ? "Criar roteiro" : "Abrir o roteiro de hoje"}
         aria-current={centroAtivo ? "page" : undefined}
-        className={`flex flex-col items-center justify-end gap-[3px] min-h-[52px] text-xs text-sol-fundo no-underline ${centroAtivo ? "font-extrabold" : "font-semibold"}`}
+        className="flex flex-col items-center justify-end gap-[3px] min-h-[52px] text-xs font-extrabold text-sol-fundo no-underline whitespace-nowrap"
       >
         <span
           className={`-mt-[22px] w-[58px] h-[58px] rounded-full bg-sol-fundo text-sol-sun flex items-center justify-center shadow-[0_4px_14px_rgba(14,47,69,0.35)] border-[3px] ${
@@ -104,18 +104,18 @@ function BarraAbas({ navRef }: { navRef: React.RefObject<HTMLElement> }) {
           }`}
         >
           {criar ? (
-            <Plus size={28} strokeWidth={2.4} />
+            <Plus size={28} strokeWidth={2.6} />
           ) : (
             <span className="relative flex">
-              <Calendar size={30} strokeWidth={1.9} />
-              <span className="absolute inset-x-0 bottom-[3px] text-center text-[10px] font-extrabold leading-none">{String(new Date().getDate()).padStart(2, "0")}</span>
+              <Calendar size={28} strokeWidth={2} />
+              <span className="absolute inset-x-0 bottom-[3px] text-center text-[8px] font-extrabold leading-none">{String(new Date().getDate()).padStart(2, "0")}</span>
             </span>
           )}
         </span>
-        {criar ? "Criar" : "Hoje"}
+        {criar ? "Criar roteiro" : "Hoje"}
       </Link>
-      <ItemAba aba={GUIA} ativo={GUIA.ativa(caminho, busca)} marcador={guiaAtiva ? "sim" : "nao"} rotulo={`Guia, ${guiaAtiva ? "ativa" : "não ativa"}`} />
-      <ItemAba aba={SOL} ativo={SOL.ativa(caminho, busca)} rotulo="Sol, conversa" />
+      <ItemAba aba={GUIA} ativo={GUIA.ativa(caminho, busca)} marcador={guiaAtiva ? "sim" : "nao"} rotulo={guiaAtiva ? "Guia ao vivo: ativa" : "Guia: não ativa"} />
+      <ItemAba aba={SOL} ativo={SOL.ativa(caminho, busca)} rotulo="Sol: conversa com a Sol" />
     </nav>
   );
 }
@@ -134,8 +134,8 @@ function MenuLateral() {
     || (caminho.startsWith("/app/roteiro") && (temViagemAberta(busca) || caminho !== "/app/roteiro"));
   const itens: { aba: Aba; rotulo?: string; nota?: string }[] = [
     ...ESQUERDA.map((aba) => ({ aba })),
-    { aba: GUIA, rotulo: `Guia, ${guiaAtiva ? "ativa" : "não ativa"}`, nota: guiaAtiva ? "ativa" : undefined },
-    { aba: SOL, rotulo: "Sol, conversa" },
+    { aba: GUIA, rotulo: guiaAtiva ? "Guia ao vivo: ativa" : "Guia: não ativa", nota: guiaAtiva ? "ativa" : undefined },
+    { aba: SOL, rotulo: "Sol: conversa com a Sol" },
   ];
   return (
     <nav
@@ -168,7 +168,7 @@ function MenuLateral() {
           >
             {aba.imagem ? <img src={aba.imagem} alt="" className="w-[22px] h-[22px] object-contain" /> : aba.Icon && <aba.Icon size={22} strokeWidth={1.9} />}
             <span className="flex-1">{aba.label}</span>
-            {nota && <span className="px-2 py-0.5 rounded-full bg-sol-ok text-white text-[11px] font-bold">{nota}</span>}
+            {nota && <span className="px-2 py-0.5 rounded-full bg-sol-ok text-white text-xs font-bold">{nota}</span>}
           </Link>
         );
       })}
@@ -181,7 +181,7 @@ function SemLigacao() {
   const { falhou, recarregar } = useViagens();
   if (!falhou) return null;
   return (
-    <div role="alert" data-sem-ligacao className="mx-5 mt-4 flex flex-col gap-2 px-3.5 py-3 rounded-[14px] border border-[#E8C97A] bg-[#FFF6DC] text-sm leading-snug text-sol-fundo">
+    <div role="alert" data-sem-ligacao className="mx-5 mt-4 flex flex-col gap-2 px-3.5 py-3 rounded-[14px] border border-sol-atencao-borda bg-sol-atencao text-sm leading-snug text-sol-fundo">
       <span><strong>Não consegui falar com a Sol agora.</strong> Seus roteiros continuam guardados. Estou tentando de novo.</span>
       <button type="button" onClick={() => void recarregar()} className="self-start min-h-[40px] px-4 rounded-xl bg-sol-fundo text-white font-bold">Tentar agora</button>
     </div>

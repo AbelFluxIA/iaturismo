@@ -58,7 +58,7 @@ export function EstimativaDoDia({ estimativa, indice }: { estimativa: Estimativa
       <div className="flex items-center gap-2">
         <Wallet size={18} className="flex-none" aria-hidden />
         <h3 className="flex-1 m-0 text-[15px] font-extrabold leading-tight">Quanto pode custar este dia</h3>
-        <span className="flex-none px-2 py-0.5 rounded-full bg-sol-atencao text-sol-atencao-texto text-[11px] font-extrabold uppercase tracking-wide">Estimativa</span>
+        <span className="flex-none px-2 py-0.5 rounded-full bg-sol-atencao text-sol-atencao-texto text-xs font-extrabold uppercase tracking-wide">Estimativa</span>
       </div>
       {semGasto ? (
         <p className="m-0 text-[14px] leading-snug">As paradas deste dia não têm custo de entrada. Leve dinheiro para o que você consumir.</p>
@@ -114,7 +114,7 @@ export function EstimativaDaViagem({ estimativa }: { estimativa: Estimativa | nu
       <div className="flex items-center gap-2">
         <Wallet size={18} className="flex-none" aria-hidden />
         <h3 className="flex-1 m-0 text-[15px] font-extrabold leading-tight">Quanto pode custar a viagem</h3>
-        <span className="flex-none px-2 py-0.5 rounded-full bg-sol-atencao text-sol-atencao-texto text-[11px] font-extrabold uppercase tracking-wide">Estimativa</span>
+        <span className="flex-none px-2 py-0.5 rounded-full bg-sol-atencao text-sol-atencao-texto text-xs font-extrabold uppercase tracking-wide">Estimativa</span>
       </div>
       <p className="m-0 flex flex-wrap items-baseline gap-x-2">
         <span className="font-display font-extrabold text-[22px] leading-tight">{faixa(estimativa.total)}</span>

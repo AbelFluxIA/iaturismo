@@ -257,9 +257,9 @@ function LinhaOpcao({ opcao }: { opcao: Opcao }) {
           {volta && <span className="text-xs text-sol-texto2 [overflow-wrap:anywhere]">Volta {hora(volta.partida)} → {hora(volta.chegada)} · {escalasTexto(volta.escalas)}</span>}
         </div>
         <p className="m-0 flex-none flex flex-col items-end text-right leading-tight">
-          <span className="text-[11px] text-sol-texto2">a partir de </span>
+          <span className="text-xs text-sol-texto2">a partir de </span>
           <strong className="text-[15px] whitespace-nowrap">{preco(opcao.preco, opcao.moeda)}</strong>
-          {volta && <span className="text-[11px] text-sol-texto2">ida e volta</span>}
+          {volta && <span className="text-xs text-sol-texto2">ida e volta</span>}
         </p>
       </div>
       <VerNoSite opcaoId={opcao.id} moeda={opcao.moeda} temVolta={!!volta} />

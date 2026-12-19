@@ -79,7 +79,7 @@ function MeusRoteiros() {
   return (
     <div className="sol-grade flex flex-col gap-3 px-5 pt-7">
       <header className="flex items-center gap-2">
-        <h1 className="flex-1 m-0 font-display font-extrabold text-[28px] tracking-tight">Meus roteiros</h1>
+        <h1 className="flex-1 m-0 font-display font-extrabold text-[24px] tracking-[-0.02em]">Meus roteiros</h1>
       </header>
       <Segmentos rotulo="Meus roteiros" valor={aba} aoMudar={trocar} opcoes={[["proximos", "Próximos"], ["feitos", "Já feitos"], ["albuns", "Álbuns"]]} />
       {excluido?.excluido && <Aviso tom="ok">Roteiro de {excluido.excluido} excluído.{excluido.viagemFicou ? " A viagem e as fotos do álbum continuam aqui." : ""}</Aviso>}
@@ -140,7 +140,7 @@ function CartaoAndamento({ v, guiaAtiva }: { v: Viagem; guiaAtiva: boolean }) {
   const hoje = dias[di]?.activities ?? [];
   const feitasHoje = hoje.filter((_, i) => feitas[chaveAtividade(di, i)]).length;
   return (
-    <Link to={`/app/roteiro?id=${encodeURIComponent(v.id)}`} className="flex flex-col gap-2.5 p-4 rounded-[20px] bg-sol-fundo text-white no-underline">
+    <Link to={`/app/roteiro?id=${encodeURIComponent(v.id)}`} className="flex flex-col gap-2.5 px-3.5 py-3 rounded-2xl bg-sol-fundo text-white no-underline">
       <span className="flex items-center gap-2">
         <span className="flex-1 font-display font-extrabold text-[26px] leading-tight truncate">{nomeCurto(v.destination) || "Roteiro"}</span>
         {andamento?.total && <span className="flex-none text-xs font-extrabold px-2.5 py-1 rounded-full bg-sol-sun text-sol-fundo">Dia {andamento.dia} de {andamento.total}</span>}
@@ -217,7 +217,7 @@ function CartaoData({ v, passada = false, papel }: { v: Viagem; passada?: boolea
   return (
     <Link to={`/app/roteiro?id=${encodeURIComponent(v.id)}`} className={`${cartao} flex items-center gap-3 p-3.5 text-sol-fundo no-underline ${passada ? "opacity-90" : ""}`}>
       <span className={`flex-none w-14 h-14 rounded-xl flex flex-col items-center justify-center ${passada ? "bg-[#ECEFF1] text-sol-texto2" : "bg-sol-claro text-sol-claro-texto"}`}>
-        <span className="text-[11px] font-extrabold">{mes}</span>
+        <span className="text-xs font-extrabold">{mes}</span>
         <span className="font-display font-extrabold text-xl leading-none">{dia}</span>
       </span>
       <span className="flex-1 min-w-0 flex flex-col gap-0.5">
@@ -423,7 +423,7 @@ function RoteiroDetalhe() {
                 );
               })}
             </ol>
-            {fotosLigadas && <p className="m-0 -mt-1 text-[11px] text-sol-texto2">Fotos dos locais: Google Maps</p>}
+            {fotosLigadas && <p className="m-0 -mt-1 text-xs text-sol-texto2">Fotos dos locais: Google Maps</p>}
 
             <EstimativaDoDia estimativa={dados?.estimativa} indice={di} />
 

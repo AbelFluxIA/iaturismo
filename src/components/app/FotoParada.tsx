@@ -76,7 +76,7 @@ export function FotoParada({ local, cidade }: { local: string | null; cidade: st
   return (
     <figure className="m-0 flex flex-col gap-1">
       <img src={foto.url} alt={local ?? ""} decoding="async" onError={() => setFalhou(true)} className="w-full h-52 rounded-2xl object-cover bg-sol-creme" />
-      <figcaption className="text-[11px] text-sol-texto2 truncate">
+      <figcaption className="text-xs text-sol-texto2 truncate">
         Foto:{" "}
         {urlSegura(foto.autorUrl) ? <a href={urlSegura(foto.autorUrl)!} target="_blank" rel="noopener noreferrer" className="text-sol-texto2">{foto.autor}</a> : foto.autor}
         {" · "}
@@ -116,7 +116,7 @@ export function CartaoDeLugar({ nome, consulta, mapa, comFoto, aoCarregar }: { n
         <div className="flex-1 min-w-0">
           <p className="m-0 text-sm font-extrabold text-sol-fundo truncate">{nome}</p>
           {temFoto && (
-            <p className="m-0 text-[11px] text-sol-texto2 truncate">
+            <p className="m-0 text-xs text-sol-texto2 truncate">
               Foto:{" "}
               {urlSegura(foto.autorUrl) ? <a href={urlSegura(foto.autorUrl)!} target="_blank" rel="noopener noreferrer" className="text-sol-texto2">{foto.autor}</a> : foto.autor}
               {" · Google Maps"}

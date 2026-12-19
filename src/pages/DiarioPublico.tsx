@@ -69,7 +69,7 @@ export default function DiarioPublico() {
                     {p.fotos.map((f) => (
                       <figure key={f.url} className="m-0 flex flex-col gap-1">
                         <img src={f.url} alt={f.legenda ?? "Foto da viagem"} loading="lazy" className="w-full aspect-square object-cover rounded-xl" />
-                        <button type="button" onClick={() => setReportar(f)} className="self-start py-1 text-[11px] text-sol-texto2 underline">Reportar esta foto</button>
+                        <button type="button" onClick={() => setReportar(f)} className="self-start py-1 text-xs text-sol-texto2 underline">Reportar esta foto</button>
                       </figure>
                     ))}
                   </div>

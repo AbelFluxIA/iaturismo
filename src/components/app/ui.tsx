@@ -16,9 +16,9 @@ export function BotaoSOS() {
     <Link
       to="/app/seguranca"
       aria-label="SOS: pedir ajuda e segurança"
-      className="flex-none flex items-center justify-center w-11 h-11 rounded-full bg-sol-sos text-white no-underline shadow-[0_2px_8px_rgba(180,35,24,0.3)]"
+      className="flex-none flex items-center justify-center w-11 h-11 no-underline"
     >
-      <Shield size={20} strokeWidth={2.4} aria-hidden />
+      <span className="flex items-center justify-center w-[30px] h-[30px] rounded-full bg-sol-sos text-white"><Shield size={17} strokeWidth={2.4} aria-hidden /></span>
     </Link>
   );
 }
@@ -37,7 +37,7 @@ export function TopBar({ title, step, back, sos = false, aoVoltar }: { title: st
       </button>
       <div className="flex-1 min-w-0 flex flex-col">
         {step && <span className="text-xs font-semibold text-sol-texto2">{step}</span>}
-        <h1 className="m-0 font-display font-extrabold text-[21px] leading-tight tracking-tight">{title}</h1>
+        <h1 className="m-0 mt-px font-display font-extrabold text-[21px] leading-[1.15] tracking-[-0.01em]">{title}</h1>
       </div>
       {sos && <BotaoSOS />}
     </div>
@@ -52,7 +52,7 @@ export function Segmentos<T extends string>({ opcoes, valor, aoMudar, rotulo }: 
   rotulo: string;
 }) {
   return (
-    <div role="tablist" aria-label={rotulo} className="flex gap-1 p-1 rounded-2xl bg-[#EEF1F4]">
+    <div role="tablist" aria-label={rotulo} className="flex gap-1 p-1 rounded-[14px] bg-[#EEF1F4]">
       {opcoes.map(([id, label]) => (
         <button
           key={id}
@@ -60,7 +60,7 @@ export function Segmentos<T extends string>({ opcoes, valor, aoMudar, rotulo }: 
           role="tab"
           aria-selected={valor === id}
           onClick={() => aoMudar(id)}
-          className={`flex-1 min-h-[44px] rounded-xl text-sm ${valor === id ? "bg-white font-extrabold text-sol-fundo shadow-sm" : "font-semibold text-sol-texto2"}`}
+          className={`flex-1 min-h-[44px] rounded-[10px] text-sm ${valor === id ? "bg-white font-extrabold text-sol-fundo shadow-[0_1px_2px_rgba(14,47,69,0.12)]" : "font-semibold text-sol-texto2"}`}
         >
           {label}
         </button>
@@ -82,10 +82,10 @@ export function LinhaMenu({ to, href, onClick, titulo, detalhe, selo, emBreve, t
 }) {
   const conteudo = (
     <>
-      <span className={`flex-1 min-w-0 text-[15px] font-semibold ${tom === "perigo" ? "text-sol-sos" : ""}`}>{titulo}</span>
+      <span className={`flex-1 min-w-0 text-base font-semibold ${tom === "perigo" ? "text-sol-sos" : ""}`}>{titulo}</span>
       {detalhe && <span className="flex-none ml-2 text-sm text-sol-texto2 truncate whitespace-nowrap max-w-[55%]">{detalhe}</span>}
       {selo && <span className="flex-none text-xs font-extrabold px-2 py-0.5 rounded-full bg-sol-creme text-sol-creme-texto">{selo}</span>}
-      {emBreve ? <span className="flex-none text-xs font-bold px-2 py-0.5 rounded-full bg-[#ECEFF1] text-sol-texto2">Em breve</span> : <ChevronRight size={18} className="flex-none text-sol-texto2" />}
+      {emBreve ? <span className="flex-none text-xs font-bold px-2 py-0.5 rounded-full bg-[#EEF1F4] text-sol-texto2">Em breve</span> : <ChevronRight size={18} className="flex-none text-sol-texto2" />}
     </>
   );
   const classe = "flex items-center gap-3 min-h-[52px] px-4 border-b border-[#EEF1F4] last:border-b-0 text-sol-fundo no-underline text-left w-full bg-white";
@@ -96,11 +96,11 @@ export function LinhaMenu({ to, href, onClick, titulo, detalhe, selo, emBreve, t
 }
 
 export function TituloSecao({ children }: { children: ReactNode }) {
-  return <h2 className="m-0 mt-1 text-xs font-extrabold tracking-[0.06em] uppercase text-sol-texto2">{children}</h2>;
+  return <h2 className="m-0 mt-1 text-xs font-extrabold tracking-[0.04em] uppercase text-sol-texto2">{children}</h2>;
 }
 
 export function TituloTela({ children }: { children: ReactNode }) {
-  return <h1 className="m-0 font-display font-extrabold text-2xl tracking-tight">{children}</h1>;
+  return <h1 className="m-0 font-display font-extrabold text-2xl tracking-[-0.02em]">{children}</h1>;
 }
 
 type Tom = "info" | "atencao" | "erro" | "ok" | "neutro";

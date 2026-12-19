@@ -48,10 +48,10 @@ const Article = () => {
                   </h1>
 
                   <div className="flex items-center justify-center gap-4 mb-[5px] sm-590:mb-2.5 text-center">
-                    <time className="text-[11px] sm-590:text-[13px] font-light tracking-[0.025em] leading-[1.6]">
+                    <time className="text-xs sm-590:text-[13px] font-light tracking-[0.025em] leading-[1.6]">
                       {article.date}
                     </time>
-                    <span className="text-[11px] sm-590:text-[13px] font-light tracking-[0.025em] leading-[1.6]">
+                    <span className="text-xs sm-590:text-[13px] font-light tracking-[0.025em] leading-[1.6]">
                       {article.readTime}
                     </span>
                     <div className="flex items-center gap-2">
@@ -60,7 +60,7 @@ const Article = () => {
                         alt={article.author.name}
                         className="w-6 h-6 rounded-full"
                       />
-                      <span className="text-[11px] sm-590:text-[13px] font-light tracking-[0.025em] leading-[1.6]">
+                      <span className="text-xs sm-590:text-[13px] font-light tracking-[0.025em] leading-[1.6]">
                         {article.author.name}
                       </span>
                     </div>

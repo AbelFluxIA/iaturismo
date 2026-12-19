@@ -124,9 +124,9 @@ export function SinoDosAvisos() {
   if (!token || (!profile?.hasCompanion && !ehNativo) || !estado || estado === "indisponivel") return null;
   const ligado = estado === "ligado";
   return (
-    <Link to="/app/notificacoes" aria-label={ligado ? "Notificações: avisos ligados" : "Notificações: avisos desligados, toque para ligar"} className="relative flex-none flex items-center justify-center w-11 h-11 rounded-full bg-white border-[1.5px] border-sol-borda text-sol-fundo no-underline">
+    <Link to="/app/notificacoes" aria-label={ligado ? "Notificações: avisos ligados" : "Notificações: avisos desligados, toque para ligar"} className="relative flex-none flex items-center justify-center w-11 h-11 text-sol-fundo no-underline">
       <Bell size={20} strokeWidth={2.2} aria-hidden />
-      {!ligado && <span aria-hidden className="absolute top-0.5 right-0.5 w-3 h-3 rounded-full bg-sol-sos border-2 border-white" />}
+      {!ligado && <span aria-hidden className="absolute top-2 right-2 w-3 h-3 rounded-full bg-sol-sos border-2 border-white" />}
     </Link>
   );
 }

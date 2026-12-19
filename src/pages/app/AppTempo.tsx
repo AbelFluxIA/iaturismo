@@ -56,7 +56,7 @@ export default function AppTempo() {
                   <span className="text-xs font-bold text-sol-texto2">{h.hora}</span>
                   <IconeTempo codigo={h.codigo} size={22} className="text-sol-mar" />
                   <span className="text-[15px] font-extrabold">{h.temp}°</span>
-                  <span className="text-[11px] text-sol-texto2">{h.chuva}%</span>
+                  <span className="text-xs text-sol-texto2">{h.chuva}%</span>
                 </span>
               ))}
             </div>

@@ -325,7 +325,7 @@ function Balao({ msg, aoReportar }: { msg: Message; aoReportar?: (texto: string)
       <Imagens urls={imagens} />
       <Botoes botoes={botoes} cartoes comFoto={!msg.createdAt || Date.now() - new Date(msg.createdAt).getTime() < RECENTE_MS} />
       {aoReportar && texto && (
-        <p className="m-0 mt-2 pt-1.5 border-t border-sol-linha text-[11px] leading-snug text-sol-texto2">
+        <p className="m-0 mt-2 pt-1.5 border-t border-sol-linha text-xs leading-snug text-sol-texto2">
           {AVISO_DE_IA}{" "}
           <button type="button" onClick={() => aoReportar(texto)} className="inline-block py-2 -my-2 font-bold text-sol-mar underline">Reportar</button>
         </p>
@@ -720,7 +720,7 @@ export default function AppChat() {
         <div className="flex-1 min-w-0 flex flex-col">
           <h1 className="m-0 font-display font-extrabold text-[22px]">Sol</h1>
           <span className="text-[13px] font-semibold text-sol-texto2">A mesma conversa do seu WhatsApp</span>
-          {iaAceita && <button type="button" onClick={() => navegar("/app/ia")} className="self-start py-1 text-[11px] text-sol-texto2 underline">IA de terceiros: aceita · ver ou mudar</button>}
+          {iaAceita && <button type="button" onClick={() => navegar("/app/ia")} className="self-start py-1 text-xs text-sol-texto2 underline">IA de terceiros: aceita · ver ou mudar</button>}
         </div>
       </header>
       <nav aria-label="Atalhos" className="flex-none flex gap-2 overflow-x-auto no-scrollbar px-4 py-2 bg-white border-b border-sol-linha">

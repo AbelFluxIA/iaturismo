@@ -26,7 +26,7 @@ export function ImagemLugar({ nome, uf, tipo, className, icone = 22, credito = f
         )}
       </span>
       {credito && mostrar && (
-        <a href={foto.pagina} target="_blank" rel="noopener noreferrer" className="-mt-2 text-[11px] text-sol-texto2 no-underline truncate">
+        <a href={foto.pagina} target="_blank" rel="noopener noreferrer" className="-mt-2 text-xs text-sol-texto2 no-underline truncate">
           Foto: {foto.autor} · {foto.licenca} · Wikimedia Commons
         </a>
       )}

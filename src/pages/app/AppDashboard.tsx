@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { AlertTriangle, Camera, ChevronRight, Landmark, ClipboardCheck, Gift, Languages, Lock, MapPin, MessageCircle, Navigation, Plus, Route, X } from "lucide-react";
+import { AlertTriangle, Camera, ChevronRight, Landmark, ClipboardCheck, Gift, UserPlus, Languages, Lock, MapPin, MessageCircle, Navigation, Plus, Route, X } from "lucide-react";
 import { useClientAuth } from "@/contexts/ClientAuthContext";
 import { useFeitas, useRoteiro, useViagens } from "@/contexts/ViagensContext";
 import { BotaoSOS, Carregando, btnSecundario, cartao, formatarData, Aviso, FotoOuInicial } from "@/components/app/ui";
@@ -83,9 +83,9 @@ function CartaoViagem({ viagem }: { viagem: Viagem }) {
   const base = `/app/roteiro?id=${encodeURIComponent(viagem.id)}`;
 
   return (
-    <section aria-label="Sua viagem" className="flex flex-col gap-3 p-4 rounded-[20px] bg-sol-fundo text-white">
+    <section aria-label="Sua viagem" className="flex flex-col gap-3 px-3.5 py-3 rounded-2xl bg-sol-fundo text-white">
       <Link to={base} className="flex items-center gap-2 text-white no-underline">
-        <span className="text-[11px] font-bold tracking-[0.08em] uppercase text-sol-azul-suave">{sit === "agora" ? "Viagem atual" : "Próxima viagem"}</span>
+        <span className="text-xs font-bold tracking-[0.08em] uppercase text-sol-azul-suave">{sit === "agora" ? "Viagem atual" : "Próxima viagem"}</span>
         <span className="flex-1 min-w-0 font-display font-extrabold text-[18px] leading-tight truncate">{nomeCurto(viagem.destination) || "Sua viagem"}</span>
         {andamento?.total ? (
           <span className="flex-none text-xs font-extrabold px-2.5 py-1 rounded-full bg-sol-sun text-sol-fundo">Dia {andamento.dia} de {andamento.total}</span>
@@ -118,7 +118,7 @@ function CartaoViagem({ viagem }: { viagem: Viagem }) {
           { to: "/app/mural", label: "Foto", Icon: Camera },
           { to: `/app/roteiro/checklist?id=${encodeURIComponent(viagem.id)}`, label: "Checklist", Icon: ClipboardCheck, extra: `${checklist}/${itensChecklist(viagem).itens.length}` },
         ].map(({ to, label, Icon, extra }) => (
-          <Link key={label} to={to} className="flex items-center justify-center gap-1 min-h-[46px] px-1 rounded-xl bg-white/10 text-white text-[13px] font-bold no-underline whitespace-nowrap">
+          <Link key={label} to={to} className="flex items-center justify-center gap-1 min-h-[44px] px-1 rounded-xl bg-sol-fundo-2 text-white text-[13px] font-bold no-underline whitespace-nowrap">
             <Icon size={18} className="flex-none text-sol-sun" />
             {label}
             {extra && <span className="text-xs font-semibold text-sol-azul-suave">{extra}</span>}
@@ -134,7 +134,7 @@ function ParaOndeIr() {
   return (
     <section aria-label="Para onde ir" className="flex flex-col gap-2.5">
       <div className="flex items-baseline justify-between">
-        <h2 className="m-0 font-display font-extrabold text-[22px]">Para onde ir</h2>
+        <h2 className="m-0 font-display font-bold text-[20px]">Para onde ir</h2>
         <Link to="/app/destinos" className="inline-flex items-center min-h-[44px] text-sm font-bold text-sol-mar underline">Ver todos</Link>
       </div>
       <div className="flex gap-2.5 overflow-x-auto no-scrollbar -mx-5 px-5 pb-1">
@@ -145,7 +145,7 @@ function ParaOndeIr() {
                 <ImagemLugar nome={d.nome} uf={d.uf} tipo={d.tipo} className="h-[84px] rounded-xl" />
                 <span className="px-1 text-[15px] font-extrabold leading-tight truncate">{d.nome}</span>
                 <span className="px-1 text-xs text-sol-texto2">{d.km === null ? d.tipo : d.km < 2 ? `aqui · ${d.tipo.toLowerCase()}` : `${d.km} km · ${d.tipo.toLowerCase()}`}</span>
-                {d.motivo && <span className="self-start mx-1 mb-1 text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-sol-claro text-sol-claro-texto">Combina com você</span>}
+                {d.motivo && <span className="self-start mx-1 mb-1 text-xs font-extrabold px-2 py-0.5 rounded-full bg-sol-claro text-sol-claro-texto">Combina com você</span>}
               </Link>
             ))}
       </div>
@@ -185,12 +185,13 @@ export default function AppDashboard() {
   return (
     <div className="flex flex-col gap-3 px-5 pt-7">
       <header className="flex flex-col gap-1.5">
-        <div className="flex items-center gap-2">
-          <h1 className="flex-1 min-w-0 m-0 font-display font-extrabold text-[24px] leading-tight tracking-tight truncate">Olá, {primeiroNome}</h1>
-          <SinoDosAvisos />
+        <div className="flex items-center gap-0.5">
+          <h1 className="flex-1 min-w-0 m-0 font-display font-extrabold text-[18px] leading-[1.15] tracking-[-0.01em] truncate">Olá, {primeiroNome}</h1>
+          <Link to="/app/creditos" aria-label="Convidar amigos" className="flex-none flex items-center justify-center w-11 h-11 text-sol-fundo no-underline"><UserPlus size={20} strokeWidth={2} aria-hidden /></Link>
           <BotaoSOS />
-          <Link to="/app/perfil" aria-label="Perfil" className="flex-none w-11 h-11 rounded-full bg-sol-sun flex items-center justify-center font-display font-extrabold text-lg text-sol-fundo no-underline">
-            <FotoOuInicial foto={profile?.cadastro?.fotoUrl} nome={primeiroNome} className="w-11 h-11" />
+          <SinoDosAvisos />
+          <Link to="/app/perfil" aria-label="Perfil e configurações" className="flex-none flex items-center justify-center w-11 h-11 -mr-1.5 no-underline">
+            <span className="w-8 h-8 rounded-full bg-sol-sun flex items-center justify-center font-display font-extrabold text-sm text-sol-fundo"><FotoOuInicial foto={profile?.cadastro?.fotoUrl} nome={primeiroNome} className="w-8 h-8" /></span>
           </Link>
         </div>
         <CidadeETempo />
@@ -236,7 +237,7 @@ export default function AppDashboard() {
         <CartaoViagem viagem={atual} />
       ) : semRoteiro ? (
         <section data-inicio-viagem-sem-roteiro className={`${cartao} flex flex-col gap-2.5 p-[18px]`}>
-          <span className="text-[11px] font-bold tracking-[0.08em] uppercase text-sol-texto2">{semRoteiro.chegada <= hojeISO() ? "Viagem em andamento" : "Próxima viagem"} · sem roteiro</span>
+          <span className="text-xs font-bold tracking-[0.08em] uppercase text-sol-texto2">{semRoteiro.chegada <= hojeISO() ? "Viagem em andamento" : "Próxima viagem"} · sem roteiro</span>
           <span className="font-display font-extrabold text-[22px] leading-tight">{nomeCurto(semRoteiro.destino) || "Sua viagem"}</span>
           <span className="text-[13px] text-sol-texto2">{semRoteiro.chegada === semRoteiro.saida ? formatarData(semRoteiro.chegada) : `${formatarData(semRoteiro.chegada)} a ${formatarData(semRoteiro.saida)}`}</span>
           <div className="grid grid-cols-2 gap-2">
@@ -246,7 +247,7 @@ export default function AppDashboard() {
         </section>
       ) : passada ? (
         <section className={`${cartao} flex flex-col gap-2.5 p-[18px]`}>
-          <span className="text-[11px] font-bold tracking-[0.08em] uppercase text-sol-texto2">Última viagem</span>
+          <span className="text-xs font-bold tracking-[0.08em] uppercase text-sol-texto2">Última viagem</span>
           <span className="font-display font-extrabold text-[22px] leading-tight">{nomeCurto(passada.destination) || "Sua viagem"}</span>
           <div className="grid grid-cols-2 gap-2">
             <Link to={`/app/roteiro?id=${encodeURIComponent(passada.id)}`} className={`${btnSecundario} !min-h-[44px] !text-sm no-underline`}>Rever roteiro</Link>
@@ -358,7 +359,7 @@ function MuralDeViagens() {
   return (
     <section aria-label="Mural de viagens" className="flex flex-col gap-2.5">
       <div className="flex items-baseline justify-between">
-        <h2 className="m-0 font-display font-extrabold text-[22px]">Mural de viagens</h2>
+        <h2 className="m-0 font-display font-bold text-[20px]">Mural de viagens</h2>
         <Link to="/app/mural" className="inline-flex items-center min-h-[44px] text-sm font-bold text-sol-mar underline">Ver mural</Link>
       </div>
       <Link to="/app/mural" className="grid grid-cols-3 gap-1.5 no-underline">

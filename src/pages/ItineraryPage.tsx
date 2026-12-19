@@ -663,7 +663,7 @@ export default function ItineraryPage() {
           </div>
 
           <div className="mt-3">
-            <div className="flex justify-between text-[11px] opacity-50 mb-1">
+            <div className="flex justify-between text-xs opacity-50 mb-1">
               <span>{doneCount} de {totalActivities} visitados</span>
               <span>{Math.round(progress)}%</span>
             </div>

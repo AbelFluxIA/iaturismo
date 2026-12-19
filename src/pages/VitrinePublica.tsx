@@ -10,7 +10,7 @@ import { Reportar } from "@/components/app/Reportar";
 // para fora da Sol; antes de abrir, a pessoa é avisada (RA-CRI-10) e vê o aviso de publicidade quando há (RA-CRI-12).
 interface Produto { id: number; titulo: string; descricao: string | null; url: string; site: string; imagem: string | null; publicidade: boolean }
 interface Dados { slug: string; nomePublico: string; bio: string | null; especialidade: string | null; redes: Record<string, string>; convite: string | null; roteiros: { codigo: string; destino: string; parceriaPaga: boolean }[]; produtos: Produto[] }
-const selo = "self-start px-2 py-0.5 rounded-full bg-[#FFF1D6] text-[11px] font-extrabold text-[#7A4B00]";
+const selo = "self-start px-2 py-0.5 rounded-full bg-[#FFF1D6] text-xs font-extrabold text-[#7A4B00]";
 
 export default function VitrinePublica() {
   const { slug } = useParams<{ slug: string }>();
