@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { MapPin, Route, X } from "lucide-react";
+import { Route, X } from "lucide-react";
 import { btnPrimario } from "@/components/app/ui";
 import { queryDoMapa } from "@/lib/geo";
 
@@ -17,6 +17,14 @@ function link(app: AppMapa, mapUrl: string) {
   return `https://maps.apple.com/?q=${encodeURIComponent(q)}`;
 }
 
+// Cada app na folha: letra no quadrado, nome e o que acontece ao tocar. Os links procuram o lugar pelo nome;
+// sem o nome no link do roteiro, os três abrem esse mesmo link.
+const APPS: Record<AppMapa, { nome: string; letra: string; detalhe: string; cor: string }> = {
+  google: { nome: "Google Maps", letra: "G", detalhe: "Abre o lugar no mapa", cor: "bg-sol-mar text-white" },
+  waze: { nome: "Waze", letra: "W", detalhe: "Procura o lugar no Waze", cor: "bg-sol-claro text-sol-claro-texto" },
+  apple: { nome: "Mapas", letra: "M", detalhe: "Apple, só no iPhone", cor: "bg-sol-fundo text-white" },
+};
+
 export function AbrirRota({ mapUrl, rotulo = "Ver rota", className = btnPrimario }: { mapUrl: string; rotulo?: string; className?: string }) {
   const [aberto, setAberto] = useState(false);
   const [lembrar, setLembrar] = useState(false);
@@ -33,27 +41,38 @@ export function AbrirRota({ mapUrl, rotulo = "Ver rota", className = btnPrimario
     window.open(link(app, mapUrl), "_blank", "noopener");
   }
 
-  const opcoes: [AppMapa, string][] = [["google", "Google Maps"], ["waze", "Waze"], ...(ehIphone() ? [["apple", "Mapas"] as [AppMapa, string]] : [])];
+  const opcoes: AppMapa[] = ["google", "waze", ...(ehIphone() ? ["apple" as AppMapa] : [])];
+  // O que vai para o app de mapas: o nome do lugar que está no link do roteiro
+  const destino = queryDoMapa(mapUrl);
 
   return (
     <>
       <button type="button" onClick={abrir} className={className}><Route size={18} /> {rotulo}</button>
       {aberto && (
-        <div role="dialog" aria-modal="true" aria-label="Abrir rota em" className="fixed inset-0 z-[80] flex items-end bg-black/40" onClick={() => setAberto(false)}>
-          <div className="w-full max-w-[480px] mx-auto flex flex-col gap-2 p-5 pb-[max(20px,env(safe-area-inset-bottom))] rounded-t-[24px] bg-white text-sol-fundo font-corpo" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between">
-              <h2 className="m-0 text-lg font-extrabold">Abrir rota em</h2>
-              <button type="button" aria-label="Fechar" onClick={() => setAberto(false)} className="w-11 h-11 flex items-center justify-center"><X size={20} /></button>
+        <div role="dialog" aria-modal="true" aria-label="Abrir com qual app?" className="fixed inset-0 z-[80] flex items-end bg-sol-fundo/45" onClick={() => setAberto(false)}>
+          <div className="w-full max-w-[480px] mx-auto flex flex-col gap-2 px-5 pt-2.5 pb-[max(28px,env(safe-area-inset-bottom))] rounded-t-[22px] bg-white text-sol-fundo font-corpo text-left" onClick={(e) => e.stopPropagation()}>
+            <span aria-hidden className="self-center w-10 h-1 rounded-full bg-sol-borda" />
+            <div className="flex items-start gap-2">
+              <div className="flex-1 min-w-0 flex flex-col gap-1 pt-1">
+                <h2 className="m-0 font-display font-extrabold text-[20px] leading-[1.2]">Abrir com qual app?</h2>
+                {destino && <span className="text-sm text-sol-texto2 [overflow-wrap:anywhere]">Destino: <strong className="text-sol-fundo">{destino}</strong></span>}
+              </div>
+              <button type="button" aria-label="Fechar" onClick={() => setAberto(false)} className="flex-none -mr-2 w-11 h-11 flex items-center justify-center text-sol-texto2"><X size={20} /></button>
             </div>
-            {opcoes.map(([app, nome]) => (
-              <button key={app} type="button" onClick={() => escolher(app)} className="flex items-center gap-3 min-h-[52px] px-4 rounded-xl border border-sol-linha text-left text-[15px] font-bold">
-                <MapPin size={20} className="text-sol-mar" />{nome}
+            {opcoes.map((app) => (
+              <button key={app} type="button" onClick={() => escolher(app)} className="flex items-center gap-3 min-h-[56px] px-3 rounded-[14px] border border-sol-linha bg-white text-left text-sol-fundo">
+                <span aria-hidden className={`flex-none w-9 h-9 rounded-[10px] flex items-center justify-center text-[15px] font-extrabold ${APPS[app].cor}`}>{APPS[app].letra}</span>
+                <span className="flex-1 min-w-0 flex flex-col">
+                  <span className="text-[15px] font-bold">{APPS[app].nome}</span>
+                  <span className="text-xs text-sol-texto2">{app !== "google" && !destino ? "Abre o link do mapa" : APPS[app].detalhe}</span>
+                </span>
               </button>
             ))}
-            <label className="flex items-center gap-3 min-h-[44px] mt-1">
-              <input type="checkbox" checked={lembrar} onChange={(e) => setLembrar(e.target.checked)} className="w-5 h-5 accent-[#0B5F8A]" />
-              <span className="text-sm font-semibold">Lembrar minha escolha</span>
+            <label className="flex items-center justify-between gap-2.5 min-h-[48px] px-1 text-sm font-bold cursor-pointer">
+              Lembrar minha escolha
+              <input type="checkbox" checked={lembrar} onChange={(e) => setLembrar(e.target.checked)} className="flex-none w-[22px] h-[22px] accent-sol-mar" />
             </label>
+            <span className="text-xs leading-snug text-sol-texto2">Com a escolha lembrada, a rota abre direto nesse app nas próximas vezes.</span>
           </div>
         </div>
       )}

@@ -7,7 +7,7 @@ import { FotoParada, localDaParada } from "@/components/app/FotoParada";
 import DicasDoLugar from "@/components/app/DicasDoLugar";
 import VideosDoLugar from "@/components/app/VideosDoLugar";
 import { atualizarRoteiroGuardado, useFeitas, useRoteiro, useViagens } from "@/contexts/ViagensContext";
-import { Carregando, TopBar, Vazio, btnPrimario, btnSecundario, cartao } from "@/components/app/ui";
+import { Carregando, Chip, TopBar, Vazio, btnPrimario, btnSecundario, cartao } from "@/components/app/ui";
 import { queryDoMapa } from "@/lib/geo";
 import { chaveAtividade, horaInicio, parseItinerary, rotuloDia } from "@/lib/roteiro";
 
@@ -136,147 +136,156 @@ export default function AppAtividade() {
     }
   }
 
+  const linha = "grid grid-cols-[96px_minmax(0,1fr)] gap-2.5";
+  const rotuloSecao = "m-0 text-xs font-extrabold tracking-[0.04em] uppercase";
+  const alerta = "m-0 flex items-start gap-2 px-3.5 py-2.5 rounded-[14px] text-[13px] font-semibold";
+  const ehLugar = !/^[^\p{L}\d]*ponto de partida/iu.test(atv.name);
+
   return (
     <div className="flex flex-col">
       <TopBar title={atv.name} step={`${rotuloDia(chegada, d, dias[d].label)}${destino ? ` · ${destino}` : ""}`} back={voltar} />
-      <div className="flex flex-col gap-3 px-5">
+      <div className="flex flex-col gap-2 px-5 pt-1 pb-3">
         <FotoParada local={localDaParada(atv)} cidade={destino} />
-        <div className="flex flex-wrap gap-2">
-          {atv.time && <span className="text-[13px] font-extrabold px-2.5 py-1 rounded-full bg-sol-creme text-sol-creme-texto">{atv.time}</span>}
-          {atv.period && <span className="text-[13px] font-extrabold px-2.5 py-1 rounded-full bg-sol-claro text-sol-claro-texto">{atv.period}</span>}
-        </div>
+        {(atv.time || atv.period) && (
+          <div className="flex flex-wrap gap-1.5">
+            {atv.time && <span className="text-xs font-extrabold px-[9px] py-1 rounded-full bg-sol-creme text-sol-creme-texto">{atv.time}</span>}
+            {atv.period && <span className="text-xs font-extrabold px-[9px] py-1 rounded-full bg-sol-claro text-sol-claro-texto">{atv.period}</span>}
+          </div>
+        )}
 
-        <dl className={`${cartao} m-0 flex flex-col gap-2.5 p-4 text-[15px]`}>
+        <dl className={`${cartao} m-0 flex flex-col gap-2 px-3.5 py-2.5 text-sm leading-[1.4]`}>
           {local && (
-            <div className="flex gap-3"><dt className="flex-none w-[96px] font-extrabold">Local</dt><dd className="m-0 min-w-0 flex-1 break-words">{local}</dd></div>
+            <div className={linha}><dt className="font-bold">Local</dt><dd className="m-0 min-w-0 break-words">{local}</dd></div>
+          )}
+          <div className={linha}><dt className="font-bold">Horário</dt><dd className="m-0 min-w-0">{atv.time || "Livre"}</dd></div>
+          {atv.hours && (
+            <div className={linha}><dt className="font-bold">Funciona</dt><dd className="m-0 min-w-0 break-words">{atv.hours}</dd></div>
           )}
           {atv.travel && (
-            <div className="flex gap-3"><dt className="flex-none w-[96px] font-extrabold">Deslocamento</dt><dd className="m-0 min-w-0 flex-1 break-words">{atv.travel}</dd></div>
-          )}
-          <div className="flex gap-3"><dt className="flex-none w-[96px] font-extrabold">Horário</dt><dd className="m-0">{atv.time || "Livre"}</dd></div>
-          {atv.hours && (
-            <div className="flex gap-3"><dt className="flex-none w-[96px] font-extrabold">Funciona</dt><dd className="m-0 min-w-0 flex-1 break-words">{atv.hours}</dd></div>
+            <div className={linha}><dt className="font-bold">Deslocamento</dt><dd className="m-0 min-w-0 break-words">{atv.travel}</dd></div>
           )}
           {atv.cost && (
-            <div className="flex gap-3"><dt className="flex-none w-[96px] font-extrabold">Custo</dt><dd className="m-0 min-w-0 flex-1 break-words">{atv.cost}</dd></div>
+            <div className={linha}><dt className="font-bold">Custo</dt><dd className="m-0 min-w-0 break-words">{atv.cost}</dd></div>
           )}
           {atv.rain && (
-            <div className="flex gap-3"><dt className="flex-none w-[96px] font-extrabold">Se chover</dt><dd className="m-0 min-w-0 flex-1 break-words">{atv.rain}</dd></div>
+            <div className={linha}><dt className="font-bold">Se chover</dt><dd className="m-0 min-w-0 break-words">{atv.rain}</dd></div>
           )}
         </dl>
 
         {fechadoNaHora && (
-          <p role="alert" className="m-0 flex items-start gap-2 px-3.5 py-2.5 rounded-[14px] bg-sol-atencao border border-sol-atencao-borda text-sol-atencao-texto text-[13px] font-semibold">
+          <p role="alert" className={`${alerta} bg-sol-atencao border border-sol-atencao-borda text-sol-atencao-texto`}>
             <TriangleAlert size={18} className="flex-none mt-px" />
-            <span>{avisoDeFechado} {id && profile?.hasCompanion ? "Toque em Trocar: a Sol põe no lugar uma opção aberta nesse horário." : "Confirme antes de ir."}</span>
+            <span>{avisoDeFechado} {id && profile?.hasCompanion ? "Toque em Pedir outra opção: a Sol põe no lugar uma opção aberta nesse horário." : "Confirme antes de ir."}</span>
           </p>
         )}
         {atv.checked === "ok" && !fechadoNaHora && (
-          <p className="m-0 flex items-start gap-2 px-3.5 py-2.5 rounded-[14px] bg-sol-ok-claro text-sol-ok-texto text-[13px] font-semibold">
+          <p className={`${alerta} bg-sol-ok-claro text-sol-ok-texto`}>
             <BadgeCheck size={18} className="flex-none mt-px" /> Conferido no Google Maps quando o roteiro foi gerado: o lugar existe e abre neste dia e horário.
           </p>
         )}
         {/* "Não consegui conferir" só quando o Google de agora também não tem o lugar (antes aparecia junto com a nota e o horário do próprio Google) */}
         {atv.checked === "aviso" && !fechadoNaHora && !achouNoGoogle && (
-          <p className="m-0 flex items-start gap-2 px-3.5 py-2.5 rounded-[14px] bg-sol-atencao border border-sol-atencao-borda text-sol-atencao-texto text-[13px] font-semibold">
+          <p className={`${alerta} bg-sol-atencao border border-sol-atencao-borda text-sol-atencao-texto`}>
             <TriangleAlert size={18} className="flex-none mt-px" /> Não consegui conferir este lugar no Google Maps. Confirme o funcionamento antes de ir.
           </p>
         )}
         {atv.alert && (
-          <p className="m-0 flex items-start gap-2 px-3.5 py-2.5 rounded-[14px] bg-sol-atencao border border-sol-atencao-borda text-sol-atencao-texto text-[13px] font-semibold">
+          <p className={`${alerta} bg-sol-atencao border border-sol-atencao-borda text-sol-atencao-texto`}>
             <TriangleAlert size={18} className="flex-none mt-px" /> {atv.alert}
           </p>
         )}
         {aoVivo && (aoVivo.abertoAgora !== null || aoVivo.horarioHoje || aoVivo.nota || aoVivo.fechadoDeVez) && (
-          <section className={`${cartao} flex flex-col gap-1 p-4`} aria-label="Agora no Google Maps">
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[15px]">
-              {aoVivo.fechadoDeVez ? <strong className="text-sol-sos">Consta como fechado</strong>
-                : aoVivo.abertoAgora === true ? <strong className="text-sol-ok">Aberto agora</strong>
-                : aoVivo.abertoAgora === false ? <strong className="text-sol-sos">Fechado agora</strong> : null}
-              {aoVivo.horarioHoje && <span>Hoje: {aoVivo.horarioHoje}</span>}
-              {aoVivo.nota !== null && <span>Nota {String(aoVivo.nota.toFixed(1)).replace(".", ",")}{aoVivo.avaliacoes ? ` (${aoVivo.avaliacoes.toLocaleString("pt-BR")} avaliações)` : ""}</span>}
-            </div>
-            <span className="text-xs text-sol-texto2">
-              Informação de agora do <strong>Google Maps</strong>.{aoVivo.mapsUrl && <> <a href={aoVivo.mapsUrl} target="_blank" rel="noopener noreferrer" className="font-bold text-sol-mar">Ver no Google Maps</a></>}
-            </span>
+          <section className={`${cartao} flex flex-col gap-2 px-4 py-3.5`} aria-label="Agora no Google Maps">
+            {(aoVivo.fechadoDeVez || aoVivo.abertoAgora !== null || aoVivo.horarioHoje) && (
+              <div className="flex flex-wrap items-center gap-2 text-sm">
+                {aoVivo.fechadoDeVez ? <Chip tom="vermelho">Consta como fechado</Chip>
+                  : aoVivo.abertoAgora === true ? <Chip tom="verde">Aberto agora</Chip>
+                  : aoVivo.abertoAgora === false ? <Chip tom="vermelho">Fechado agora</Chip> : null}
+                {aoVivo.horarioHoje && <span className="min-w-0 break-words">Hoje: {aoVivo.horarioHoje}</span>}
+              </div>
+            )}
+            {aoVivo.nota !== null && <span className="text-sm"><strong>Nota {String(aoVivo.nota.toFixed(1)).replace(".", ",")}</strong>{aoVivo.avaliacoes ? ` (${aoVivo.avaliacoes.toLocaleString("pt-BR")} avaliações)` : ""}</span>}
+            <span className="text-xs leading-[1.4] text-sol-texto2">Informação de agora do <strong>Google Maps</strong>.</span>
+            {aoVivo.mapsUrl && <a href={aoVivo.mapsUrl} target="_blank" rel="noopener noreferrer" className="self-start flex items-center min-h-[44px] -my-2 text-sm font-bold text-sol-mar">Ver no Google Maps</a>}
           </section>
         )}
         {atv.event && (
-          <section className={`${cartao} flex flex-col gap-1.5 p-4`}>
-            <h2 className="m-0 text-xs font-extrabold tracking-[0.06em] uppercase text-sol-texto2">Evento</h2>
-            <p className="m-0 text-[15px] leading-snug break-words">{atv.event.replace(/\s*Fonte:\s*https?:\/\/\S+/i, "")}</p>
-            {atv.event.match(/https?:\/\/\S+/) && <a href={atv.event.match(/https?:\/\/\S+/)![0]} target="_blank" rel="noopener noreferrer" className="text-sm font-bold text-sol-mar break-all">Ver a fonte e confirmar a data</a>}
+          <section className={`${cartao} flex flex-col gap-1.5 px-4 py-3.5`}>
+            <h2 className={`${rotuloSecao} text-sol-texto2`}>Evento</h2>
+            <p className="m-0 text-sm leading-[1.45] break-words">{atv.event.replace(/\s*Fonte:\s*https?:\/\/\S+/i, "")}</p>
+            {atv.event.match(/https?:\/\/\S+/) && <a href={atv.event.match(/https?:\/\/\S+/)![0]} target="_blank" rel="noopener noreferrer" className="self-start flex items-center min-h-[44px] -my-2 text-sm font-bold text-sol-mar [overflow-wrap:anywhere]">Ver a fonte e confirmar a data</a>}
           </section>
         )}
 
         {atv.description && (
-          <section className={`${cartao} flex flex-col gap-1.5 p-4`}>
-            <h2 className="m-0 text-xs font-extrabold tracking-[0.06em] uppercase text-sol-texto2">Dica da Sol</h2>
-            <p className="m-0 text-[15px] leading-snug">{atv.description}</p>
+          <section className="flex flex-col gap-1.5 px-3.5 py-3 rounded-[14px] bg-sol-creme">
+            <h2 className={`${rotuloSecao} text-sol-creme-texto`}>Dica da Sol</h2>
+            <p className="m-0 text-sm leading-[1.45] text-sol-fundo">{atv.description}</p>
           </section>
         )}
         {atv.tip && (
-          <section className={`${cartao} flex flex-col gap-1.5 p-4`}>
-            <h2 className="m-0 text-xs font-extrabold tracking-[0.06em] uppercase text-sol-texto2">Curiosidade</h2>
-            <p className="m-0 text-[15px] leading-snug">{atv.tip}</p>
+          <section className={`${cartao} flex flex-col gap-1.5 px-4 py-3.5`}>
+            <h2 className={`${rotuloSecao} text-sol-texto2`}>Curiosidade local</h2>
+            <p className="m-0 text-sm leading-[1.45] text-sol-texto2">{atv.tip}</p>
           </section>
         )}
         {aviso && <p role="status" className={`m-0 px-3.5 py-2.5 rounded-[14px] text-sm font-semibold ${aviso.tom === "ok" ? "bg-sol-ok-claro text-sol-ok-texto" : "bg-sol-sos-claro text-sol-sos"}`}>{aviso.texto}</p>}
 
-        <div className="grid grid-cols-2 gap-2">
-          {atv.mapUrl ? (
-            <AbrirRota mapUrl={atv.mapUrl} />
-          ) : (
-            <Link to={`${voltar}&aba=mapa`} className={`${btnPrimario} no-underline`}><Route size={18} /> Ver no mapa</Link>
-          )}
-          {/* Trocar a atividade é da Guia (RA-ROT-07): com a Guia, troca na hora, sem gerar tudo de novo */}
-          {!id ? null : profile?.hasCompanion ? (
-            <button type="button" disabled={trocando === "enviando"} onClick={() => (fechadoNaHora ? trocar("fechado") : setTrocando(trocando === "motivo" ? "fechado" : "motivo"))} className={btnSecundario}>
-              <RefreshCw size={18} className={trocando === "enviando" ? "animate-spin" : ""} /> {trocando === "enviando" ? "Trocando…" : "Trocar"}
-            </button>
-          ) : (
-            <Link to="/app/guia/comparar" className={`${btnSecundario} no-underline`}>
-              <Lock size={18} /> Trocar
-            </Link>
-          )}
-        </div>
+        {atv.mapUrl ? (
+          <AbrirRota mapUrl={atv.mapUrl} />
+        ) : (
+          <Link to={`${voltar}&aba=mapa`} className={`${btnPrimario} no-underline`}><Route size={18} /> Ver no mapa</Link>
+        )}
+        {/* Pedir outra opção é da Guia (RA-ROT-07): com a Guia, troca na hora, sem gerar tudo de novo */}
+        {!id ? null : profile?.hasCompanion ? (
+          <button type="button" disabled={trocando === "enviando"} aria-expanded={fechadoNaHora ? undefined : trocando === "motivo"} onClick={() => (fechadoNaHora ? trocar("fechado") : setTrocando(trocando === "motivo" ? "fechado" : "motivo"))} className={btnSecundario}>
+            <RefreshCw size={18} className={trocando === "enviando" ? "animate-spin" : ""} /> {trocando === "enviando" ? "Trocando…" : "Pedir outra opção"}
+          </button>
+        ) : (
+          <Link to="/app/guia/comparar" aria-label="Pedir outra opção, com a Guia" className={`${btnSecundario} no-underline`}>
+            <Lock size={18} /> Pedir outra opção
+          </Link>
+        )}
 
         {trocando === "motivo" && (
-          <section className={`${cartao} flex flex-col gap-2 p-4`} aria-label="Por que trocar">
-            <h2 className="m-0 text-[15px] font-extrabold">Por que você quer trocar?</h2>
-            <div className="flex flex-wrap gap-2">
+          <section className={`${cartao} flex flex-col gap-2 px-4 py-3.5`} aria-label="Por que pedir outra opção">
+            <h2 className="m-0 text-[15px] font-bold">Por que você quer outra opção?</h2>
+            <div className="flex flex-wrap gap-1.5">
               {([["fechado", "Vai estar fechado"], ["ja-conheco", "Já conheço"], ["caro", "Achei caro"], ["nao-gosto", "Não é meu estilo"], ["longe", "Fica longe"], ["coberto", "Quero lugar coberto"], ["outro", "Só quero outra opção"]] as const).map(([v, rot]) => (
-                <button key={v} type="button" onClick={() => trocar(v)} className="min-h-[44px] px-3.5 rounded-full border-[1.5px] border-sol-borda bg-white text-sm font-bold text-sol-fundo">{rot}</button>
+                <button key={v} type="button" onClick={() => trocar(v)} className="min-h-[44px] px-3 rounded-full border-[1.5px] border-sol-borda bg-white text-[13px] font-bold text-sol-fundo">{rot}</button>
               ))}
             </div>
-            <span className="text-xs text-sol-texto2">A Sol põe outro lugar no mesmo horário e confere no Google Maps. Leva uns 20 segundos.</span>
+            <span className="text-xs leading-[1.4] text-sol-texto2">A Sol põe outro lugar no mesmo horário e confere no Google Maps. Leva uns 20 segundos.</span>
           </section>
         )}
         {trocando === "enviando" && <p role="status" className="m-0 text-sm text-sol-texto2">{motivoDaTroca === "fechado" ? "Trocando porque o lugar vai estar fechado nesse horário. Procurando uma opção aberta e conferindo no Google Maps…" : "Procurando outra opção e conferindo no Google Maps…"}</p>}
 
         {id && (
-          <div className={`${cartao} flex items-center gap-2 px-4 py-2.5`}>
-            <span className="flex-1 text-[15px] font-semibold">O que achou desta sugestão?</span>
-            <button type="button" aria-label="Gostei" aria-pressed={nota === 1} onClick={() => avaliar(1)} className={`flex-none w-12 h-12 rounded-xl border-[1.5px] flex items-center justify-center ${nota === 1 ? "bg-sol-ok border-sol-ok text-white" : "bg-white border-sol-borda text-sol-fundo"}`}><ThumbsUp size={20} /></button>
-            <button type="button" aria-label="Não gostei" aria-pressed={nota === -1} onClick={() => avaliar(-1)} className={`flex-none w-12 h-12 rounded-xl border-[1.5px] flex items-center justify-center ${nota === -1 ? "bg-sol-sos border-sol-sos text-white" : "bg-white border-sol-borda text-sol-fundo"}`}><ThumbsDown size={20} /></button>
-          </div>
+          <section className={`${cartao} flex flex-col gap-2 px-4 py-3.5`}>
+            <h2 className="m-0 text-[15px] font-bold">O que achou desta sugestão?</h2>
+            <div className="grid grid-cols-2 gap-2">
+              <button type="button" aria-pressed={nota === -1} onClick={() => avaliar(-1)} className={`${btnSecundario} ${nota === -1 ? "!bg-sol-sos !border-sol-sos !text-white" : ""}`}><ThumbsDown size={18} aria-hidden /> Não gostei</button>
+              <button type="button" aria-pressed={nota === 1} onClick={() => avaliar(1)} className={`${btnSecundario} ${nota === 1 ? "!bg-sol-ok !border-sol-ok !text-white" : ""}`}><ThumbsUp size={18} aria-hidden /> Gostei</button>
+            </div>
+            <span className="text-xs leading-[1.4] text-sol-texto2">Sua resposta ajuda a Sol a acertar nos próximos roteiros.</span>
+          </section>
         )}
 
         {/* V2 · DIC: dicas de quem esteve no lugar (a linha "Ponto de partida do dia" não é um lugar) */}
-        {id && destino && !/^[^\p{L}\d]*ponto de partida/iu.test(atv.name) && <VideosDoLugar lugar={atv.name} cidade={destino} />}
-        {id && destino && !/^[^\p{L}\d]*ponto de partida/iu.test(atv.name) && <DicasDoLugar lugar={atv.name} cidade={destino} />}
+        {id && destino && ehLugar && <VideosDoLugar lugar={atv.name} cidade={destino} />}
+        {id && destino && ehLugar && <DicasDoLugar lugar={atv.name} cidade={destino} />}
 
         <button
           type="button"
           role="checkbox"
           aria-checked={feita}
           onClick={() => alternar(chaveAtividade(d, a), { atividade: atv.name, localBusca: local })}
-          className={`${cartao} flex items-center gap-3 min-h-[56px] px-4 text-left`}
+          className="flex items-center gap-3 min-h-[48px] px-3.5 rounded-[14px] bg-white border border-sol-linha text-left"
         >
-          <span className={`flex-none w-7 h-7 rounded-lg border-2 flex items-center justify-center ${feita ? "bg-sol-ok border-sol-ok" : "bg-white border-[#6F7E83]"}`}>
-            {feita && <Check size={16} strokeWidth={3} className="text-white" />}
+          <span className={`flex-none w-6 h-6 rounded-[7px] border-2 flex items-center justify-center ${feita ? "bg-sol-ok border-sol-ok" : "bg-white border-[#6F7E83]"}`}>
+            {feita && <Check size={15} strokeWidth={3} className="text-white" />}
           </span>
-          <span className="text-[15px] font-semibold">{feita ? "Feita" : "Marcar como feita"}</span>
+          <span className="text-[15px]">{feita ? "Feita" : "Marcar como feita"}</span>
         </button>
       </div>
     </div>

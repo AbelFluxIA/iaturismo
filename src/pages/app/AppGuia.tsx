@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { CalendarClock, Camera, Check, CloudRain, Compass, MapPin, MessageCircle, Plus, Search, UtensilsCrossed } from "lucide-react";
+import { CalendarClock, CalendarDays, Check, Clock, Compass, Languages, MapPin, MessageCircle, Plus, Search, type LucideIcon } from "lucide-react";
 import { useClientAuth, API_URL } from "@/contexts/ClientAuthContext";
 import { semCompraNoApp } from "@/lib/loja";
 import { useViagens } from "@/contexts/ViagensContext";
-import { Aviso, Carregando, LinhaMenu, TituloSecao, btnPrimario, btnSecundario, cartao, formatarData } from "@/components/app/ui";
+import { Aviso, Carregando, LinhaMenu, btnPrimario, btnSecundario, cartao, formatarData } from "@/components/app/ui";
 import { ResumoViagens } from "@/components/app/ResumoViagens";
 import PertoDeVoce from "@/components/app/PertoDeVoce";
 import { ATALHOS_GUIA, situacaoDaGuia, type AtalhoGuia } from "@/lib/guia";
@@ -12,20 +12,22 @@ import { RespostaDaSol } from "@/pages/app/AppChat";
 import { cidadeDoPonto, posicaoSePermitida } from "@/lib/geo";
 import { hojeISO, nomeCurto } from "@/lib/roteiro";
 
-// Aba Guia: com a Guia ativa, a tela da Guia (atalhos, números da pessoa e funcionalidades da viagem); sem ela, a oferta.
+// Aba Guia: com a Guia ativa, a tela "Guia ao vivo" (atalhos, números da pessoa e funcionalidades da viagem); sem ela, a oferta.
 // A conversa é uma só e fica na aba Sol: os atalhos daqui abrem essa conversa.
 const BENEFICIOS = [
-  { Icon: MapPin, texto: "Mande sua localização e a Sol diz o que vale a pena por perto" },
-  { Icon: Search, texto: "Confere na hora se um lugar ainda está aberto" },
-  { Icon: CloudRain, texto: "Reorganiza o dia se o tempo mudar" },
-  { Icon: CalendarClock, texto: "Avisa de eventos na cidade que combinam com você" },
-  { Icon: UtensilsCrossed, texto: "\"Onde almoçar perto daqui?\" com a resposta na hora" },
-  { Icon: Camera, texto: "Suas fotos viram um mural de memórias com comentários da Sol" },
+  "Conversa aprofundada com a Sol",
+  "Conferir se está aberto, alerta de chuva forte e eventos na cidade",
+  "O que tem por perto e reorganizar o dia",
+  "Também no WhatsApp",
 ];
 
-const pilula = "flex-none flex items-center min-h-[44px] px-3.5 rounded-full border-[1.5px] text-[13px] font-bold no-underline";
-const pilulaSolta = `${pilula} border-white/45 bg-white/10 text-white`;
-const pilulaAtiva = `${pilula} border-sol-sun bg-sol-sun text-sol-fundo`;
+// "O que fazer agora": grade de 3 colunas, botões de 56 px com o ícone em cima do nome
+const atalho = "flex flex-col items-center justify-center gap-1 min-h-[56px] px-1 py-1.5 rounded-[14px] border-[1.5px] text-xs font-bold leading-[1.15] text-center no-underline";
+const atalhoSolto = `${atalho} border-sol-borda bg-white text-sol-fundo`;
+const atalhoAberto = `${atalho} border-sol-mar bg-sol-claro text-sol-claro-texto`;
+const ICONE_DO_ATALHO: Record<AtalhoGuia, LucideIcon> = { perto: MapPin, aberto: Clock, reorganizar: CalendarClock, visitei: Check };
+const linkDoTopo = "flex items-center min-h-[44px] text-[13px] font-bold text-sol-mar no-underline";
+const tituloBloco = "m-0 font-display font-bold text-[18px] leading-tight";
 const campoGuia = "w-full min-h-[48px] px-4 rounded-2xl border-[1.5px] border-sol-borda bg-white text-[15px] text-sol-fundo placeholder-sol-texto2 focus:outline-none focus:border-sol-mar";
 
 // "Está aberto?": confere o lugar no Google Maps na hora (nada fica guardado) e responde na própria tela da Guia
@@ -157,36 +159,51 @@ function TelaDaGuia() {
   const { atual } = useViagens();
   const guia = profile?.guia;
   const liberada = !!guia?.liberadaAte && !(guia.ate && guia.ate > guia.liberadaAte);
-  // Atalho de cima aberto: o painel dele aparece aqui mesmo, logo abaixo, sem sair da aba Guia
+  // Atalho aberto: o painel dele aparece aqui mesmo, logo abaixo da grade, sem sair da aba Guia
   const [aberto, setAberto] = useState<AtalhoGuia | null>(null);
   function abrir(chave: AtalhoGuia) {
     setAberto((atualAberto) => (atualAberto === chave ? null : chave));
     window.setTimeout(() => document.getElementById("guia-painel")?.scrollIntoView({ behavior: "smooth", block: "nearest" }), 80);
   }
   return (
-    <div data-tela="guia" className="flex flex-col pb-6">
-      <header className="flex flex-col gap-3 px-5 pt-6 pb-4 bg-sol-fundo text-white min-[720px]:rounded-b-[22px]">
-        <div className="flex items-center gap-3">
-          <span className="flex-none w-11 h-11 rounded-2xl bg-sol-sun text-sol-fundo flex items-center justify-center"><Compass size={24} strokeWidth={2.2} /></span>
-          <div className="flex-1 min-w-0 flex flex-col">
-            <h1 className="m-0 font-display font-extrabold text-[24px] leading-tight">Guia</h1>
-            <span className="text-[13px] font-semibold text-sol-azul-suave">Acompanha a sua viagem em tempo real</span>
-            <span data-situacao-guia className="flex items-center gap-1.5 text-[13px] font-bold text-[#8FE0B5]">
-              <span className="w-2 h-2 rounded-full bg-[#8FE0B5]" />{situacaoDaGuia(guia, (d) => formatarData(d))}
-            </span>
+    // Fundo cinza até a barra de abas (no celular); no computador a tela fica no fundo branco das outras
+    <div data-tela="guia" className="flex flex-col min-h-screen -mb-[calc(var(--sol-nav)+16px)] pb-[calc(var(--sol-nav)+40px)] bg-sol-painel min-[1024px]:bg-transparent">
+      <header className="px-5 pt-6 pb-3.5 bg-white border-b border-sol-linha">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex-1 min-w-0 flex items-center gap-2.5">
+            <span aria-hidden className="flex-none w-10 h-10 rounded-full bg-sol-fundo text-sol-sun flex items-center justify-center"><Compass size={22} strokeWidth={2.2} /></span>
+            <div className="min-w-0 flex flex-col">
+              <h1 className="m-0 font-display font-extrabold text-[22px] leading-tight">Guia ao vivo</h1>
+              <span data-situacao-guia className="flex items-center gap-1.5 text-[13px] font-bold text-sol-ok">
+                <span className="flex-none w-2 h-2 rounded-full bg-sol-ok" />{situacaoDaGuia(guia, (d) => formatarData(d))}
+              </span>
+              {!liberada && !semCompraNoApp(profile) && <Link to="/app/guia?renovar=1" className={`${linkDoTopo} self-start -mb-2`}>Estender a Guia</Link>}
+            </div>
           </div>
+          <Link to="/app/guia/comparar" className={`${linkDoTopo} flex-none`}>O que está incluído</Link>
         </div>
-        <nav aria-label="Atalhos da Guia" className="flex gap-2 overflow-x-auto no-scrollbar -mx-5 px-5">
-          {ATALHOS_GUIA.map((a) => (
-            <button key={a.chave} type="button" aria-expanded={aberto === a.chave} aria-controls="guia-painel" onClick={() => abrir(a.chave)} className={aberto === a.chave ? pilulaAtiva : pilulaSolta}>{a.rotulo}</button>
-          ))}
-          <Link to="/app/tradutor" className={pilulaSolta}>Tradutor</Link>
-        </nav>
       </header>
 
-      <div className="flex flex-col gap-3 px-5 pt-4">
+      <div className="flex flex-col gap-3.5 px-4 pt-3.5">
         <div className="sol-duas">
           <div className="sol-col">
+            <section aria-label="Ferramentas da Guia" className="flex flex-col gap-2">
+              <h2 className={tituloBloco}>O que fazer agora</h2>
+              <nav aria-label="Atalhos da Guia" className="grid grid-cols-3 gap-2">
+                {ATALHOS_GUIA.map((a) => {
+                  const Icone = ICONE_DO_ATALHO[a.chave];
+                  return (
+                    <button key={a.chave} type="button" aria-expanded={aberto === a.chave} aria-controls="guia-painel" onClick={() => abrir(a.chave)} className={aberto === a.chave ? atalhoAberto : atalhoSolto}>
+                      <Icone size={18} strokeWidth={2.2} aria-hidden />{a.rotulo}
+                    </button>
+                  );
+                })}
+                <Link to="/app/tradutor" className={atalhoSolto}><Languages size={18} strokeWidth={2.2} aria-hidden />Tradutor</Link>
+                {atual
+                  ? <Link to="/app/hoje" className={atalhoSolto}><CalendarDays size={18} strokeWidth={2.2} aria-hidden />Roteiro de hoje</Link>
+                  : <Link to="/app/chat" className={atalhoSolto}><MessageCircle size={18} strokeWidth={2.2} aria-hidden />Conversar com a Sol</Link>}
+              </nav>
+            </section>
             <div id="guia-painel" className="scroll-mt-4 empty:hidden">
               {aberto === "perto" && <PertoDeVoce pedirAoAbrir />}
               {aberto === "aberto" && <EstaAberto />}
@@ -195,17 +212,13 @@ function TelaDaGuia() {
             <ResumoViagens />
           </div>
           <div className="sol-col">
-            <TituloSecao>Na sua viagem</TituloSecao>
+            <h2 className={tituloBloco}>Na sua viagem</h2>
             <nav aria-label="Funcionalidades da Guia" className={`${cartao} flex flex-col overflow-hidden`}>
-              <LinhaMenu to="/app/tradutor" titulo="Tradutor" detalhe="Fale ou escreva" />
-              {atual && <LinhaMenu to="/app/hoje" titulo="Roteiro de hoje" detalhe={nomeCurto(atual.destination) || undefined} />}
               <LinhaMenu to="/app/tempo" titulo="Previsão do tempo" />
               <LinhaMenu to="/app/mural" titulo="Álbum de fotos" />
               <LinhaMenu to="/app/seguranca" titulo="Segurança e SOS" />
-              <LinhaMenu to="/app/chat" titulo="Conversar com a Sol" />
+              {atual && <LinhaMenu to="/app/chat" titulo="Conversar com a Sol" />}
             </nav>
-            <Link to="/app/guia/comparar" className={`${btnSecundario} no-underline`}>Com e sem a Guia</Link>
-            {!liberada && !semCompraNoApp(profile) && <Link to="/app/guia?renovar=1" className={`${btnSecundario} no-underline`}>Estender a Guia</Link>}
           </div>
         </div>
       </div>
@@ -218,6 +231,8 @@ export default function AppGuia() {
   const { viagens, atual } = useViagens();
   const navigate = useNavigate();
   const [estado, setEstado] = useState<{ carregando: boolean; pagar?: string; erro?: string }>({ carregando: false });
+  // Plano marcado em "Escolha o plano"; começa no de 1 dia (o de menor valor)
+  const [plano, setPlano] = useState<"guia_dia" | "guia_mes">("guia_dia");
   const [params] = useSearchParams();
 
   // "?renovar=1": quem está com a Guia ativa vê a oferta para comprar mais dias (soma no fim do prazo)
@@ -274,26 +289,42 @@ export default function AppGuia() {
   const guia = profile?.guia;
   const ativa = !!profile?.hasCompanion;
 
+  const planos = [
+    { tipo: "guia_dia" as const, nome: ativa ? "Mais 1 dia de Guia" : "Guia por 1 dia", valor: regras?.guiaPrecoDia ?? 9.9 },
+    { tipo: "guia_mes" as const, nome: ativa ? "Mais 30 dias de Guia" : "Guia por 30 dias", valor: regras?.guiaPrecoMes ?? 29.9 },
+  ];
+  const escolhido = planos.find((x) => x.tipo === plano) ?? planos[0];
+  const selo = "relative self-start px-3 py-1.5 rounded-full bg-sol-sun text-sol-fundo text-sm font-extrabold";
+  const linkDeBaixo = "flex items-center gap-1.5 min-h-[44px] text-sm font-bold text-sol-mar no-underline";
+
   return (
-    <div className="flex flex-col gap-3 px-5 pt-7">
-      <header className="flex items-center gap-2">
-        <h1 className="flex-1 m-0 font-display font-extrabold text-[24px] tracking-[-0.02em]">Guia</h1>
+    <div className="flex flex-col gap-2.5 px-5 pt-7 pb-3">
+      <header className="flex items-center justify-between gap-2">
+        <h1 className="m-0 font-display font-extrabold text-[24px] tracking-[-0.02em]">Guia</h1>
+        {!ativa && !liberadaAte && !guia?.terminouEm && <span className="flex-none px-2.5 py-1 rounded-full border-[1.5px] border-dashed border-sol-texto2 text-[13px] font-bold text-sol-texto2">Oferecida</span>}
       </header>
 
-      <section className="flex flex-col gap-2 p-5 rounded-[22px] bg-sol-fundo text-white">
-        <span className="flex-none w-12 h-12 rounded-2xl bg-sol-sun text-sol-fundo flex items-center justify-center"><MessageCircle size={26} /></span>
-        <h2 className="m-0 font-display font-extrabold text-2xl leading-tight">Uma guia do seu lado na viagem, em tempo real</h2>
-        <p className="m-0 text-sm text-sol-azul-suave leading-snug">Especializada no seu roteiro e na sua cidade, do primeiro ao último dia. Também no WhatsApp.</p>
-        <span className="mt-1 self-start px-3 py-1.5 rounded-full bg-sol-sun text-sol-fundo text-sm font-extrabold">{liberadaAte ? `Liberada até ${formatarData(liberadaAte)}` : semCompra ? "Acompanhamento na viagem" : `A partir de ${preco(regras?.guiaPrecoDia ?? 9.9)} por dia`}</span>
+      <section className="relative overflow-hidden flex flex-col gap-3.5 p-5 rounded-2xl bg-sol-fundo text-white">
+        <img src="/sol-mark.png" alt="" className="absolute right-4 top-4 w-16 h-16 object-contain" />
+        <p className="relative m-0 pr-[72px] text-base leading-[1.45]">Uma guia na sua viagem, em tempo real.</p>
+        {liberadaAte ? (
+          <span className={selo}>{`Liberada até ${formatarData(liberadaAte)}`}</span>
+        ) : semCompra ? (
+          <span className={selo}>Acompanhamento na viagem</span>
+        ) : (
+          <div className="relative flex flex-wrap items-baseline gap-x-1.5">
+            <span className="text-base text-sol-azul-suave">a partir de</span>
+            <span className="font-display font-extrabold text-[40px] max-[374px]:text-[34px] leading-none tracking-[-0.02em]">{preco(regras?.guiaPrecoDia ?? 9.9)}</span>
+            <span className="text-base text-sol-azul-suave">por dia</span>
+          </div>
+        )}
+        <ul className="relative m-0 p-0 list-none flex flex-col gap-2 text-[15px] leading-snug">
+          {BENEFICIOS.map((texto) => (
+            <li key={texto} className="flex items-start gap-2.5"><Check size={18} strokeWidth={2.6} aria-hidden className="flex-none mt-0.5 text-sol-sun" />{texto}</li>
+          ))}
+        </ul>
+        <Link to="/app/guia/comparar" className="relative self-start flex items-center min-h-[44px] -my-1.5 text-sm font-extrabold text-sol-sun">Ver o que muda com a Guia</Link>
       </section>
-
-      <ul className={`${cartao} m-0 p-0 list-none flex flex-col overflow-hidden`}>
-        {BENEFICIOS.map(({ Icon, texto }) => (
-          <li key={texto} className="flex items-center gap-3 min-h-[52px] px-4 py-2 border-b border-[#EEF1F4] last:border-b-0 text-[15px] leading-snug">
-            <Icon size={20} className="flex-none text-sol-mar" />{texto}
-          </li>
-        ))}
-      </ul>
 
       {liberadaAte && (
         <Aviso tom="ok">A Guia está liberada até <strong>{formatarData(liberadaAte)}</strong>. Você não paga nada e não precisa fazer nada para ativar.</Aviso>
@@ -320,13 +351,24 @@ export default function AppGuia() {
         )
       ) : (
         <>
-          <button type="button" disabled={estado.carregando} onClick={() => comprar("guia_dia")} className={`${btnPrimario} justify-between`}>
-            <span>{ativa ? "Mais 1 dia de Guia" : "Guia por 1 dia"}</span><span className="font-extrabold">{preco(regras?.guiaPrecoDia ?? 9.9)}</span>
-          </button>
-          <button type="button" disabled={estado.carregando} onClick={() => comprar("guia_mes")} className={`${btnPrimario} !bg-sol-sun !text-sol-fundo justify-between`}>
-            <span>{ativa ? "Mais 30 dias de Guia" : "Guia por 30 dias"}</span><span className="font-extrabold">{preco(regras?.guiaPrecoMes ?? 29.9)}</span>
-          </button>
-          <p className="m-0 text-xs text-sol-texto2 text-center">Pix na hora, direto aqui no app.</p>
+          <section aria-label="Plano" className="flex flex-col gap-2">
+            <h2 className="m-0 mt-1 font-display font-bold text-[20px] leading-tight">Escolha o plano</h2>
+            <div role="radiogroup" aria-label="Plano da Guia" className="grid grid-cols-2 gap-2">
+              {planos.map((x) => (
+                <button key={x.tipo} type="button" role="radio" aria-checked={plano === x.tipo} data-plano={x.tipo} disabled={estado.carregando} onClick={() => setPlano(x.tipo)}
+                  className={`flex flex-col items-start justify-center gap-0.5 min-h-[72px] px-3 py-2.5 rounded-[14px] border-2 text-left text-sol-fundo ${plano === x.tipo ? "border-sol-mar bg-sol-claro" : "border-sol-borda bg-white"}`}>
+                  <span className="text-[13px] font-bold leading-tight">{x.nome}</span>
+                  <span className="font-display font-extrabold text-[22px] leading-tight">{preco(x.valor)}</span>
+                </button>
+              ))}
+            </div>
+          </section>
+          <section aria-label="Total" className={`${cartao} flex items-baseline justify-between gap-3 px-4 py-3`}>
+            <span className="text-base font-bold">Total</span>
+            <span data-total-guia className="font-display font-extrabold text-[24px] leading-tight">{preco(escolhido.valor)}</span>
+          </section>
+          <button type="button" disabled={estado.carregando} onClick={() => comprar(plano)} className={`${btnPrimario} mt-1`}>{ativa ? "Estender a Guia" : "Ativar a Guia"}</button>
+          <p className="m-0 text-[13px] leading-snug text-sol-texto2 text-center">Pix na hora, direto aqui no app.</p>
           {profile?.ofertas?.gratisDuranteTeste && !ativa && (
             <button type="button" disabled={estado.carregando} onClick={ativar} className={btnSecundario}>
               <Check size={18} strokeWidth={2.6} /> Ativar com desconto: R$ 0,00
@@ -336,11 +378,10 @@ export default function AppGuia() {
       )}
       {estado.erro && <p role="status" className="m-0 text-sm text-sol-sos">{estado.erro}</p>}
 
-      {ativa && <Link to="/app/guia" className={`${btnSecundario} no-underline`}>Voltar para a Guia</Link>}
-      <Link to="/app/guia/comparar" className={`${btnSecundario} no-underline`}>Com e sem a Guia</Link>
-      <Link to="/app/chat" className={`${btnSecundario} no-underline`}>
-        <MessageCircle size={18} /> Conversar com a Sol
-      </Link>
+      <div className="flex flex-wrap items-center justify-center gap-x-6">
+        {ativa && <Link to="/app/guia" className={linkDeBaixo}>Voltar para a Guia</Link>}
+        <Link to="/app/chat" className={linkDeBaixo}><MessageCircle size={16} aria-hidden /> Conversar com a Sol</Link>
+      </div>
       <p className="m-0 text-xs text-sol-texto2 text-center">A conversa com a Sol para criar roteiros e tirar dúvidas continua livre.</p>
     </div>
   );

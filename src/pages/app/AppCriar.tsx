@@ -305,7 +305,7 @@ export default function AppCriar() {
               <h2 className="m-0 font-display font-extrabold text-2xl">Seu roteiro está pronto</h2>
               <button type="button" onClick={() => navigate(`/app/roteiro?id=${encodeURIComponent(gerando.id ?? "")}`)} className={`${btnPrimario} w-full`}>Abrir roteiro</button>
               {/* Roteiro pronto é a melhor hora de convidar para os avisos da viagem */}
-              <div className="w-full text-left"><AvisosNoCelular /></div>
+              <div className="w-full text-left"><AvisosNoCelular ligarAqui /></div>
               {!profile?.hasCompanion && <Link to="/app/guia" className={`${btnSecundario} w-full no-underline`}>Conhecer a Guia</Link>}
               <Link to="/app" className="min-h-[44px] flex items-center text-sm font-bold text-sol-mar no-underline">Voltar ao início</Link>
             </>

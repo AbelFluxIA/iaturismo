@@ -6,7 +6,11 @@ import { descreverTempo, previsao, type PrevisaoDia } from "@/lib/geo";
 import { useSugestoes } from "@/lib/sugestoes";
 import { ImagemLugar } from "@/components/app/ImagemLugar";
 
-// Lista "Para onde ir": destinos recomendados pela Sol para a pessoa
+// Lista "Destinos sugeridos" (o "Ver todos" de "Para onde ir", no Início): destinos recomendados pela Sol para a pessoa
+const filtroBase = "flex-none inline-flex items-center min-h-[44px] px-3 rounded-full text-[13px] whitespace-nowrap";
+const filtroSolto = `${filtroBase} border-[1.5px] border-sol-borda bg-white text-sol-fundo font-semibold`;
+const filtroMarcado = `${filtroBase} border-2 border-sol-mar bg-sol-claro text-sol-claro-texto font-extrabold`;
+
 export function AppDestinos() {
   const { base, lista, recomendado } = useSugestoes();
   const tipos = ["Todos", ...new Set((lista ?? []).map((d) => d.tipo))];
@@ -14,41 +18,35 @@ export function AppDestinos() {
 
   return (
     <div className="flex flex-col">
-      <TopBar title="Para onde ir" step={recomendado ? `Escolhidos para você · perto de ${base}` : "Sugestões gerais"} back="/app" />
-      <div className="flex flex-col gap-3 px-5">
+      <TopBar title="Destinos sugeridos" step={recomendado ? "Para a sua próxima viagem" : "Sugestões gerais"} back="/app" />
+      <div className="flex flex-col gap-2.5 px-5 pt-1 pb-3">
         {lista === null ? (
           <Carregando />
         ) : (
           <>
             {tipos.length > 2 && (
-              <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-5 px-5">
+              <div role="group" aria-label="Filtrar por tipo" className="flex gap-1.5 overflow-x-auto no-scrollbar -mx-5 px-5">
                 {tipos.map((f) => (
-                  <button
-                    key={f}
-                    type="button"
-                    aria-pressed={filtro === f}
-                    onClick={() => setFiltro(f)}
-                    className={`flex-none min-h-[44px] px-4 rounded-full border-[1.5px] text-sm font-bold ${filtro === f ? "bg-sol-fundo text-white border-sol-fundo" : "bg-white border-sol-borda"}`}
-                  >
+                  <button key={f} type="button" aria-pressed={filtro === f} onClick={() => setFiltro(f)} className={filtro === f ? filtroMarcado : filtroSolto}>
                     {f}
                   </button>
                 ))}
               </div>
             )}
             {lista.filter((d) => filtro === "Todos" || d.tipo === filtro).map((d) => (
-              <Link key={d.slug} to={`/app/destinos/${d.slug}`} className={`${cartao} flex items-center gap-3 p-2.5 text-sol-fundo no-underline`}>
-                <ImagemLugar nome={d.nome} uf={d.uf} tipo={d.tipo} className="flex-none w-16 h-16 rounded-xl" />
+              <Link key={d.slug} to={`/app/destinos/${d.slug}`} className={`${cartao} flex items-center gap-2.5 min-h-[72px] py-2 pl-2 pr-1.5 text-sol-fundo no-underline`}>
+                <ImagemLugar nome={d.nome} uf={d.uf} tipo={d.tipo} className="flex-none w-14 h-14 rounded-[10px]" />
                 <span className="flex-1 min-w-0 flex flex-col gap-0.5">
-                  <span className="text-base font-extrabold">{d.nome}{d.uf ? ` · ${d.uf}` : ""}</span>
-                  <span className="text-[13px] text-sol-texto2">{d.tipo}{d.km !== null ? ` · ${d.km} km` : ""}</span>
+                  <span className="text-[15px] font-extrabold leading-tight [overflow-wrap:anywhere]">{d.nome}{d.uf ? ` · ${d.uf}` : ""}</span>
+                  <span className="text-xs text-sol-texto2">{d.tipo}{d.km !== null ? ` · ${d.km} km` : ""}</span>
                   {d.motivo && <span className="text-xs text-sol-texto2 leading-snug line-clamp-2">{d.motivo}</span>}
                 </span>
-                <ChevronRight size={20} className="flex-none text-sol-texto2" />
+                <ChevronRight size={20} aria-hidden className="flex-none text-sol-texto2" />
               </Link>
             ))}
-            <p className="m-0 text-xs text-sol-texto2">
+            <p className="m-0 text-xs leading-[1.4] text-sol-texto2">
               {recomendado
-                ? "A Sol escolhe pelo seu perfil e pelas viagens que você já fez, e confere na internet que cada lugar existe. Distâncias em linha reta."
+                ? `Por que estes? A Sol escolhe pelo seu perfil e pelas viagens que você já fez${base ? `, perto de ${base}` : ""}, e confere na internet que cada lugar existe. Distâncias em linha reta.`
                 : "Sem conexão com a Sol agora: mostrando destinos gerais da Paraíba."}
             </p>
           </>

@@ -1,15 +1,16 @@
 import { useState, useEffect, useRef, useCallback, useMemo, createContext, useContext } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowRight, Camera, CreditCard, ExternalLink, FileText, Gift, Image as ImageIcon, Map as MapIcon, MapPin, Mic, Share2, Trash2 } from "lucide-react";
 import { useClientAuth, API_URL } from "@/contexts/ClientAuthContext";
 import { semCompraNoApp } from "@/lib/loja";
-import { Carregando } from "@/components/app/ui";
+import { Carregando, formatarData } from "@/components/app/ui";
 import { AceiteDeIA } from "@/components/app/AceiteDeIA";
 import { AVISO_DE_IA, Reportar } from "@/components/app/Reportar";
 import { posicaoAtual, posicaoSePermitida, queryDoMapa } from "@/lib/geo";
 import { CartaoDeLugar, useFotosLocaisLigadas } from "@/components/app/FotoParada";
 import { DEMO_RESPOSTA_CHAT } from "@/lib/demo";
 import { copiarTexto } from "@/lib/copiar";
+import { situacaoDaGuia } from "@/lib/guia";
 
 interface Message {
   role: "user" | "assistant";
@@ -75,11 +76,34 @@ function classificar(url: string, lugar?: string): Botao {
   return { tipo: "externo", url, rotulo: `Abrir ${host}`, icone: "link" };
 }
 
-async function compartilhar(url: string) {
+// Devolve true quando o link foi copiado (o botão avisa no próprio rótulo, sem janela de alerta)
+async function compartilhar(url: string): Promise<boolean> {
   try {
-    if (navigator.share) { await navigator.share({ text: "Monte seu roteiro com a Sol ☀️", url }); return; }
+    if (navigator.share) { await navigator.share({ text: "Monte seu roteiro com a Sol ☀️", url }); return false; }
   } catch { /* cancelou ou não suportado: copia */ }
-  if (await copiarTexto(url)) alert("Link copiado."); else window.open(url, "_blank", "noopener");
+  if (await copiarTexto(url)) return true;
+  window.open(url, "_blank", "noopener");
+  return false;
+}
+
+// "Link copiado" no rótulo do botão por alguns segundos
+function useCopiado(): [boolean, () => void] {
+  const [copiado, setCopiado] = useState(false);
+  useEffect(() => {
+    if (!copiado) return;
+    const t = window.setTimeout(() => setCopiado(false), 2500);
+    return () => window.clearTimeout(t);
+  }, [copiado]);
+  return [copiado, () => setCopiado(true)];
+}
+
+function BotaoCompartilhar({ url, rotulo, classe }: { url: string; rotulo: string; classe: string }) {
+  const [copiado, avisar] = useCopiado();
+  return (
+    <button type="button" onClick={async () => { if (await compartilhar(url)) avisar(); }} className={`${classe} bg-white border-[1.5px] border-sol-borda text-sol-fundo`}>
+      <Share2 size={18} /> <span aria-live="polite">{copiado ? "Link copiado" : rotulo}</span>
+    </button>
+  );
 }
 
 // Compartilhar a viagem: manda a imagem personalizada junto com o link quando o celular
@@ -89,6 +113,7 @@ async function compartilhar(url: string) {
 function BotaoViagem({ url, codigo, rotulo, classe }: { url: string; codigo: string; rotulo: string; classe: string }) {
   const navigate = useNavigate();
   const [encerrado, setEncerrado] = useState(false);
+  const [copiado, avisarCopiado] = useCopiado();
   const dados = useRef<{ titulo?: string; imagem?: File }>({});
 
   useEffect(() => {
@@ -118,12 +143,12 @@ function BotaoViagem({ url, codigo, rotulo, classe }: { url: string; codigo: str
       if (imagem && navigator.canShare?.({ files: [imagem] })) { await navigator.share({ files: [imagem], text: `${texto} ${url}` }); return; }
       if (navigator.share) { await navigator.share({ text: texto, url }); return; }
     } catch (e) { if ((e as Error)?.name === "AbortError") return; /* não suportado: copia */ }
-    if (await copiarTexto(url)) alert("Link da viagem copiado."); else window.open(url, "_blank", "noopener");
+    if (await copiarTexto(url)) avisarCopiado(); else window.open(url, "_blank", "noopener");
   }
 
   return (
     <button type="button" onClick={tocar} className={`${classe} bg-white border-[1.5px] border-sol-borda text-sol-fundo`}>
-      <Share2 size={18} /> {encerrado ? "Link vencido: criar outro no Álbum" : rotulo}
+      <Share2 size={18} /> <span aria-live="polite">{copiado ? "Link da viagem copiado" : encerrado ? "Link vencido: criar outro no Álbum" : rotulo}</span>
     </button>
   );
 }
@@ -208,13 +233,7 @@ function Botoes({ botoes: todos, cartoes = false, comFoto = false }: { botoes: B
           );
         }
         if (b.tipo === "viagem") return <BotaoViagem key={i} url={b.url} codigo={b.codigo} rotulo={b.rotulo} classe={classe} />;
-        if (b.tipo === "compartilhar") {
-          return (
-            <button key={i} type="button" onClick={() => compartilhar(b.url)} className={`${classe} bg-white border-[1.5px] border-sol-borda text-sol-fundo`}>
-              <Icone size={18} /> {b.rotulo}
-            </button>
-          );
-        }
+        if (b.tipo === "compartilhar") return <BotaoCompartilhar key={i} url={b.url} rotulo={b.rotulo} classe={classe} />;
         if (cartoes && b.icone === "mapa" && b.lugar && b.consulta) {
           const foto = comFoto && fotosLigadas && fotos < FOTOS_POR_RESPOSTA;
           if (foto) fotos++;
@@ -325,9 +344,9 @@ function Balao({ msg, aoReportar }: { msg: Message; aoReportar?: (texto: string)
       <Imagens urls={imagens} />
       <Botoes botoes={botoes} cartoes comFoto={!msg.createdAt || Date.now() - new Date(msg.createdAt).getTime() < RECENTE_MS} />
       {aoReportar && texto && (
-        <p className="m-0 mt-2 pt-1.5 border-t border-sol-linha text-xs leading-snug text-sol-texto2">
+        <p className="m-0 mt-2.5 text-xs leading-snug text-sol-texto2">
           {AVISO_DE_IA}{" "}
-          <button type="button" onClick={() => aoReportar(texto)} className="inline-block py-2 -my-2 font-bold text-sol-mar underline">Reportar</button>
+          <button type="button" onClick={() => aoReportar(texto)} className="inline-block pt-2.5 -mt-2.5 pb-[18px] -mb-[18px] font-bold text-sol-mar underline">Reportar</button>
         </p>
       )}
     </div>
@@ -713,26 +732,47 @@ export default function AppChat() {
     sendMessage(c ? `[LOCALIZAÇÃO: lat=${c.lat.toFixed(6)}, lng=${c.lng.toFixed(6)}]\n${b.texto}` : b.texto);
   }
 
+  // Com a Guia ativa, o cabeçalho mostra até quando ela vale (o mesmo texto da aba Guia) e o caminho para estender
+  const guia = profile?.guia;
+  const guiaAtiva = !!profile?.hasCompanion;
+  // "Guia liberada até 31/12", "Guia ativa até 20/01" ou "Guia ativa na sua viagem" (data ilegível: só "Guia ativa")
+  const situacao = `Guia ${situacaoDaGuia(guia, (d) => formatarData(d) ?? "").replace(/^./, (l) => l.toLowerCase()).replace(/ até $/, "")}`;
+  const liberada = !!guia?.liberadaAte && !(guia.ate && guia.ate > guia.liberadaAte);
+  const podeEstender = guiaAtiva && !liberada && !semCompraNoApp(profile);
+
+  // Pílula neutra dos atalhos e dos botões prontos
+  const pilula = "min-h-[44px] px-3 rounded-full border-[1.5px] border-sol-borda bg-white text-sol-fundo text-[13px] font-bold whitespace-nowrap";
+  const atalhos = (
+    <nav aria-label="Atalhos da conversa" className="flex-none flex flex-wrap gap-1.5">
+      {[["Para onde ir?", "/app/destinos"], ["No WhatsApp", "/app/whatsapp"]].map(([rot, para]) => (
+        <button key={rot} type="button" onClick={() => navegar(para)} className={pilula}>{rot}</button>
+      ))}
+    </nav>
+  );
+
   return (
     <div className="flex flex-col h-[calc(100dvh-var(--sol-topo,0px)-var(--sol-nav,88px))]">
-      <header className="flex-none flex items-center gap-2.5 px-5 pt-6 pb-3 bg-white border-b border-sol-linha">
-        <img src="/sol-mark.png" alt="" className="w-10 h-10 object-contain" />
+      <header className="flex-none flex items-center gap-2.5 px-5 pt-[30px] pb-3 bg-white border-b border-sol-linha">
+        <img src="/sol-mark.png" alt="" className="flex-none w-10 h-10 object-contain" />
         <div className="flex-1 min-w-0 flex flex-col">
           <h1 className="m-0 font-display font-extrabold text-[22px]">Sol</h1>
-          <span className="text-[13px] font-semibold text-sol-texto2">A mesma conversa do seu WhatsApp</span>
-          {iaAceita && <button type="button" onClick={() => navegar("/app/ia")} className="self-start py-1 text-xs text-sol-texto2 underline">IA de terceiros: aceita · ver ou mudar</button>}
+          {guiaAtiva ? (
+            <span className="flex items-center gap-1.5 text-[13px] font-bold text-sol-ok">
+              <span aria-hidden className="flex-none w-2 h-2 rounded-full bg-sol-ok" />{situacao}
+            </span>
+          ) : (
+            <span className="text-[13px] font-semibold text-sol-texto2">
+              Conversa no app · <Link to="/app/whatsapp" className="inline-block pt-[25px] -mt-[25px] font-semibold text-sol-mar underline">também no WhatsApp</Link>
+            </span>
+          )}
+          {iaAceita && <button type="button" onClick={() => navegar("/app/ia")} className="self-start pt-1.5 pb-[22px] -mb-3 text-xs font-bold text-sol-mar underline">IA de terceiros: aceita · ver ou mudar</button>}
         </div>
+        {guiaAtiva && podeEstender && <Link to="/app/guia?renovar=1" className="flex-none self-start flex items-center min-h-[44px] text-[13px] font-bold text-sol-mar no-underline">Estender a Guia</Link>}
       </header>
-      <nav aria-label="Atalhos" className="flex-none flex gap-2 overflow-x-auto no-scrollbar px-4 py-2 bg-white border-b border-sol-linha">
-        {[["Criar roteiro", "/app/criar"], ["Para onde ir?", "/app/destinos"], ["Meus roteiros", "/app/roteiro"], ["No WhatsApp", "/app/whatsapp"]].map(([rot, para]) => (
-          <button key={rot} type="button" onClick={() => navegar(para)} className="flex-none min-h-[44px] px-3.5 rounded-full border-[1.5px] border-sol-borda bg-white text-[13px] font-bold">
-            {rot}
-          </button>
-        ))}
-      </nav>
 
-      {precisaAceite ? <AceiteDeIA aoRecusar={() => navegar("/app")} /> : <>
-      <div ref={logRef} role="log" aria-label="Conversa com a Sol" className="flex-1 min-h-0 overflow-y-auto overscroll-contain flex flex-col gap-3.5 px-4 py-4">
+      {precisaAceite ? <><div className="flex-none px-4 pt-3.5">{atalhos}</div><AceiteDeIA aoRecusar={() => navegar("/app")} /></> : <>
+      <div ref={logRef} role="log" aria-label="Conversa com a Sol" className="flex-1 min-h-0 overflow-y-auto overscroll-contain flex flex-col gap-2.5 px-4 py-3.5">
+        {atalhos}
         <RolarAoCarregar.Provider value={scrollToBottom}>
           <RolarSePerto.Provider value={rolarSePerto}>
             {messages.map((msg, i) => <Balao key={i} msg={msg} aoReportar={msg === BOAS_VINDAS ? undefined : setReportando} />)}
@@ -740,13 +780,13 @@ export default function AppChat() {
         </RolarAoCarregar.Provider>
         {sending && <Digitando />}
         {prontos.length > 0 && (
-          <div role="group" aria-label="Sugestões para continuar a conversa" className="self-stretch flex flex-wrap gap-2">
+          <div role="group" aria-label="Sugestões para continuar a conversa" className="self-stretch flex flex-wrap gap-1.5">
             {prontos.map((b) => (
               <button
                 key={b.texto}
                 type="button"
                 onClick={() => usarPronto(b)}
-                className="max-w-full min-h-[44px] px-4 rounded-full border-[1.5px] border-sol-mar bg-white text-sol-mar text-sm font-extrabold whitespace-nowrap overflow-hidden text-ellipsis"
+                className={`${pilula} max-w-full overflow-hidden text-ellipsis`}
               >
                 {b.texto}
               </button>
@@ -754,13 +794,13 @@ export default function AppChat() {
           </div>
         )}
         {rapidas.length > 0 && (
-          <div className="self-start flex flex-wrap gap-2">
+          <div className="self-start flex flex-wrap gap-1.5">
             {rapidas.map((r) => (
               <button
                 key={r.texto}
                 type="button"
                 onClick={() => sendMessage(r.texto, r.guia)}
-                className="min-h-[44px] px-4 rounded-full border-[1.5px] border-sol-mar bg-white text-sol-mar text-sm font-extrabold"
+                className={pilula}
               >
                 {r.texto}
               </button>

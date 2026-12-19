@@ -1,14 +1,16 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Bell, BellRing } from "lucide-react";
+import { Bell, BellRing, X } from "lucide-react";
 import { useClientAuth } from "@/contexts/ClientAuthContext";
 import { cartao } from "@/components/app/ui";
 import { desligarPush, estadoDoPush, ligarPush, type EstadoPush } from "@/lib/push";
 import { ehNativo } from "@/lib/nativo";
 
 // Convite para ligar os avisos no celular (com o app fechado), para quem tem a Guia.
-// - padrão: cartão em destaque (Início e "roteiro pronto"), enquanto a pessoa não ligou. "Agora não"
-//   esconde por 7 dias neste aparelho (antes escondia para sempre e quase ninguém ligava).
+// - padrão: faixa de uma linha (Início e "roteiro pronto"), enquanto a pessoa não ligou. "Ligar" leva à tela de
+//   Notificações, que explica o que chega e tem o botão de ligar. O "×" ("Agora não") esconde por 7 dias neste
+//   aparelho (antes escondia para sempre e quase ninguém ligava).
+//   Com ligarAqui, "Ligar" pede a permissão na própria faixa, sem sair da tela onde ela está.
 // - compacto: liga/desliga para as telas de Notificações e de Localização.
 // - SinoDosAvisos: sino no topo do Início, com um ponto vermelho enquanto os avisos estão desligados.
 const CHAVE = "sol_push_dispensado";
@@ -49,7 +51,7 @@ const explicacao = (estado: EstadoPush) =>
     : estado === "ligado" ? "Avisos da viagem chegam neste celular mesmo com o app fechado: no máximo 3 por dia, das 8h às 21h."
     : "Receba no celular, mesmo com o app fechado: alerta de chuva forte, lugar do roteiro fechado e o resumo da manhã. No máximo 3 por dia, das 8h às 21h.";
 
-export default function AvisosNoCelular({ compacto = false }: { compacto?: boolean }) {
+export default function AvisosNoCelular({ compacto = false, ligarAqui = false }: { compacto?: boolean; ligarAqui?: boolean }) {
   const { token, profile } = useClientAuth();
   const [estado, setEstado] = useEstadoDosAvisos();
   const [ocupado, setOcupado] = useState(false);
@@ -84,35 +86,34 @@ export default function AvisosNoCelular({ compacto = false }: { compacto?: boole
     );
   }
 
-  // Acabou de ligar: confirma no mesmo lugar, sem botões
+  // Acabou de ligar (só acontece com ligarAqui): confirma no mesmo lugar, sem botões
   if (estado === "ligado") {
     return (
-      <section aria-label="Avisos no celular" role="status" className="flex items-center gap-3 p-4 rounded-[22px] bg-sol-ok-claro text-sol-ok-texto">
-        <BellRing size={24} className="flex-none" />
-        <span className="flex-1 text-[15px] font-bold leading-snug">Avisos ligados. {aviso}</span>
+      <section aria-label="Avisos no celular" role="status" data-faixa-avisos="ligado" className="flex items-center gap-2 min-h-[48px] px-3 py-1.5 rounded-xl bg-sol-ok-claro text-sol-ok-texto">
+        <BellRing size={18} className="flex-none" aria-hidden />
+        <span className="flex-1 min-w-0 text-sm font-bold leading-[1.3]">Avisos ligados. {aviso}</span>
       </section>
     );
   }
 
+  // Faixa de uma linha. Bloqueado e "falta instalar" não têm o que ligar aqui: a faixa diz o que houve e
+  // leva à tela de Notificações, onde está o passo a passo.
+  const parado = estado !== "desligado";
+  const titulo = estado === "bloqueado" ? "Avisos bloqueados neste celular"
+    : estado === "precisa-instalar" ? "No iPhone, os avisos pedem o app na tela inicial"
+    : ehNativo ? "Ligue os lembretes da viagem" : "Ligue os avisos da viagem";
+  const acao = "flex-none flex items-center min-h-[44px] px-2 text-sm font-extrabold text-sol-mar no-underline whitespace-nowrap disabled:opacity-60";
   return (
-    <section aria-label="Avisos no celular" className="flex flex-col gap-3 p-5 rounded-[22px] bg-sol-fundo text-white shadow-[0_6px_20px_rgba(15,42,68,0.25)]">
-      <div className="flex items-start gap-3">
-        <span className="relative flex-none w-12 h-12 rounded-2xl bg-sol-sun text-sol-fundo flex items-center justify-center">
-          <BellRing size={26} />
-          <span aria-hidden className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-sol-sos border-2 border-sol-fundo" />
-        </span>
-        <div className="flex-1 min-w-0 flex flex-col gap-1">
-          <strong className="font-display font-extrabold text-[19px] leading-tight">{estado === "desligado" ? (ehNativo ? "Ligue os lembretes da sua viagem" : "Ligue os avisos da sua viagem") : "Avisos da viagem no celular"}</strong>
-          <span className="text-[14px] leading-snug text-sol-azul-suave">{explicacao(estado)}</span>
-        </div>
+    <section aria-label="Avisos no celular" data-faixa-avisos={estado} className="flex flex-col gap-1">
+      <div className={`flex items-center gap-1.5 min-h-[48px] py-0.5 pl-3 pr-1 rounded-xl border ${parado ? "bg-sol-atencao border-sol-atencao-borda" : "bg-sol-claro border-sol-azul-suave"}`}>
+        <Bell size={18} strokeWidth={2.2} aria-hidden className={`flex-none max-[374px]:hidden ${parado ? "text-sol-atencao-texto" : "text-sol-claro-texto"}`} />
+        <span className={`flex-1 min-w-0 text-sm font-bold leading-[1.3] ${parado ? "text-sol-atencao-texto" : "text-sol-fundo"}`}>{titulo}</span>
+        {estado === "desligado" && ligarAqui
+          ? <button type="button" disabled={ocupado} onClick={ligar} className={acao}>{ocupado ? "Ligando…" : "Ligar"}</button>
+          : <Link to="/app/notificacoes" className={acao}>{estado === "desligado" ? "Ligar" : estado === "bloqueado" ? "Como liberar" : "Ver como"}</Link>}
+        <button type="button" aria-label="Agora não" onClick={agoraNao} className="flex-none flex items-center justify-center w-11 h-11 text-sol-texto2"><X size={18} aria-hidden /></button>
       </div>
-      {aviso && <span role="status" className="text-[14px] font-semibold text-sol-sun">{aviso}</span>}
-      {estado === "desligado" && (
-        <button type="button" disabled={ocupado} onClick={ligar} className="flex items-center justify-center gap-2 min-h-[52px] px-4 rounded-[14px] bg-sol-sun text-sol-fundo text-[16px] font-extrabold disabled:opacity-60">
-          <Bell size={20} strokeWidth={2.6} /> {ocupado ? "Ligando…" : "Ligar avisos"}
-        </button>
-      )}
-      <button type="button" onClick={agoraNao} className="self-center min-h-[44px] px-4 text-[14px] font-bold text-sol-azul-suave underline underline-offset-2">Agora não</button>
+      {aviso && <span role="status" className="px-1 text-[13px] font-semibold leading-snug text-sol-fundo">{aviso}</span>}
     </section>
   );
 }
