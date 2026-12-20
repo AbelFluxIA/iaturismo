@@ -970,4 +970,6 @@ Versão do app: **1.18 (código 20)**, Android e iPhone. O servidor foi atualiza
 
 **Para as fichas das lojas (David):** a faixa "Patrocinado" é propaganda. Marcar "contém anúncios" no Google Play e na App Store antes de enviar esta versão para análise.
 
-**iPhone:** o widget é uma extensão do app (`br.com.tripsol.sol.widget`) que divide com ele o grupo `group.br.com.tripsol.sol`. O projeto do Xcode é ligado por `scripts/ios/ligar-widget.py`. O fluxo "iPhone" do GitHub confere, antes de enviar, que o app e o widget saíram com o grupo; sem isso, nada é enviado.
+**iPhone 1.18 (20) foi ao TestFlight sem o widget (20/12).** A assinatura automática da Apple não criou sozinha o grupo de apps que o app e o widget dividem, e o fluxo parou antes de enviar (duas tentativas). A versão seguiu com tudo o mais; no iPhone a tela "Widget da Sol" diz que ele chega numa próxima versão. Para o widget entrar: na conta de desenvolvedor da Apple, criar o grupo `group.br.com.tripsol.sol`, criar o identificador `br.com.tripsol.sol.widget` e ligar "App Groups" nele e no `br.com.tripsol.sol`; depois rodar o fluxo "iPhone" com "widget" marcado, com um número de versão novo (o 20 já foi usado).
+
+**iPhone (como o widget é montado):** o widget é uma extensão do app (`br.com.tripsol.sol.widget`) que divide com ele o grupo `group.br.com.tripsol.sol`. O projeto do Xcode é ligado por `scripts/ios/ligar-widget.py`. O fluxo "iPhone" do GitHub confere, antes de enviar, que o app e o widget saíram com o grupo; sem isso, nada é enviado.
