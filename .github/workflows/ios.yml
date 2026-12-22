@@ -19,6 +19,10 @@ on:
         description: Incluir o widget da tela de Início (precisa do grupo de apps criado na conta da Apple)
         type: boolean
         default: true
+      so_conferir:
+        description: Só conferir a conta da Apple (leitura; não compila nem envia)
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths:
@@ -36,7 +40,26 @@ permissions:
   contents: read
 
 jobs:
+  # Conferência rápida, só de leitura, do que a assinatura automática precisa achar na conta da Apple
+  conferir:
+    if: github.event_name == 'workflow_dispatch' && inputs.so_conferir
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Conferir a conta da Apple (só leitura)
+        env:
+          CHAVE_ID: ${{ secrets.ASC_KEY_ID }}
+          CHAVE_EMISSOR: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          export CHAVE_ARQUIVO="$RUNNER_TEMP/AuthKey.p8"
+          python3 scripts/ios/arrumar-chave.py "$CHAVE_ARQUIVO"
+          python3 scripts/ios/conferir-conta-apple.py "$CHAVE_ARQUIVO" "$CHAVE_ID" "$CHAVE_EMISSOR"
+          rm -f "$CHAVE_ARQUIVO"
+
   compilar:
+    if: github.event_name != 'workflow_dispatch' || !inputs.so_conferir
     runs-on: macos-26
     timeout-minutes: 40
     steps:
@@ -124,6 +147,8 @@ jobs:
           # Quando a Apple recusa a assinatura, o motivo de verdade fica num registro à parte do Xcode.
           # Mostra só as linhas do motivo, sem nomes, e-mails nem identificadores (este repositório é público).
           detalhe_da_apple() {
+            set +e +o pipefail
+            python3 scripts/ios/conferir-conta-apple.py "$CHAVE_ARQUIVO" "$CHAVE_ID" "$CHAVE_EMISSOR"
             local pasta
             pasta="$(find "${TMPDIR:-/tmp}" /var/folders -maxdepth 6 -type d -name 'App_*.xcdistributionlogs' 2>/dev/null | sort | tail -1)"
             [ -d "$pasta" ] || { echo "(sem o registro detalhado do Xcode)"; return 0; }
