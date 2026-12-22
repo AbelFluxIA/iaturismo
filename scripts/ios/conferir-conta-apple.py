@@ -90,7 +90,7 @@ def main():
             if ident not in achados:
                 print(f"identificador {ident}: NÃO ENCONTRADO pela chave")
         for ident, bid in achados.items():
-            st2, d2 = pedir(f"/v1/bundleIds/{bid}/profiles?limit=50&fields[profiles]=profileType,profileState,createdDate,expirationDate,profileContent", tok)
+            st2, d2 = pedir(f"/v1/bundleIds/{bid}/profiles?limit=50&fields[profiles]=name,profileType,profileState,expirationDate,profileContent", tok)
             if st2 != 200:
                 print(f"perfis de {ident}: HTTP {st2} · {erros(d2)}")
                 continue
@@ -104,11 +104,16 @@ def main():
                 except Exception:
                     bruto = b""
                 grupo = b"group.br.com.tripsol.sol" in bruto
-                print(f"  perfil {k}: criado {str(at.get('createdDate'))[:10]} · vence {str(at.get('expirationDate'))[:10]} · com o grupo de apps: {'sim' if grupo else 'NÃO'}")
+                nome = str(at.get("name") or "")
+                nome = nome if nome.startswith(("iOS Team", "*[xcode]", "XC ", "iOS Team Store")) else "(nome dado à mão)"
+                gerenciado = b"Managed" in bruto or b"managed" in bruto
+                print(f"  perfil {k}: vence {str(at.get('expirationDate'))[:10]} · com o grupo de apps: {'sim' if grupo else 'NÃO'} · nome: {nome} · certificado gerenciado pela Apple (nuvem): {'sim' if gerenciado else 'não'}")
+                st3, d3 = pedir(f"/v1/profiles/{p['id']}/certificates?fields[certificates]=certificateType&limit=10", tok)
+                print(f"    certificados deste perfil visíveis pela chave: {', '.join(c['attributes'].get('certificateType', '?') for c in d3.get('data', [])) or '(nenhum)'} (HTTP {st3})")
             print(f"perfis de {ident}: {', '.join(f'{k} x{n}' for k, n in sorted(conta.items())) or '(nenhum)'}")
 
     st, _ = pedir("/v1/users?limit=1&fields[users]=roles", tok)
-    print(f"a chave enxerga a lista de pessoas da equipe (só a função Admin enxerga): {'sim' if st == 200 else f'não (HTTP {st})'}")
+    print(f"a chave enxerga a lista de pessoas da equipe: {'sim' if st == 200 else f'não (HTTP {st})'}")
 
     st, d = pedir("/v1/certificates?limit=50&fields[certificates]=certificateType", tok)
     if st != 200:
