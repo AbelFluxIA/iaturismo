@@ -121,6 +121,17 @@ jobs:
           openssl pkey -in "$CHAVE_ARQUIVO" -noout \
             || { echo "A chave da Apple (segredo ASC_KEY_P8) não abre: cole de novo o conteúdo do arquivo .p8."; exit 1; }
           set -o pipefail
+          # Quando a Apple recusa a assinatura, o motivo de verdade fica num registro à parte do Xcode.
+          # Mostra só as linhas do motivo, sem nomes, e-mails nem identificadores (este repositório é público).
+          detalhe_da_apple() {
+            local pasta
+            pasta="$(find "${TMPDIR:-/tmp}" /var/folders -maxdepth 6 -type d -name 'App_*.xcdistributionlogs' 2>/dev/null | sort | tail -1)"
+            [ -d "$pasta" ] || { echo "(sem o registro detalhado do Xcode)"; return 0; }
+            echo "== MOTIVO INFORMADO PELA APPLE (resumo) =="
+            grep -r -h -i -E '"(status|code|title|detail)" *:|Error Domain|forbidden|not allowed|not authorized|unauthorized|does not allow|permission|No profiles|Authentication failed|cloud' "$pasta" 2>/dev/null \
+              | sed -E 's/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+/[e-mail]/g; s/(Apple (Distribution|Development)|iPhone (Distribution|Developer)): [^"()]*/\1: [nome]/g; s/[A-Z0-9]{10}/[id]/g; s/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/[id]/g; s/^[0-9 :.+-]{19,40}//' \
+              | cut -c1-400 | sort | uniq -c | sort -rn | head -40 || true
+          }
           OPCOES="$RUNNER_TEMP/ExportOptions.plist"
           sed -e "s/__EQUIPE__/$EQUIPE_APPLE/" -e "s/__DESTINO__/upload/" scripts/ios/ExportOptions.plist > "$OPCOES"
           # 1) Monta o pacote sem assinar. Assinar aqui exigiria um iPhone cadastrado na conta
@@ -152,7 +163,7 @@ jobs:
             -exportPath "$RUNNER_TEMP/ensaio" -allowProvisioningUpdates \
             -authenticationKeyPath "$CHAVE_ARQUIVO" -authenticationKeyID "$CHAVE_ID" -authenticationKeyIssuerID "$CHAVE_EMISSOR" \
             > "$RUNNER_TEMP/ensaio.log" 2>&1 \
-            || { echo "== ERROS AO ASSINAR (ENSAIO) =="; grep -n -i "error" "$RUNNER_TEMP/ensaio.log" | head -40; tail -40 "$RUNNER_TEMP/ensaio.log"; rm -f "$CHAVE_ARQUIVO"; exit 1; }
+            || { echo "== ERROS AO ASSINAR (ENSAIO) =="; grep -n -i "error" "$RUNNER_TEMP/ensaio.log" | head -40; tail -40 "$RUNNER_TEMP/ensaio.log"; detalhe_da_apple; rm -f "$CHAVE_ARQUIVO"; exit 1; }
           IPA="$(ls "$RUNNER_TEMP"/ensaio/*.ipa | head -1)"
           mkdir -p "$RUNNER_TEMP/aberto" && unzip -q "$IPA" -d "$RUNNER_TEMP/aberto"
           for PECA in App.app App.app/PlugIns/SolWidgetExtension.appex; do
@@ -167,6 +178,6 @@ jobs:
             -exportPath "$RUNNER_TEMP/loja" -allowProvisioningUpdates \
             -authenticationKeyPath "$CHAVE_ARQUIVO" -authenticationKeyID "$CHAVE_ID" -authenticationKeyIssuerID "$CHAVE_EMISSOR" \
             > "$RUNNER_TEMP/envio.log" 2>&1 \
-            || { echo "== ERROS AO ASSINAR E ENVIAR =="; grep -n -i "error" "$RUNNER_TEMP/envio.log" | head -40; tail -40 "$RUNNER_TEMP/envio.log"; rm -f "$CHAVE_ARQUIVO"; exit 1; }
+            || { echo "== ERROS AO ASSINAR E ENVIAR =="; grep -n -i "error" "$RUNNER_TEMP/envio.log" | head -40; tail -40 "$RUNNER_TEMP/envio.log"; detalhe_da_apple; rm -f "$CHAVE_ARQUIVO"; exit 1; }
           tail -15 "$RUNNER_TEMP/envio.log"
           rm -f "$CHAVE_ARQUIVO"
