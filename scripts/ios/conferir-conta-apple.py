@@ -90,15 +90,25 @@ def main():
             if ident not in achados:
                 print(f"identificador {ident}: NÃO ENCONTRADO pela chave")
         for ident, bid in achados.items():
-            st2, d2 = pedir(f"/v1/bundleIds/{bid}/profiles?limit=50&fields[profiles]=profileType,profileState", tok)
+            st2, d2 = pedir(f"/v1/bundleIds/{bid}/profiles?limit=50&fields[profiles]=profileType,profileState,createdDate,expirationDate,profileContent", tok)
             if st2 != 200:
                 print(f"perfis de {ident}: HTTP {st2} · {erros(d2)}")
                 continue
             conta = {}
             for p in d2.get("data", []):
-                k = f"{p['attributes'].get('profileType')}/{p['attributes'].get('profileState')}"
+                at = p["attributes"]
+                k = f"{at.get('profileType')}/{at.get('profileState')}"
                 conta[k] = conta.get(k, 0) + 1
+                try:
+                    bruto = base64.b64decode(at.get("profileContent") or "")
+                except Exception:
+                    bruto = b""
+                grupo = b"group.br.com.tripsol.sol" in bruto
+                print(f"  perfil {k}: criado {str(at.get('createdDate'))[:10]} · vence {str(at.get('expirationDate'))[:10]} · com o grupo de apps: {'sim' if grupo else 'NÃO'}")
             print(f"perfis de {ident}: {', '.join(f'{k} x{n}' for k, n in sorted(conta.items())) or '(nenhum)'}")
+
+    st, _ = pedir("/v1/users?limit=1&fields[users]=roles", tok)
+    print(f"a chave enxerga a lista de pessoas da equipe (só a função Admin enxerga): {'sim' if st == 200 else f'não (HTTP {st})'}")
 
     st, d = pedir("/v1/certificates?limit=50&fields[certificates]=certificateType", tok)
     if st != 200:
