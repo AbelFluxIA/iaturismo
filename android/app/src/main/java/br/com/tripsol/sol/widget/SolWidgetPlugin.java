@@ -16,7 +16,8 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 //   apagarFotos apaga as miniaturas
 //   temWidget   diz se há algum widget da Sol colocado (e quantos)
 // Evento "toque": a pessoa tocou num widget; leva a tela do app a abrir ({ caminho, origem }).
-// O plugin não usa a internet e não pede permissão nenhuma.
+// O plugin não usa a internet e não pede permissão nenhuma. (Quem busca o tempo de agora, sozinho, é o
+// próprio widget na atualização periódica: WidgetTempo.)
 @CapacitorPlugin(name = "SolWidget")
 public class SolWidgetPlugin extends Plugin {
 

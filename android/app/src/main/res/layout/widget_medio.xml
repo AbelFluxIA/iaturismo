@@ -1,9 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Widget médio "Sol": à esquerda o tempo da cidade atual e a linha da próxima cidade/parada; à direita,
-     UMA destas três caixas (o app mostra uma e esconde as outras):
-       widget_foto_area   = foto da viagem, quando o bloco Fotos está ligado e há miniaturas
-       widget_painel      = próxima viagem (contagem) ou próxima parada de hoje
-       widget_figura_area = figura da Sol (conta de menor, blocos desligados, fotos ocultas)
+<!-- Widget médio "Sol", modelo SIMPLES (sem evento próximo a mostrar): à esquerda o tempo da cidade atual
+     e a linha da próxima cidade/parada; à direita a foto, a viagem ou a figura da Sol (widget_medio_direita).
+     Havendo evento dos próximos 7 dias, o app usa o modelo compacto: widget_medio_eventos.
      Os textos escritos aqui são só o exemplo da lista de widgets do celular; ao desenhar, o app troca todos. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
@@ -118,9 +116,7 @@
             android:layout_height="0dp"
             android:layout_weight="1" />
 
-        <!-- LUGAR RESERVADO (RA-WID-09 e RA-WID-19): eventos próximos e a faixa de parceiros entram aqui,
-             acima da linha de atualização, quando o app tiver essas listas. Hoje não tem; por isso o
-             widget não mostra eventos nem afirma "sem eventos". -->
+        <!-- Sem eventos este modelo não diz "sem eventos" (decisão de 21/12): só a linha de atualização. -->
 
         <TextView
             android:id="@+id/widget_rodape"
@@ -133,187 +129,6 @@
             android:textSize="12sp" />
     </LinearLayout>
 
-    <!-- Direita -->
-    <FrameLayout
-        android:id="@+id/widget_direita"
-        android:layout_width="116dp"
-        android:layout_height="match_parent"
-        android:layout_marginTop="8dp"
-        android:layout_marginEnd="8dp"
-        android:layout_marginBottom="8dp">
-
-        <!-- Foto da viagem (só fotos do álbum da própria pessoa; nasce desligado, RA-WID-06 e 07) -->
-        <FrameLayout
-            android:id="@+id/widget_foto_area"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:background="@drawable/widget_foto_fundo"
-            android:clipToOutline="true"
-            android:visibility="gone"
-            tools:targetApi="s">
-
-            <ImageView
-                android:id="@+id/widget_foto"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:contentDescription="@string/widget_cd_foto"
-                android:scaleType="centerCrop" />
-
-            <ImageView
-                android:layout_width="match_parent"
-                android:layout_height="48dp"
-                android:layout_gravity="bottom"
-                android:importantForAccessibility="no"
-                android:scaleType="fitXY"
-                android:src="@drawable/widget_foto_sombra" />
-
-            <TextView
-                android:id="@+id/widget_foto_legenda"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_gravity="bottom"
-                android:ellipsize="end"
-                android:maxLines="2"
-                android:paddingStart="9dp"
-                android:paddingEnd="6dp"
-                android:paddingBottom="7dp"
-                android:textColor="#FFFFFF"
-                android:textSize="12sp"
-                android:textStyle="bold" />
-
-            <!-- Setas: trocam a foto sem abrir o app. Área de toque de 40 x 48; o círculo é só o desenho. -->
-            <FrameLayout
-                android:id="@+id/widget_foto_ant"
-                android:layout_width="40dp"
-                android:layout_height="48dp"
-                android:layout_gravity="start|center_vertical"
-                android:contentDescription="@string/widget_cd_foto_anterior">
-
-                <TextView
-                    android:layout_width="26dp"
-                    android:layout_height="26dp"
-                    android:layout_gravity="center"
-                    android:background="@drawable/widget_seta_fundo"
-                    android:gravity="center"
-                    android:includeFontPadding="false"
-                    android:text="‹"
-                    android:textColor="#0E2F45"
-                    android:textSize="18sp"
-                    android:textStyle="bold" />
-            </FrameLayout>
-
-            <FrameLayout
-                android:id="@+id/widget_foto_prox"
-                android:layout_width="40dp"
-                android:layout_height="48dp"
-                android:layout_gravity="end|center_vertical"
-                android:contentDescription="@string/widget_cd_foto_proxima">
-
-                <TextView
-                    android:layout_width="26dp"
-                    android:layout_height="26dp"
-                    android:layout_gravity="center"
-                    android:background="@drawable/widget_seta_fundo"
-                    android:gravity="center"
-                    android:includeFontPadding="false"
-                    android:text="›"
-                    android:textColor="#0E2F45"
-                    android:textSize="18sp"
-                    android:textStyle="bold" />
-            </FrameLayout>
-        </FrameLayout>
-
-        <!-- Próxima viagem ou próxima parada -->
-        <LinearLayout
-            android:id="@+id/widget_painel"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:background="@drawable/widget_painel_viagem"
-            android:orientation="vertical"
-            android:paddingStart="10dp"
-            android:paddingTop="9dp"
-            android:paddingEnd="8dp"
-            android:paddingBottom="9dp">
-
-            <TextView
-                android:id="@+id/widget_p_rotulo"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:alpha="0.9"
-                android:ellipsize="end"
-                android:maxLines="2"
-                android:text="@string/widget_proxima_viagem"
-                android:textColor="@color/widget_viagem_texto"
-                android:textSize="12sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/widget_p_numero"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:fontFamily="sans-serif-black"
-                android:includeFontPadding="false"
-                android:maxLines="1"
-                android:text="14"
-                android:textColor="@color/widget_viagem_texto"
-                android:textSize="32sp" />
-
-            <TextView
-                android:id="@+id/widget_p_linha"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:maxLines="2"
-                android:text="dias para o seu destino"
-                android:textColor="@color/widget_viagem_texto"
-                android:textSize="12sp"
-                android:textStyle="bold" />
-
-            <FrameLayout
-                android:layout_width="match_parent"
-                android:layout_height="0dp"
-                android:layout_weight="1" />
-
-            <TextView
-                android:id="@+id/widget_p_rodape"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:alpha="0.9"
-                android:ellipsize="end"
-                android:maxLines="2"
-                android:text="dom 18/10 a ter 20/10"
-                android:textColor="@color/widget_viagem_texto"
-                android:textSize="12sp" />
-        </LinearLayout>
-
-        <!-- Figura da Sol -->
-        <LinearLayout
-            android:id="@+id/widget_figura_area"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:background="@drawable/widget_painel_claro"
-            android:gravity="center"
-            android:orientation="vertical"
-            android:padding="8dp"
-            android:visibility="gone">
-
-            <ImageView
-                android:id="@+id/widget_figura"
-                android:layout_width="56dp"
-                android:layout_height="56dp"
-                android:contentDescription="@string/widget_cd_sol"
-                android:src="@drawable/widget_humor_sol" />
-
-            <TextView
-                android:id="@+id/widget_figura_texto"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:ellipsize="end"
-                android:gravity="center"
-                android:maxLines="3"
-                android:textColor="@color/widget_texto2"
-                android:textSize="12sp" />
-        </LinearLayout>
-    </FrameLayout>
+    <!-- Direita: foto, próxima viagem ou a figura da Sol -->
+    <include layout="@layout/widget_medio_direita" />
 </LinearLayout>

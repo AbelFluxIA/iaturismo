@@ -959,11 +959,11 @@ Versão do app: **1.18 (código 20)**, Android e iPhone. O servidor foi atualiza
 | Widget (WID) | Três widgets na tela inicial: tempo, próxima viagem e médio (Android e iPhone) |
 | Telas no desenho do protótipo | Início, conversa, Guia ("Guia ao vivo"), Notificações, Créditos, Segurança, estimativa de gastos, páginas públicas |
 
-**Regras que continuam valendo:** sem a palavra "grátis" até 31/12 (D-326); sem preço nem compra nos apps de loja (D-393); busca de passagens só para maior de idade; o widget não usa a internet e não pede permissão.
+**Regras que continuam valendo:** sem a palavra "grátis" até 31/12 (D-326); sem preço nem compra nos apps de loja (D-393); busca de passagens só para maior de idade; o widget não pede permissão (desde a 1.19 ele busca sozinho só o tempo; ver "Widget: eventos, setas no iPhone e tempo em dia").
 
 **Limites conhecidos desta versão:**
 
-- Widget: sem eventos, promoções, maré e mapa (não existe fonte desses dados no app). No iPhone a foto troca sozinha; não há setas.
+- Widget: sem promoções, maré e mapa (não existe fonte desses dados no app). Eventos e setas no iPhone entraram na 1.19 (ver abaixo).
 - Câmera com visor: vale no navegador e no iPhone. No app Android abre a câmera do aparelho, porque o app não declara a permissão de câmera (decisão de loja).
 - "Usar este roteiro": a conferência usa o horário de funcionamento do Google para o dia e a hora de cada parada. A conferência completa continua sendo feita quando o roteiro é montado.
 - Continuam fora, por dependerem de conta, chave ou decisão: avisos do servidor nos apps de loja (Firebase e chave da Apple), voz, Instagram, login com Google/Apple, venda de roteiros e pontos, situação do voo, menores com responsável, cadastro em 3 passos.
@@ -971,5 +971,28 @@ Versão do app: **1.18 (código 20)**, Android e iPhone. O servidor foi atualiza
 **Para as fichas das lojas (David):** a faixa "Patrocinado" é propaganda. Marcar "contém anúncios" no Google Play e na App Store antes de enviar esta versão para análise.
 
 **iPhone 1.18 (20) foi ao TestFlight sem o widget (20/12).** A assinatura automática da Apple não criou sozinha o grupo de apps que o app e o widget dividem, e o fluxo parou antes de enviar (duas tentativas). A versão seguiu com tudo o mais; no iPhone a tela "Widget da Sol" diz que ele chega numa próxima versão. Para o widget entrar: na conta de desenvolvedor da Apple, criar o grupo `group.br.com.tripsol.sol`, criar o identificador `br.com.tripsol.sol.widget` e ligar "App Groups" nele e no `br.com.tripsol.sol`; depois rodar o fluxo "iPhone" com "widget" marcado, com um número de versão novo (o 20 já foi usado).
+
+## Widget: eventos, setas no iPhone e tempo em dia — versão 1.19 (21), 22/12
+
+Pedido do David de 21/12 (D-550: os widgets de Android e de iPhone vão juntos na mesma leva). O widget já existia nos dois sistemas desde a 1.18; esta versão fecha o que faltava do desenho do protótipo.
+
+| O que mudou | Como ficou |
+|---|---|
+| Eventos próximos (RA-WID-09) | O widget médio mostra até 2 eventos dos próximos 7 dias da cidade do widget ("HOJE 19h", "AMANHÃ", "SÁB 26/12"). Sem evento, fica o modelo sem eventos, com o tempo em destaque e sem aviso de "sem eventos". Evento de hoje sai 1 hora depois de começar. |
+| Toque no evento (RA-WID-03) | Abre a tela nova "Eventos próximos" (`/app/eventos`), com dia, hora, local, resumo e o botão "Ver a página do evento". A Sol não vende ingresso. |
+| De onde vêm os eventos | `GET /api/app/eventos-proximos?cidade=` no servidor da Sol: a mesma busca com fonte conferida que já alimenta os avisos e os roteiros (evento só entra se a página existe, fala dele e cita a data). A busca de uma cidade serve para todo mundo por 24 horas. Por isso há cidade e semana sem evento nenhum no widget. |
+| Configurar widget | Interruptor novo "Eventos próximos" (nasce ligado) e botão para ver os eventos da cidade. |
+| Setas das fotos no iPhone | Do iOS 17 em diante, as setas ‹ › trocam a foto sem abrir o app. No iOS 15 e 16 o sistema não aceita botão em widget: a foto continua trocando sozinha, de meia em meia hora. |
+| Tempo em dia com o app fechado (RA-WID-14) | O widget busca sozinho o tempo de agora, mais ou menos de meia em meia hora (quem decide o momento é o celular). Vai na consulta só a posição aproximada da cidade; nada da conta. Viagem, eventos, fotos e alerta continuam chegando quando a pessoa abre o app. |
+
+**Decisões tomadas onde a regra não fechava:**
+
+- **Conta de menor não vê eventos** (RA-WID-15). A RA-WID-19 diz que menor vê eventos, menos os impróprios para a idade; como a fonte não informa classificação etária, o lado seguro é não mostrar. O servidor também não devolve a lista para conta de menor.
+- **Promoções de parceiros (RA-WID-19) não existem**: não há fonte de ofertas. O interruptor "Promoções de parceiros" do protótipo não aparece.
+- **As linhas não "sobem sozinhas a cada 3 segundos"**: widget de Android e de iPhone não anima sozinho. Ficam 2 linhas fixas, as mais próximas; evento que se repete em vários dias cede o lugar a um evento diferente.
+- **Posição aproximada**: quando a cidade veio da localização do celular, a coordenada guardada no widget tem 1 casa decimal (cerca de 11 km); quando é o centro da cidade, 2 casas. O widget nunca lê a localização nem pede permissão (RA-WID-13).
+- **O preço do evento não aparece no app**: quem informa é a página do evento.
+
+**O que não foi visto em aparelho de verdade:** o desenho do widget com eventos (Android e iPhone), as setas no iPhone e a busca do tempo com o app fechado. No Android o código compila e gera o pacote; no iPhone a conferência é a compilação e as fotos do fluxo do GitHub.
 
 **iPhone (como o widget é montado):** o widget é uma extensão do app (`br.com.tripsol.sol.widget`) que divide com ele o grupo `group.br.com.tripsol.sol`. O projeto do Xcode é ligado por `scripts/ios/ligar-widget.py`. O fluxo "iPhone" do GitHub confere, antes de enviar, que o app e o widget saíram com o grupo; sem isso, nada é enviado.

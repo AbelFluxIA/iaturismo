@@ -6,6 +6,7 @@ import android.appwidget.AppWidgetProviderInfo;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.net.Uri;
 import android.os.Bundle;
@@ -17,6 +18,7 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.text.SimpleDateFormat;
+import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Date;
 import java.util.List;
@@ -28,7 +30,9 @@ import java.util.regex.Pattern;
 import br.com.tripsol.sol.MainActivity;
 import br.com.tripsol.sol.R;
 
-// Desenha os widgets da Sol a partir do retrato guardado (WidgetDados). Não usa a internet.
+// Desenha os widgets da Sol a partir do retrato guardado (WidgetDados). O desenho não usa a internet:
+// quem monta o retrato é o app; só o tempo de agora é buscado pelo próprio widget (WidgetTempo), que
+// troca o número no retrato e manda redesenhar.
 //
 // Ordem do que aparece (igual nos três widgets):
 //   1. sem retrato (ninguém entrou na conta)  → "Entre na Sol"; o toque abre o app (RA-WID-10)
@@ -39,8 +43,10 @@ import br.com.tripsol.sol.R;
 // Os toques abrem a MainActivity levando uma tela do app (só caminhos que começam com "/app/").
 // O widget nunca pede permissão de localização.
 //
-// Lugar reservado: eventos próximos e a faixa de parceiros (RA-WID-09 e RA-WID-19) entram em medio(),
-// logo depois do tempo, quando o retrato trouxer "eventos". Hoje o app não tem essa lista.
+// Eventos próximos (RA-WID-09): o widget médio mostra até 2 eventos dos próximos 7 dias, vindos no
+// retrato ("eventos"), num modelo compacto (widget_medio_eventos). Sem evento a mostrar fica o modelo
+// simples (widget_medio), sem nenhum aviso de "sem eventos". Conta de menor não vê eventos (RA-WID-15).
+// A faixa de parceiros (RA-WID-19) não existe: o app não tem essa lista.
 final class WidgetDesenho {
     static final int TEMPO = 1;
     static final int VIAGEM = 2;
@@ -57,6 +63,7 @@ final class WidgetDesenho {
     private static final String TELA_ROTEIROS = "/app/roteiro";
     private static final String TELA_HOJE = "/app/hoje";
     private static final String TELA_ALBUM = "/app/mural";
+    private static final String TELA_EVENTOS = "/app/eventos";
     private static final String TELA_WIDGET = "/app/v2/widget";
     private static final String TELA_CONFIGURAR = "/app/v2/widget?tela=configurar";
 
@@ -66,11 +73,21 @@ final class WidgetDesenho {
     // Parada que começou há mais tempo que isto já não é "a próxima"
     private static final int TOLERANCIA_PARADA_MIN = 60;
     private static final int LADO_FOTO = 480;
+    // Evento de hoje continua à mostra até este tempo depois de começar
+    private static final int TOLERANCIA_EVENTO_MIN = 60;
+    private static final int EVENTOS_NO_WIDGET = 2;
+    private static final int EVENTOS_LIDOS = 8;
+
+    // Onde preencherTempo escreve: widget pequeno, médio simples ou médio compacto (com eventos)
+    private static final int PEQUENO = 0;
+    private static final int MEDIO_SIMPLES = 1;
+    private static final int MEDIO_COMPACTO = 2;
 
     private static final Class<?>[] CLASSES = { SolWidgetTempo.class, SolWidgetViagem.class, SolWidgetMedio.class };
     private static final int[] TIPOS = { TEMPO, VIAGEM, MEDIO };
     private static final Pattern HORA = Pattern.compile("^(\\d{1,2})[:h](\\d{2})");
     private static final Pattern DATA = Pattern.compile("^\\d{4}-\\d{2}-\\d{2}$");
+    private static final Pattern HORA_DO_EVENTO = Pattern.compile("^(\\d{2}):(\\d{2})$");
 
     private WidgetDesenho() {}
 
@@ -155,13 +172,15 @@ final class WidgetDesenho {
         // Conta de menor: só tempo e alerta severo (RA-WID-15)
         boolean comViagem = !menor && (blocos == null || blocos.optBoolean("viagem", true));
         boolean comFotos = !menor && blocos != null && blocos.optBoolean("fotos", false);
+        // Retrato de app antigo não traz "eventos": fica desligado
+        boolean comEventos = !menor && blocos != null && blocos.optBoolean("eventos", false);
 
         if (tipo == TEMPO) {
             if (!comTempo) {
                 return mensagem(c, c.getString(R.string.widget_tempo_desligado), c.getString(R.string.widget_configurar), TELA_CONFIGURAR, origem);
             }
             RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_tempo);
-            preencherTempo(c, v, d.optJSONObject("tempo"), agora, false);
+            preencherTempo(c, v, d.optJSONObject("tempo"), agora, PEQUENO);
             v.setOnClickPendingIntent(R.id.widget_raiz, abrir(c, TELA_TEMPO, origem));
             return v;
         }
@@ -180,7 +199,7 @@ final class WidgetDesenho {
             return v;
         }
 
-        return medio(c, d, menor, comTempo, comViagem, comFotos, agora, opcoes, origem);
+        return medio(c, d, menor, comTempo, comViagem, comFotos, comEventos, agora, opcoes, origem);
     }
 
     private static RemoteViews mensagem(Context c, String titulo, String texto, String caminho, String origem) {
@@ -212,8 +231,10 @@ final class WidgetDesenho {
     // ─── Tempo ─────────────────────────────────────────────────────────────────────────────────────
 
     // Preenche temperatura, condição, chuva, figura da Sol, cidade e a hora da última atualização.
-    // "medio": no widget médio a cidade tem linha própria; no pequeno ela vai no rodapé, com a hora.
-    private static void preencherTempo(Context c, RemoteViews v, JSONObject t, long agora, boolean medio) {
+    // "modelo": no widget pequeno a cidade vai no rodapé, com a hora; no médio simples a cidade tem linha
+    // própria e a hora fica no rodapé; no médio compacto (com eventos) não há rodapé e a hora vai ao lado
+    // da cidade ("Cabedelo · 17:40").
+    private static void preencherTempo(Context c, RemoteViews v, JSONObject t, long agora, int modelo) {
         boolean noite = ehNoite();
         String cidade = t == null ? "" : texto(t, "cidade", 40);
         double temp = t == null || t.isNull("temp") ? Double.NaN : t.optDouble("temp", Double.NaN);
@@ -221,10 +242,18 @@ final class WidgetDesenho {
         if (Double.isNaN(temp)) {
             // Sem dado da fonte: nenhum número inventado (RA-WID-10)
             v.setViewVisibility(R.id.widget_temp, View.GONE);
+            v.setImageViewResource(R.id.widget_humor, noite ? R.drawable.widget_humor_noite : R.drawable.widget_humor_sol);
+            if (modelo == MEDIO_COMPACTO) {
+                v.setTextViewText(R.id.widget_condicao, c.getString(R.string.widget_sem_dados_linha1));
+                v.setViewVisibility(R.id.widget_chuva, View.VISIBLE);
+                v.setTextViewText(R.id.widget_chuva, c.getString(R.string.widget_sem_dados_linha2));
+                v.setTextViewText(R.id.widget_cidade, cidade.isEmpty() ? c.getString(R.string.widget_tempo_titulo) : cidade);
+                v.setViewVisibility(R.id.widget_cidade_quando, View.GONE);
+                return;
+            }
             v.setViewVisibility(R.id.widget_chuva, View.GONE);
             v.setTextViewText(R.id.widget_condicao, c.getString(R.string.widget_sem_dados));
-            v.setImageViewResource(R.id.widget_humor, noite ? R.drawable.widget_humor_noite : R.drawable.widget_humor_sol);
-            if (medio) {
+            if (modelo == MEDIO_SIMPLES) {
                 v.setTextViewText(R.id.widget_cidade, cidade.isEmpty() ? c.getString(R.string.widget_tempo_titulo) : cidade);
                 v.setViewVisibility(R.id.widget_rodape, View.GONE);
             } else if (cidade.isEmpty()) {
@@ -252,8 +281,18 @@ final class WidgetDesenho {
         long minutos = em > 0 ? (agora - em) / 60000L : -1;
         boolean antigo = minutos >= DADO_ANTIGO_MIN;
         String quando = em <= 0 ? "" : antigo ? haQuanto(c, minutos) : hora(em);
+        if (modelo == MEDIO_COMPACTO) {
+            v.setTextViewText(R.id.widget_cidade, cidade);
+            if (quando.isEmpty()) {
+                v.setViewVisibility(R.id.widget_cidade_quando, View.GONE);
+            } else {
+                v.setViewVisibility(R.id.widget_cidade_quando, View.VISIBLE);
+                v.setTextViewText(R.id.widget_cidade_quando, cidade.isEmpty() ? maiuscula(quando) : " · " + quando);
+            }
+            return;
+        }
         v.setViewVisibility(R.id.widget_rodape, View.VISIBLE);
-        if (medio) {
+        if (modelo == MEDIO_SIMPLES) {
             v.setTextViewText(R.id.widget_cidade, t.optBoolean("ondeEstou", false) && !cidade.isEmpty() ? c.getString(R.string.widget_onde_estou, cidade) : cidade);
             if (quando.isEmpty()) v.setViewVisibility(R.id.widget_rodape, View.GONE);
             else v.setTextViewText(R.id.widget_rodape, antigo ? maiuscula(quando) : c.getString(R.string.widget_atualizado_as, quando));
@@ -434,25 +473,7 @@ final class WidgetDesenho {
 
     // ─── Widget médio ────────────────────────────────────────────────────────────────────────────
 
-    private static RemoteViews medio(Context c, JSONObject d, boolean menor, boolean comTempo, boolean comViagem, boolean comFotos, long agora, Bundle opcoes, String origem) {
-        RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_medio);
-
-        // Esquerda: tempo da cidade atual
-        if (comTempo) {
-            preencherTempo(c, v, d.optJSONObject("tempo"), agora, true);
-            v.setOnClickPendingIntent(R.id.widget_esquerda, abrir(c, TELA_TEMPO, origem));
-        } else {
-            v.setTextViewText(R.id.widget_cidade, c.getString(R.string.widget_tempo_desligado));
-            v.setViewVisibility(R.id.widget_temp, View.GONE);
-            v.setViewVisibility(R.id.widget_chuva, View.GONE);
-            v.setViewVisibility(R.id.widget_rodape, View.GONE);
-            v.setImageViewResource(R.id.widget_humor, humorDoRetrato(d, false));
-            v.setTextViewText(R.id.widget_condicao, c.getString(R.string.widget_configurar));
-            v.setOnClickPendingIntent(R.id.widget_esquerda, abrir(c, TELA_CONFIGURAR, origem));
-        }
-
-        // (Eventos próximos e faixa de parceiros entrariam aqui: ver o lugar reservado em widget_medio.xml)
-
+    private static RemoteViews medio(Context c, JSONObject d, boolean menor, boolean comTempo, boolean comViagem, boolean comFotos, boolean comEventos, long agora, Bundle opcoes, String origem) {
         // Direita: foto (se ligada e houver miniatura); senão a viagem; senão a figura da Sol
         Painel p = comViagem ? painel(c, d) : null;
         List<String[]> fotos = comFotos ? WidgetDados.fotos(c, d) : null;
@@ -476,6 +497,56 @@ final class WidgetDesenho {
         boolean mostraFoto = foto != null;
         boolean mostraPainel = !mostraFoto && p != null;
         boolean mostraFigura = !mostraFoto && !mostraPainel;
+        // Linha "Próx.": só quando a viagem não está no cartão da direita (para não repetir)
+        boolean comPilula = !mostraPainel && p != null && !p.pilula.isEmpty();
+
+        // Eventos dos próximos 7 dias: havendo algum, o lado esquerdo usa o modelo compacto; sem nenhum,
+        // fica o modelo simples de sempre, sem aviso de "sem eventos"
+        List<String[]> eventos = comEventos ? eventos(c, d) : new ArrayList<String[]>();
+        if (eventos.size() > 1 && !cabemDoisEventos(c, opcoes, comPilula)) eventos = eventos.subList(0, 1);
+        boolean compacto = !eventos.isEmpty();
+        RemoteViews v = new RemoteViews(c.getPackageName(), compacto ? R.layout.widget_medio_eventos : R.layout.widget_medio);
+
+        // Esquerda: tempo da cidade atual
+        if (comTempo) {
+            preencherTempo(c, v, d.optJSONObject("tempo"), agora, compacto ? MEDIO_COMPACTO : MEDIO_SIMPLES);
+            v.setOnClickPendingIntent(R.id.widget_esquerda, abrir(c, TELA_TEMPO, origem));
+        } else {
+            v.setTextViewText(R.id.widget_cidade, c.getString(R.string.widget_tempo_desligado));
+            v.setViewVisibility(R.id.widget_temp, View.GONE);
+            v.setImageViewResource(R.id.widget_humor, humorDoRetrato(d, false));
+            if (compacto) {
+                v.setViewVisibility(R.id.widget_cidade_quando, View.GONE);
+                v.setTextViewText(R.id.widget_condicao, c.getString(R.string.widget_configurar_linha1));
+                v.setViewVisibility(R.id.widget_chuva, View.VISIBLE);
+                v.setTextViewText(R.id.widget_chuva, c.getString(R.string.widget_configurar_linha2));
+            } else {
+                v.setViewVisibility(R.id.widget_chuva, View.GONE);
+                v.setViewVisibility(R.id.widget_rodape, View.GONE);
+                v.setTextViewText(R.id.widget_condicao, c.getString(R.string.widget_configurar));
+            }
+            v.setOnClickPendingIntent(R.id.widget_esquerda, abrir(c, TELA_CONFIGURAR, origem));
+        }
+
+        // Eventos (só existem no modelo compacto): rótulo do dia e da hora + nome; o toque abre o evento no app
+        if (compacto) {
+            int[][] linhas = {
+                { R.id.widget_evento1, R.id.widget_evento1_rotulo, R.id.widget_evento1_titulo },
+                { R.id.widget_evento2, R.id.widget_evento2_rotulo, R.id.widget_evento2_titulo },
+            };
+            for (int i = 0; i < linhas.length; i++) {
+                if (i >= eventos.size()) {
+                    v.setViewVisibility(linhas[i][0], View.GONE);
+                    continue;
+                }
+                String[] e = eventos.get(i);
+                v.setViewVisibility(linhas[i][0], View.VISIBLE);
+                v.setTextViewText(linhas[i][1], e[0]);
+                v.setTextViewText(linhas[i][2], e[1]);
+                v.setOnClickPendingIntent(linhas[i][0], abrir(c, e[2], origem));
+            }
+        }
+
         v.setViewVisibility(R.id.widget_foto_area, mostraFoto ? View.VISIBLE : View.GONE);
         v.setViewVisibility(R.id.widget_painel, mostraPainel ? View.VISIBLE : View.GONE);
         v.setViewVisibility(R.id.widget_figura_area, mostraFigura ? View.VISIBLE : View.GONE);
@@ -513,14 +584,88 @@ final class WidgetDesenho {
             v.setOnClickPendingIntent(R.id.widget_figura_area, abrir(c, caminho, origem));
         }
 
-        // Linha "Próx.": só quando a viagem não está no cartão da direita (para não repetir)
-        boolean comPilula = !mostraPainel && p != null && !p.pilula.isEmpty();
         v.setViewVisibility(R.id.widget_prox, comPilula ? View.VISIBLE : View.GONE);
         if (comPilula) {
             v.setTextViewText(R.id.widget_prox, p.pilula + "  ›");
             v.setOnClickPendingIntent(R.id.widget_prox, abrir(c, p.caminho, origem));
         }
         return v;
+    }
+
+    // ─── Eventos próximos (RA-WID-09) ────────────────────────────────────────────────────────────
+
+    // Os eventos que o widget médio mostra agora: cada item é { rótulo ("HOJE 19h"), nome, tela do app }.
+    // Ficam os que caem de hoje até daqui a 6 dias (pela data do celular), na ordem em que o app mandou;
+    // evento de hoje com hora sai 60 minutos depois de começar; sem hora, fica o dia todo. No máximo 2.
+    // Entrada fora do combinado (sem nome, data ou hora que não são data e hora) é ignorada.
+    private static List<String[]> eventos(Context c, JSONObject d) {
+        List<String[]> lista = new ArrayList<>();
+        JSONArray eventos = d.optJSONArray("eventos");
+        if (eventos == null) return lista;
+        long diaHoje = dia(hoje());
+        if (diaHoje < 0) return lista;
+        Calendar agora = Calendar.getInstance();
+        int minutosAgora = agora.get(Calendar.HOUR_OF_DAY) * 60 + agora.get(Calendar.MINUTE);
+        String[] semana = c.getResources().getStringArray(R.array.widget_dias_da_semana);
+
+        for (int i = 0; i < eventos.length() && i < EVENTOS_LIDOS && lista.size() < EVENTOS_NO_WIDGET; i++) {
+            JSONObject e = eventos.optJSONObject(i);
+            if (e == null) continue;
+            String data = texto(e, "dia", 12);
+            long diaDoEvento = dia(data);
+            if (diaDoEvento < diaHoje || diaDoEvento > diaHoje + 6) continue;
+            String nome = texto(e, "titulo", 60);
+            if (nome.isEmpty()) continue;
+
+            String hora = texto(e, "hora", 12);
+            int h = -1;
+            int min = 0;
+            if (!hora.isEmpty()) {
+                Matcher m = HORA_DO_EVENTO.matcher(hora);
+                if (!m.matches()) continue;
+                h = Integer.parseInt(m.group(1));
+                min = Integer.parseInt(m.group(2));
+                if (h > 23 || min > 59) continue;
+            }
+            if (diaDoEvento == diaHoje && h >= 0 && h * 60 + min < minutosAgora - TOLERANCIA_EVENTO_MIN) continue;
+
+            String rotulo;
+            if (diaDoEvento == diaHoje) {
+                rotulo = c.getString(R.string.widget_evento_hoje);
+            } else if (diaDoEvento == diaHoje + 1) {
+                rotulo = c.getString(R.string.widget_evento_amanha);
+            } else {
+                // 1º de janeiro de 1970 (dia 0) foi uma quinta-feira; a lista começa no domingo
+                int diaDaSemana = (int) ((diaDoEvento + 4) % 7);
+                String nomeDoDia = semana.length == 7 ? semana[diaDaSemana] + " " : "";
+                rotulo = nomeDoDia + data.substring(8, 10) + "/" + data.substring(5, 7);
+            }
+            if (h >= 0) rotulo += " " + h + "h" + (min == 0 ? "" : String.format(Locale.US, "%02d", min));
+
+            String caminho = texto(e, "caminho", 200);
+            lista.add(new String[] { rotulo, nome, caminhoValido(caminho) ? caminho : TELA_EVENTOS });
+        }
+        return lista;
+    }
+
+    // O widget médio não cresce: as 2 linhas de evento só entram se couberem na altura que o celular
+    // informou para ele (com letra aumentada nas configurações do celular pode caber só 1). Conta do modelo
+    // compacto, em dp: 16 de margens + (14 cidade + 26 tempo + 20 "Próx." + 15 por evento) x tamanho da letra.
+    // Sem a altura informada, mostra as 2.
+    private static boolean cabemDoisEventos(Context c, Bundle opcoes, boolean comPilula) {
+        try {
+            if (opcoes == null) return true;
+            Configuration conf = c.getResources().getConfiguration();
+            boolean deitado = conf.orientation == Configuration.ORIENTATION_LANDSCAPE;
+            // Em pé o widget tem a largura mínima e a altura máxima informadas; deitado, o contrário
+            int altura = opcoes.getInt(deitado ? AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT : AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0);
+            if (altura <= 0) return true;
+            float letra = Math.max(1f, conf.fontScale);
+            float precisa = 16f + (14f + 26f + (comPilula ? 20f : 0f) + 2 * 15f) * letra;
+            return altura >= precisa;
+        } catch (Exception e) {
+            return true;
+        }
     }
 
     // ─── Toques ────────────────────────────────────────────────────────────────────────────────

@@ -1,8 +1,10 @@
+import AppIntents
 import SwiftUI
 import UIKit
 import WidgetKit
 
-// Desenha os widgets da Sol no iPhone a partir do retrato guardado (SolWidgetDados). Não usa a internet.
+// Desenha os widgets da Sol no iPhone a partir do retrato guardado (SolWidgetDados). O desenho não usa
+// a internet; quem renova o tempo, de meia em meia hora, é o provedor (SolProvedor, com SolTempoRede).
 //
 // Ordem do que aparece (igual nos três widgets e igual ao Android):
 //   1. sem retrato (ninguém entrou na conta)  → "Entre na Sol"; o toque abre o app
@@ -10,10 +12,14 @@ import WidgetKit
 //   3. o conteúdo normal do widget; bloco sem dado → "Não há dados disponíveis"; dado antigo →
 //      o último dado com "atualizado há <tempo>"
 //
+// Widget médio: à esquerda o tempo, a linha "Próx." e até 2 eventos dos próximos 7 dias; sem evento, o
+// modelo simples (sem nenhum aviso de "sem eventos"). À direita, a foto da viagem.
+//
 // Os toques abrem o app levando uma tela (só caminhos que começam com "/app/").
 // O widget nunca pede permissão de localização.
 //
-// Diferença para o Android: no iPhone a foto do widget médio troca sozinha a cada meia hora (não há setas).
+// Fotos do widget médio: trocam sozinhas a cada meia hora. Do iOS 17 em diante há as setas ‹ › sobre a
+// foto, que trocam na hora sem abrir o app; no iOS 15 e 16 o sistema não permite botão no widget.
 
 // ─── Tipos e telas ───────────────────────────────────────────────────────────────────────────
 
@@ -35,6 +41,7 @@ enum SolTelas {
     static let roteiros = "/app/roteiro"
     static let hoje = "/app/hoje"
     static let album = "/app/mural"
+    static let eventos = "/app/eventos"
     static let widget = "/app/v2/widget"
     static let configurar = "/app/v2/widget?tela=configurar"
 }
@@ -52,6 +59,16 @@ struct SolTempoTexto {
     var humor = SolHumor.sol
     var cidade = ""     // linha própria no widget médio
     var rodape = ""
+    // Só no widget médio com eventos (modelo compacto): a cidade sem "onde você está" e a hora da
+    // última atualização em poucas letras ("17:40" ou "há 2 h"), para caberem na mesma linha
+    var cidadeCurta = ""
+    var quando = ""
+}
+
+struct SolEventoTexto {
+    var rotulo = ""     // "HOJE 19h", "AMANHÃ", "SÁB 26/12 19h30"
+    var titulo = ""
+    var caminho = SolTelas.eventos
 }
 
 struct SolPainel {
@@ -70,6 +87,10 @@ struct SolMedio {
     var painel: SolPainel?
     var foto: UIImage?
     var legenda = ""
+    /// Quantas fotos há no carrossel (as setas só aparecem com mais de uma)
+    var quantasFotos = 0
+    /// Até 2 eventos dos próximos 7 dias; vazio = modelo simples
+    var eventos: [SolEventoTexto] = []
     var ocultarFotosNoBloqueio = true
     var humorDaFigura = SolHumor.sol
     var fraseDaFigura = ""
@@ -138,6 +159,7 @@ enum SolDesenho {
             } else {
                 var t = SolTempoTexto()
                 t.cidade = "Tempo desligado"
+                t.cidadeCurta = "Tempo desligado"
                 t.condicao = "Toque para configurar"
                 t.humor = humor(0, noite: ehNoite(agora))
                 m.tempo = t
@@ -149,7 +171,9 @@ enum SolDesenho {
             if comFotos {
                 m.foto = entrada.foto
                 m.legenda = entrada.legenda
+                m.quantasFotos = entrada.fotosNoCelular
             }
+            m.eventos = eventos(d, agora: agora)
             m.humorDaFigura = humorDoRetrato(d, comTempo: comTempo, agora: agora)
             if d.menor {
                 m.fraseDaFigura = "Só tempo e alertas"
@@ -176,6 +200,7 @@ enum SolDesenho {
             r.humor = noite ? .noite : .sol
             if medio {
                 r.cidade = cidade.isEmpty ? "Tempo" : cidade
+                r.cidadeCurta = r.cidade
             } else {
                 r.rodape = cidade
             }
@@ -193,12 +218,14 @@ enum SolDesenho {
         let agoraMs = agora.timeIntervalSince1970 * 1000
         let minutos = tempo.em > 0 ? ((agoraMs - tempo.em) / 60000).rounded(.down) : -1
         let antigo = minutos >= dadoAntigoMin
-        let quando = tempo.em <= 0 ? "" : antigo ? haQuanto(minutos) : hora(tempo.em)
+        let quando = tempo.em <= 0 ? "" : antigo ? "atualizado \(haQuanto(minutos))" : hora(tempo.em)
         if medio {
             r.cidade = tempo.ondeEstou && !cidade.isEmpty ? "\(cidade) · onde você está" : cidade
             if !quando.isEmpty {
                 r.rodape = antigo ? maiuscula(quando) : "Atualizado às \(quando)"
             }
+            r.cidadeCurta = cidade
+            r.quando = tempo.em <= 0 ? "" : antigo ? haQuanto(minutos) : hora(tempo.em)
         } else {
             r.rodape = cidade.isEmpty ? quando : quando.isEmpty ? cidade : "\(cidade) · \(quando)"
         }
@@ -241,12 +268,67 @@ enum SolDesenho {
         return humor(tipoTempo, noite: ehNoite(agora))
     }
 
+    // "há 2 h", "há 3 dias"
     private static func haQuanto(_ minutos: Double) -> String {
         if minutos < 24 * 60 {
-            return "atualizado há \(max(1, SolLeitura.inteiro((minutos / 60).rounded()))) h"
+            return "há \(max(1, SolLeitura.inteiro((minutos / 60).rounded()))) h"
         }
         let dias = SolLeitura.inteiro((minutos / (24 * 60)).rounded(.down))
-        return dias <= 1 ? "atualizado há 1 dia" : "atualizado há \(dias) dias"
+        return dias <= 1 ? "há 1 dia" : "há \(dias) dias"
+    }
+
+    // ─── Eventos próximos (widget médio) ─────────────────────────────────────────────────────
+
+    // Quantos dias à frente o widget mostra (hoje + 6 = 7 dias) e por quanto tempo depois do começo
+    // um evento de hoje ainda aparece
+    private static let diasDeEventos = 6
+    private static let eventoComecadoMin = 60
+    private static let maxEventosNaTela = 2
+
+    // Os 2 primeiros eventos que ainda valem, na ordem em que o app mandou. Conta de menor não vê
+    // eventos. Lista vazia = o widget fica no modelo simples, sem aviso de "sem eventos".
+    static func eventos(_ d: SolRetrato, agora: Date) -> [SolEventoTexto] {
+        if d.menor || !d.blocoEventos || d.eventos.isEmpty { return [] }
+        let diaHoje = dia(SolLeitura.dataISO(agora))
+        if diaHoje < 0 { return [] }
+        let c = SolLeitura.calendario.dateComponents([.hour, .minute], from: agora)
+        let minutosAgora = (c.hour ?? 0) * 60 + (c.minute ?? 0)
+
+        var lista: [SolEventoTexto] = []
+        for e in d.eventos {
+            if lista.count >= maxEventosNaTela { break }
+            let diaDoEvento = dia(e.dia)
+            if e.titulo.isEmpty || diaDoEvento < diaHoje || diaDoEvento > diaHoje + diasDeEventos { continue }
+            let hm = horaDaParada(e.hora)
+            if diaDoEvento == diaHoje, let hm = hm, hm.hora * 60 + hm.minuto + eventoComecadoMin < minutosAgora { continue }
+
+            var texto = SolEventoTexto()
+            texto.rotulo = rotuloDoEvento(e, faltam: diaDoEvento - diaHoje, diaDoEvento: diaDoEvento, hm: hm)
+            texto.titulo = e.titulo
+            texto.caminho = SolWidgetDados.caminhoValido(e.caminho) ? e.caminho : SolTelas.eventos
+            lista.append(texto)
+        }
+        return lista
+    }
+
+    // "HOJE 19h", "AMANHÃ 19h30", "SÁB 26/12"
+    private static func rotuloDoEvento(_ e: SolEvento, faltam: Int, diaDoEvento: Int, hm: HoraMinuto?) -> String {
+        var rotulo: String
+        if faltam == 0 {
+            rotulo = "HOJE"
+        } else if faltam == 1 {
+            rotulo = "AMANHÃ"
+        } else {
+            // O dia 0 da contagem (01/01/1970) foi uma quinta-feira
+            let nomes = ["DOM", "SEG", "TER", "QUA", "QUI", "SEX", "SÁB"]
+            let semana = nomes[((diaDoEvento + 4) % 7 + 7) % 7]
+            let partes = e.dia.split(separator: "-")
+            rotulo = partes.count == 3 ? "\(semana) \(partes[2])/\(partes[1])" : semana
+        }
+        if let hm = hm, hm.hora <= 23, hm.minuto <= 59 {
+            rotulo += hm.minuto == 0 ? " \(hm.hora)h" : String(format: " %dh%02d", hm.hora, hm.minuto)
+        }
+        return rotulo
     }
 
     // ─── Próxima viagem e próxima parada ─────────────────────────────────────────────────────
@@ -394,9 +476,12 @@ struct SolEntrada: TimelineEntry {
     let fotosNoCelular: Int
 }
 
-// O widget não busca nada: só relê o retrato guardado. Deixa prontos os desenhos das próximas
-// 24 horas, de meia em meia hora (para "atualizado há ...", o dia/noite e a próxima parada continuarem
-// certos), e os das próximas viradas de dia (para a contagem "faltam N dias").
+// Relê o retrato guardado e deixa prontos os desenhos das próximas 24 horas, de meia em meia hora
+// (para "atualizado há ...", o dia/noite, a próxima parada e os eventos continuarem certos), e os das
+// próximas viradas de dia (para a contagem "faltam N dias").
+// Antes disso, nos widgets que mostram o tempo, renova o tempo quando ele está velho (SolTempoRede):
+// é a única coisa que o widget busca na internet. Com a posição da cidade no retrato, o iPhone é
+// chamado a recarregar em cerca de meia hora; os desenhos já prontos valem se ele atrasar.
 struct SolProvedor: TimelineProvider {
     let tipo: SolTipo
 
@@ -423,10 +508,38 @@ struct SolProvedor: TimelineProvider {
     func getTimeline(in context: Context, completion: @escaping (Timeline<SolEntrada>) -> Void) {
         let agora = Date()
         guard let retrato = SolWidgetDados.ler() else {
+            SolWidgetDados.esquecerAjustes()
+            completion(linhaDoTempo(nil, agora: agora, novaTentativaEm: nil))
+            return
+        }
+
+        // O widget "Próxima viagem" não mostra o tempo: nunca usa a internet
+        let velho = tipo != .viagem && SolTempoRede.vencido(retrato, agora: agora)
+        if !velho {
+            completion(linhaDoTempo(retrato, agora: agora, novaTentativaEm: nil))
+            return
+        }
+        // Seta da foto tocada agora: troca a foto na hora e deixa o tempo para daqui a pouco
+        if SolWidgetDados.setaTocadaHaPouco(agora) {
+            completion(linhaDoTempo(retrato, agora: agora, novaTentativaEm: 3 * 60))
+            return
+        }
+
+        let provedor = self
+        let nome = tipo == .tempo ? SolWidgetDados.tipoTempo : SolWidgetDados.tipoMedio
+        SolTempoRede.renovar(retrato, tipo: nome) { deuCerto in
+            // Relê: o retrato pode ter mudado (ou sumido, se a pessoa saiu da conta) durante a busca
+            let depois = Date()
+            completion(provedor.linhaDoTempo(SolWidgetDados.ler(), agora: depois, novaTentativaEm: deuCerto ? nil : 15 * 60))
+        }
+    }
+
+    // "novaTentativaEm": o tempo está velho e não foi renovado agora; pede nova recarga nesse prazo (s)
+    private func linhaDoTempo(_ lido: SolRetrato?, agora: Date, novaTentativaEm: TimeInterval?) -> Timeline<SolEntrada> {
+        guard let retrato = lido else {
             // Ninguém entrou na conta: o app pede novo desenho quando alguém entrar
             let unica = SolEntrada(date: agora, retrato: nil, foto: nil, legenda: "", fotosNoCelular: 0)
-            completion(Timeline(entries: [unica], policy: .after(agora.addingTimeInterval(6 * 3600))))
-            return
+            return Timeline(entries: [unica], policy: .after(agora.addingTimeInterval(6 * 3600)))
         }
 
         var momentos: [TimeInterval] = []
@@ -449,6 +562,14 @@ struct SolProvedor: TimelineProvider {
         if let alerta = retrato.alerta, alerta.ate.isFinite {
             momentos.append(alerta.ate / 1000 + 1)
         }
+        // Evento com hora sai do widget 1 hora depois de começar
+        if tipo == .medio, retrato.blocoEventos, !retrato.menor {
+            for evento in retrato.eventos {
+                if let comeco = SolLeitura.instante(dia: evento.dia, hora: evento.hora) {
+                    momentos.append(comeco.timeIntervalSince1970 + 3600 + 60)
+                }
+            }
+        }
 
         let agoraS = agora.timeIntervalSince1970
         var datas: [Date] = [agora]
@@ -458,7 +579,18 @@ struct SolProvedor: TimelineProvider {
             datas.append(Date(timeIntervalSince1970: momento))
             ultimo = momento
         }
-        completion(Timeline(entries: entradas(retrato, datas: datas), policy: .after(Date(timeIntervalSince1970: fim))))
+
+        // Quando o iPhone deve recarregar: sem a posição da cidade, só no fim dos desenhos prontos; com
+        // ela, quando o tempo completar meia hora (no mínimo daqui a 5 minutos, no máximo daqui a 30)
+        var recarga = fim
+        if tipo != .viagem, retrato.blocoTempo, let tempo = retrato.tempo, tempo.temCoordenadas {
+            if let prazo = novaTentativaEm {
+                recarga = agoraS + prazo
+            } else {
+                recarga = min(max(tempo.em / 1000 + SolProvedor.meiaHora, agoraS + 300), agoraS + SolProvedor.meiaHora)
+            }
+        }
+        return Timeline(entries: entradas(retrato, datas: datas), policy: .after(Date(timeIntervalSince1970: recarga)))
     }
 
     // Um desenho por momento. As fotos são abertas uma vez só e reaproveitadas.
@@ -467,6 +599,8 @@ struct SolProvedor: TimelineProvider {
         if tipo == .medio, let r = retrato, !r.menor, r.blocoFotos {
             fotos = SolWidgetDados.fotosNoCelular(r)
         }
+        // As setas ‹ › andam a partir da "foto da vez"
+        let passo = fotos.count > 1 ? SolWidgetDados.passoDaFoto() : 0
         var abertas: [String: UIImage] = [:]
         var falharam = Set<String>()
 
@@ -477,7 +611,7 @@ struct SolProvedor: TimelineProvider {
             if !fotos.isEmpty {
                 // A foto muda a cada meia hora, dando a volta no fim da lista
                 let vez = SolLeitura.inteiro((data.timeIntervalSince1970 / SolProvedor.meiaHora).rounded(.down))
-                let primeira = ((vez % fotos.count) + fotos.count) % fotos.count
+                let primeira = (((vez % fotos.count) + passo) % fotos.count + fotos.count) % fotos.count
                 for k in 0..<fotos.count {
                     let f = fotos[(primeira + k) % fotos.count]
                     if falharam.contains(f.arquivo) { continue }
@@ -775,8 +909,9 @@ private struct SolVisaoPainel: View {
     }
 }
 
-// Widget médio: à esquerda o tempo da cidade atual e a linha da próxima cidade/parada; à direita,
-// a foto da viagem, ou a próxima viagem, ou a figura da Sol
+// Widget médio: à esquerda o tempo da cidade atual, a linha da próxima cidade/parada e, quando há,
+// até 2 eventos dos próximos 7 dias; à direita, a foto da viagem (com as setas ‹ ›), ou a próxima
+// viagem, ou a figura da Sol
 private struct SolVisaoMedio: View {
     let m: SolMedio
     let origem: String
@@ -799,7 +934,114 @@ private struct SolVisaoMedio: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
+    @ViewBuilder
     private var esquerda: some View {
+        if m.eventos.isEmpty {
+            esquerdaSimples
+        } else {
+            esquerdaComEventos
+        }
+    }
+
+    // Modelo compacto (há eventos): tudo um pouco menor, a hora da atualização ao lado da cidade e
+    // os eventos embaixo. Cabe no widget médio do menor iPhone (141 pt de altura).
+    private var esquerdaComEventos: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            linhaDaCidade
+            HStack(alignment: .center, spacing: 5) {
+                if !m.tempo.temp.isEmpty {
+                    Text(m.tempo.temp)
+                        .font(solFonte(26, .black))
+                        .foregroundColor(cores.texto)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                }
+                SolFigura(humor: m.tempo.humor, lado: 24)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(m.tempo.condicao)
+                        .font(solFonte(12, .bold))
+                        .foregroundColor(cores.texto)
+                        .lineLimit(m.tempo.chuva.isEmpty ? 2 : 1)
+                        .minimumScaleFactor(0.7)
+                    if !m.tempo.chuva.isEmpty {
+                        Text(m.tempo.chuva)
+                            .font(solFonte(11, .bold))
+                            .foregroundColor(cores.texto2)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                    }
+                }
+                Spacer(minLength: 0)
+            }
+            .frame(height: 32)
+            .padding(.top, 1)
+
+            if !pilula.isEmpty {
+                linhaProxima(altura: 24)
+                    .padding(.top, 3)
+            }
+
+            Spacer(minLength: 2)
+
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(0..<m.eventos.count, id: \.self) { i in
+                    linhaDoEvento(m.eventos[i])
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .padding(EdgeInsets(top: 8, leading: 14, bottom: 7, trailing: 8))
+    }
+
+    // "Cabedelo · 17:40" (a cidade em destaque; a hora da última atualização mais discreta)
+    private var linhaDaCidade: some View {
+        let cidade = m.tempo.cidadeCurta.isEmpty ? m.tempo.cidade : m.tempo.cidadeCurta
+        let quando = m.tempo.quando.isEmpty ? "" : (cidade.isEmpty ? m.tempo.quando : " · \(m.tempo.quando)")
+        return (Text(cidade).font(solFonte(12, .bold)).foregroundColor(cores.texto)
+            + Text(quando).font(solFonte(11)).foregroundColor(cores.texto2))
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+    }
+
+    // Um evento: "HOJE 19h" em destaque e o nome. O toque abre o evento no app.
+    private func linhaDoEvento(_ e: SolEventoTexto) -> some View {
+        Link(destination: SolWidgetDados.endereco(e.caminho, origem: origem)) {
+            HStack(alignment: .center, spacing: 4) {
+                Text(e.rotulo)
+                    .font(solFonte(10, .heavy))
+                    .foregroundColor(cores.destaque)
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
+                Text(e.titulo)
+                    .font(solFonte(12, .semibold))
+                    .foregroundColor(cores.texto)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                Spacer(minLength: 0)
+            }
+            .frame(maxWidth: .infinity, minHeight: 18, maxHeight: 18, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .accessibilityLabel(Text("Evento: \(e.rotulo), \(e.titulo). Toque para abrir"))
+    }
+
+    // Próxima cidade (ou, em viagem, a próxima parada). O toque abre o roteiro.
+    private func linhaProxima(altura: CGFloat) -> some View {
+        Link(destination: SolWidgetDados.endereco(m.painel?.caminho ?? SolTelas.roteiros, origem: origem)) {
+            Text("\(pilula)  ›")
+                .font(solFonte(12, .bold))
+                .foregroundColor(cores.texto)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .padding(.horizontal, 8)
+                .frame(maxWidth: .infinity, minHeight: altura, alignment: .leading)
+                .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(cores.painel))
+                .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(cores.linha, lineWidth: 1))
+        }
+    }
+
+    // Modelo simples (sem eventos): o desenho de sempre
+    private var esquerdaSimples: some View {
         VStack(alignment: .leading, spacing: 0) {
             if !m.tempo.cidade.isEmpty {
                 Text(m.tempo.cidade)
@@ -835,20 +1077,9 @@ private struct SolVisaoMedio: View {
             }
             .padding(.top, 3)
 
-            // Próxima cidade (ou, em viagem, a próxima parada). O toque abre o roteiro.
             if !pilula.isEmpty {
-                Link(destination: SolWidgetDados.endereco(m.painel?.caminho ?? SolTelas.roteiros, origem: origem)) {
-                    Text("\(pilula)  ›")
-                        .font(solFonte(12, .bold))
-                        .foregroundColor(cores.texto)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
-                        .padding(.horizontal, 8)
-                        .frame(maxWidth: .infinity, minHeight: 28, alignment: .leading)
-                        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(cores.painel))
-                        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(cores.linha, lineWidth: 1))
-                }
-                .padding(.top, 5)
+                linhaProxima(altura: 28)
+                    .padding(.top, 5)
             }
 
             Spacer(minLength: 0)
@@ -868,8 +1099,14 @@ private struct SolVisaoMedio: View {
     @ViewBuilder
     private var direita: some View {
         if mostraFoto, let foto = m.foto {
-            Link(destination: SolWidgetDados.endereco(SolTelas.album, origem: origem)) {
-                SolVisaoFoto(foto: foto, legenda: m.legenda, sensivel: m.ocultarFotosNoBloqueio)
+            ZStack {
+                Link(destination: SolWidgetDados.endereco(SolTelas.album, origem: origem)) {
+                    SolVisaoFoto(foto: foto, legenda: m.legenda, sensivel: m.ocultarFotosNoBloqueio)
+                }
+                // Setas ‹ ›: só com mais de uma foto (com a foto oculta no bloqueio este ramo nem aparece)
+                if m.quantasFotos > 1 {
+                    SolSetas()
+                }
             }
         } else if mostraPainel, let p = m.painel {
             Link(destination: SolWidgetDados.endereco(p.caminho, origem: origem)) {
@@ -944,6 +1181,82 @@ private struct SolVisaoFoto: View {
                 .resizable()
                 .aspectRatio(contentMode: .fill)
         }
+    }
+}
+
+// ─── Setas da foto (do iOS 17 em diante) ──────────────────────────────────────────────────────
+// O iPhone só aceita botão dentro de widget a partir do iOS 17. Cada seta chama uma ação pequena, que
+// roda sem abrir o app: guarda "uma foto para a frente" (ou para trás) e o widget é redesenhado.
+// No iOS 15 e 16 não há setas: a foto continua trocando sozinha.
+
+private struct SolSetas: View {
+    var body: some View {
+        if #available(iOS 17.0, *) {
+            SolSetasDaFoto()
+        } else {
+            EmptyView()
+        }
+    }
+}
+
+@available(iOS 17.0, *)
+private struct SolSetasDaFoto: View {
+    var body: some View {
+        HStack(alignment: .center, spacing: 0) {
+            Button(intent: SolFotoAnteriorIntent()) {
+                SolSeta(simbolo: "chevron.left")
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text("Foto anterior"))
+            Spacer(minLength: 0)
+            Button(intent: SolProximaFotoIntent()) {
+                SolSeta(simbolo: "chevron.right")
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text("Próxima foto"))
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+    }
+}
+
+// A bolinha escura com a seta; a área de toque é maior que o desenho (32 x 44)
+private struct SolSeta: View {
+    let simbolo: String
+
+    var body: some View {
+        Image(systemName: simbolo)
+            .font(Font.system(size: 11, weight: .bold))
+            .foregroundColor(.white)
+            .frame(width: 22, height: 22)
+            .background(Circle().fill(Color.black.opacity(0.45)))
+            .frame(width: 32, height: 44)
+            .contentShape(Rectangle())
+    }
+}
+
+@available(iOS 17.0, *)
+struct SolProximaFotoIntent: AppIntent {
+    static var title: LocalizedStringResource = "Próxima foto"
+    static var description = IntentDescription("Mostra a próxima foto no widget da Sol.")
+    static var isDiscoverable: Bool = false
+
+    func perform() async throws -> some IntentResult {
+        SolWidgetDados.andarFoto(1)
+        WidgetCenter.shared.reloadTimelines(ofKind: SolWidgetDados.tipoMedio)
+        return .result()
+    }
+}
+
+@available(iOS 17.0, *)
+struct SolFotoAnteriorIntent: AppIntent {
+    static var title: LocalizedStringResource = "Foto anterior"
+    static var description = IntentDescription("Mostra a foto anterior no widget da Sol.")
+    static var isDiscoverable: Bool = false
+
+    func perform() async throws -> some IntentResult {
+        SolWidgetDados.andarFoto(-1)
+        WidgetCenter.shared.reloadTimelines(ofKind: SolWidgetDados.tipoMedio)
+        return .result()
     }
 }
 

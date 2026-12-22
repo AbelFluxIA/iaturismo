@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Widget médio "Sol · Tempo e viagem" (4 x 2).
-     updatePeriodMillis de 30 minutos (o mínimo do Android, RA-WID-14): só redesenha com o que está guardado
-     no celular, para o "atualizado há ..." continuar verdadeiro. O widget não usa a internet.
+     updatePeriodMillis de 30 minutos (o mínimo do Android, RA-WID-14): redesenha com o que está guardado
+     no celular e, se o tempo guardado já tem mais de 25 minutos, busca só o tempo de agora (WidgetTempo).
      Só na tela inicial (home_screen). targetCell*, previewLayout e description valem do Android 12 em diante;
      nos anteriores o celular usa minWidth/minHeight e mostra o ícone do app na lista de widgets. -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"

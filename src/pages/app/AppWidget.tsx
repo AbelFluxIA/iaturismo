@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Check } from "lucide-react";
-import { useClientAuth } from "@/contexts/ClientAuthContext";
+import { API_URL, useClientAuth } from "@/contexts/ClientAuthContext";
 import { useFeitas, useRoteiro, useViagens } from "@/contexts/ViagensContext";
 import { useAlbum } from "@/components/app/Album";
 import { Aviso, TituloSecao, TopBar, btnPrimario, btnSecundario, cartao } from "@/components/app/ui";
@@ -10,9 +10,9 @@ import { geocode, tempoAgora } from "@/lib/geo";
 import { plataforma } from "@/lib/nativo";
 import { parseItinerary, situacao } from "@/lib/roteiro";
 import {
-  WIDGET_MUDOU, alertaSeveroDosAvisos, aoTocarNoWidget, apagarFotosDoWidget, atualizarWidget, avisosEmMaosDoWidget, cidadeCurta, cidadeParaOWidget,
-  contaDeMenor, gravarConfigDoWidget, lerConfigDoWidget, montarDadosDoWidget, sincronizarFotosDoWidget, temWidget, tempoParaOWidget, ultimoDoWidget,
-  widgetDisponivel, type ConfigDoWidget, type FotoDoWidget, type TempoDoWidget,
+  WIDGET_MUDOU, alertaSeveroDosAvisos, aoTocarNoWidget, apagarFotosDoWidget, atualizarWidget, avisosEmMaosDoWidget, buscarEventosProximos, cidadeCurta,
+  cidadeParaOWidget, contaDeMenor, coordAproximada, eventosGuardados, eventosParaOWidget, gravarConfigDoWidget, lerConfigDoWidget, montarDadosDoWidget,
+  sincronizarFotosDoWidget, temWidget, tempoParaOWidget, ultimoDoWidget, widgetDisponivel, type ConfigDoWidget, type FotoDoWidget, type TempoDoWidget,
 } from "@/lib/widget";
 
 // V2 · WID: Widget da Sol na tela inicial do celular (telas V2_Widgets e V2_WidgetConfig do protótipo).
@@ -22,12 +22,17 @@ import {
 // O widget existe nos apps de Android e de iPhone. No navegador a página diz isso com clareza.
 //
 // Este arquivo também traz o WidgetDaSol: peça sem tela, montada no layout do app, que mantém o widget
-// do celular em dia com o que o app já tem (tempo, próxima viagem, paradas de hoje, alerta severo, fotos).
+// do celular em dia com o que o app já tem (tempo, próxima viagem, paradas de hoje, eventos próximos, alerta
+// severo, fotos).
 
 const TELA_SOBRE = "/app/v2/widget";
 const TELA_CONFIGURAR = "/app/v2/widget?tela=configurar";
 const NO_IPHONE = plataforma === "ios";
 // iPhone montado sem a extensão do widget: a tela diz que ele ainda vai chegar
+// Setas das fotos: no Android sempre; no iPhone, do iOS 17 em diante (antes disso o sistema não deixa botão no widget)
+const SETAS = NO_IPHONE
+  ? "No iPhone com iOS 17 ou mais novo, as setas trocam a foto sem abrir o app. Nos anteriores, a foto troca sozinha, de meia em meia hora."
+  : "As setas trocam a foto sem abrir o app.";
 const SO_ANDROID = NO_IPHONE && !widgetDisponivel
   ? "No iPhone, o widget chega numa próxima versão do app. No app para Android ele já existe."
   : "O widget existe nos apps da Sol para Android e para iPhone. No navegador ele não está disponível.";
@@ -80,6 +85,21 @@ export function WidgetDaSol() {
     };
   }, []);
 
+  // Eventos próximos (RA-WID-09): a lista da cidade do widget fica guardada no aparelho por 3 horas. Só é
+  // pedida ao servidor quando há widget colocado; quando chega lista nova, o retrato é refeito.
+  const comEventos = widgetDisponivel && config.eventos && !menor;
+  const cidadeDosEventos = comEventos ? cidadeParaOWidget(atual?.destination, profile)?.nome ?? "" : "";
+  useEffect(() => {
+    if (!token || isDemo || !cidadeDosEventos) return;
+    let vivo = true;
+    void (async () => {
+      if (eventosGuardados(cidadeDosEventos) || !(await temWidget()).tem) return;
+      const nova = await buscarEventosProximos(API_URL, token, cidadeDosEventos);
+      if (vivo && nova) setVez((n) => n + 1);
+    })();
+    return () => { vivo = false; };
+  }, [token, isDemo, cidadeDosEventos, vez]);
+
   // Bloco Fotos desligado (ou conta de menor): as miniaturas saem do celular
   const comFotos = config.fotos && !menor;
   useEffect(() => {
@@ -94,17 +114,17 @@ export function WidgetDaSol() {
     const espera = window.setTimeout(async () => {
       const anterior = ultimoDoWidget();
       let tempo: TempoDoWidget | null | undefined;
+      const cidade = cidadeParaOWidget(atual?.destination, profile);
       if (config.tempo) {
         tempo = null;
-        const cidade = cidadeParaOWidget(atual?.destination, profile);
         if (cidade) {
           const guardado = anterior?.tempo && anterior.tempo.cidade === cidadeCurta(cidade.nome) ? anterior.tempo : null;
           const coord = cidade.coord ?? (await geocode(cidade.nome));
-          const novo = tempoParaOWidget(cidade.nome, cidade.ondeEstou, coord ? await tempoAgora(coord) : null);
+          const novo = tempoParaOWidget(cidade.nome, cidade.ondeEstou, coord ? await tempoAgora(coord) : null, Date.now(), coord);
           // O app guarda a previsão por 20 minutos: se veio a mesma, a hora da última atualização não muda
           const mesma = !!novo && !!guardado && novo.temp === guardado.temp && novo.codigo === guardado.codigo && novo.chuva === guardado.chuva && Date.now() - guardado.em < 20 * 60_000;
           // Sem resposta agora (sem internet): ficam os últimos dados, e o widget diz há quanto tempo são
-          tempo = mesma ? { ...guardado, ondeEstou: cidade.ondeEstou } : novo ?? guardado;
+          tempo = mesma ? { ...guardado, ondeEstou: cidade.ondeEstou, ...coordAproximada(coord, cidade.ondeEstou) } : novo ?? guardado;
         }
       }
       if (!vivo) return;
@@ -116,10 +136,12 @@ export function WidgetDaSol() {
         viagens: { atual, reais: viagensReais, carregou: !falhou || viagens.length > 0 },
         roteiro: emViagem && roteiro && atual ? { id: atual.id, dias: parseItinerary(roteiro.texto), feitas } : null,
         fotos: fotos ?? anterior?.fotos ?? [],
+        // Os da cidade de agora (mesmo que a lista guardada já tenha passado de 3 horas: o widget tira os vencidos)
+        eventos: comEventos && cidade ? eventosParaOWidget(eventosGuardados(cidade.nome, true)?.eventos ?? []) : [],
       }));
     }, 1500);
     return () => { vivo = false; window.clearTimeout(espera); };
-  }, [token, isDemo, profile, viagens, atual, viagensReais, falhou, roteiro, feitas, config, fotos, vez, menor, emViagem]);
+  }, [token, isDemo, profile, viagens, atual, viagensReais, falhou, roteiro, feitas, config, fotos, vez, menor, emViagem, comEventos]);
 
   if (!widgetDisponivel || !token || isDemo || !comFotos) return null;
   return <FotosDoWidget config={config} aoMudar={setFotos} />;
@@ -190,7 +212,7 @@ function ExemploMedio() {
   return (
     <div className={`${medio} bg-white text-sol-fundo`}>
       <div className="flex-1 min-w-0 flex flex-col pl-3 pr-2 pt-[9px] pb-2">
-        <span className="text-xs font-extrabold truncate">Cabedelo <span className="font-bold text-sol-texto2">· onde você está</span></span>
+        <span className="text-xs font-extrabold truncate">Cabedelo <span className="font-bold text-sol-texto2">· 17:40</span></span>
         <span className="flex items-center gap-1.5 mt-1">
           <span className={`${TITULO} text-[32px] leading-none`}>27°</span>
           <FiguraSol tamanho={30} />
@@ -200,7 +222,9 @@ function ExemploMedio() {
           <span className="flex-1 min-w-0 truncate"><span className="font-extrabold text-sol-mar">Próx.</span> Bananeiras · 18/10</span>
           <span className="font-extrabold text-sol-mar">›</span>
         </span>
-        <span className="mt-auto text-xs text-sol-texto2">Atualizado às 17:40</span>
+        {[["HOJE 19h", "Show na praça"], ["SÁB 10/10", "Feira de artesanato"]].map(([quando, nome], i) => (
+          <span key={quando} className={`text-xs font-bold truncate ${i ? "mt-0.5" : "mt-1.5"}`}><span className="font-extrabold text-sol-mar">{quando}</span> {nome}</span>
+        ))}
       </div>
       <div className="relative flex-none w-[116px] my-2 mr-2 rounded-[14px] overflow-hidden" style={{ background: "linear-gradient(160deg, #B5E2EC, #0B5F8A)" }}>
         <span className="absolute inset-x-0 bottom-0 h-[46px]" style={{ background: "linear-gradient(transparent, rgba(0,0,0,0.5))" }} />
@@ -260,7 +284,7 @@ function Sobre() {
     <div className="flex flex-col">
       <TopBar title="Widget da Sol" back="/app/perfil" />
       <div className="flex flex-col gap-3 px-5 pb-4">
-        <p className="m-0 text-[15px] leading-[1.45]">O widget fica na tela inicial do celular, junto dos ícones dos apps. Ele mostra o tempo e a sua próxima viagem sem você abrir a Sol. Cada toque abre a tela certa do app.</p>
+        <p className="m-0 text-[15px] leading-[1.45]">O widget fica na tela inicial do celular, junto dos ícones dos apps. Ele mostra o tempo, a sua próxima viagem e os eventos próximos sem você abrir a Sol. Cada toque abre a tela certa do app.</p>
 
         {!widgetDisponivel ? (
           <Aviso tom="info">{SO_ANDROID}</Aviso>
@@ -281,7 +305,7 @@ function Sobre() {
         </Exemplo>
 
         <TituloSecao>O médio</TituloSecao>
-        <Exemplo legenda={`À esquerda, o tempo da cidade onde você está e a próxima cidade. À direita, a contagem da viagem ou, se você ligar, as suas fotos de viagem. ${NO_IPHONE ? "A foto troca sozinha, de meia em meia hora." : "As setas trocam a foto sem abrir o app."}`}>
+        <Exemplo legenda={`À esquerda, o tempo da cidade onde você está, a próxima cidade e até 2 eventos dos próximos 7 dias. Sem evento próximo, o tempo fica em destaque. À direita, a contagem da viagem ou, se você ligar, as suas fotos de viagem. ${SETAS}`}>
           <ExemploMedio />
         </Exemplo>
 
@@ -322,7 +346,8 @@ function Sobre() {
         <div className={`${cartao} flex flex-col px-4 py-1.5`}>
           <Situacao quando="No tempo">Abre a Previsão do tempo.</Situacao>
           <Situacao quando="Na próxima viagem ou na próxima parada">Abre o roteiro.</Situacao>
-          <Situacao quando="Na foto">{NO_IPHONE ? "Abre o seu álbum. A foto troca sozinha, de meia em meia hora." : "Abre o seu álbum. As setas só trocam a foto, sem abrir o app."}</Situacao>
+          <Situacao quando="Na foto">Abre o seu álbum. {SETAS}</Situacao>
+          <Situacao quando="Num evento">Abre os eventos próximos, com o link da página de cada um.</Situacao>
           <Situacao quando="No alerta">Abre o aviso, com o link da fonte oficial.</Situacao>
         </div>
 
@@ -338,14 +363,15 @@ function Sobre() {
           <Situacao quando="App fechado há um tempo ou sem internet">Os últimos dados, com “atualizado há” e o tempo que passou.</Situacao>
           <Situacao quando="Sem dado de uma fonte">“Não há dados disponíveis”, sem número inventado.</Situacao>
           <Situacao quando="Sem permissão de localização">Usa a cidade da sua viagem ou do seu cadastro. O widget nunca pede a localização.</Situacao>
+          <Situacao quando="Sem evento nos próximos 7 dias">O widget fica sem a parte dos eventos, com o tempo em destaque.</Situacao>
           <Situacao quando="Conta de menor de 18 anos">Só o tempo e os alertas severos.</Situacao>
         </div>
 
         <div role="note" className={nota}>
-          O widget recebe os dados quando você abre a Sol. Com o app fechado, ele continua mostrando os últimos dados e diz há quanto tempo foram atualizados. Um alerta novo aparece no widget depois que o app o recebe.
+          O tempo se atualiza sozinho, mais ou menos de meia em meia hora, mesmo com o app fechado (o celular decide o momento). A viagem, os eventos, as fotos e os alertas chegam quando você abre a Sol. Sem internet, o widget mostra os últimos dados e diz há quanto tempo foram atualizados.
         </div>
-        <Aviso tom="neutro">Eventos próximos, maré e o mapa do trajeto ainda não aparecem no widget.</Aviso>
-        <p className="m-0 text-xs leading-[1.45] text-sol-texto2">O widget guarda no celular só o necessário: o tempo, a próxima viagem e as miniaturas das fotos que você escolher. Ao sair da conta, tudo é apagado.</p>
+        <Aviso tom="neutro">Maré e o mapa do trajeto ainda não aparecem no widget.</Aviso>
+        <p className="m-0 text-xs leading-[1.45] text-sol-texto2">O widget guarda no celular só o necessário: o tempo, a próxima viagem, os eventos dos próximos dias e as miniaturas das fotos que você escolher. Para atualizar o tempo, ele usa a posição aproximada da cidade, nunca o seu endereço. Ao sair da conta, tudo é apagado.</p>
 
         <Link to={TELA_CONFIGURAR} className={`${btnPrimario} no-underline`}>Configurar o widget</Link>
       </div>
@@ -432,6 +458,7 @@ function Configurar() {
           <>
             <Interruptor ligado={config.viagem} aoMudar={(v) => mudar({ viagem: v })} titulo="Próxima viagem" detalhe="Quantos dias faltam e, durante a viagem, a próxima parada de hoje" desabilitado={parado} data-widget-bloco="viagem" />
             <Interruptor ligado={config.fotos} aoMudar={mudarFotos} titulo="Fotos das últimas viagens" detalhe="Carrossel dentro do widget médio. Nasce desligado" desabilitado={parado} data-widget-bloco="fotos" />
+            <Interruptor ligado={config.eventos} aoMudar={(v) => mudar({ eventos: v })} titulo="Eventos próximos" detalhe="Até 2 eventos dos próximos 7 dias na cidade do widget, no widget médio" desabilitado={parado} data-widget-bloco="eventos" />
           </>
         )}
 
@@ -449,11 +476,12 @@ function Configurar() {
 
         {salvo && !parado && <p role="status" className="m-0 text-xs text-sol-texto2">Salvo. O widget atualiza em instantes.</p>}
 
-        <TituloSecao>Cidade do tempo</TituloSecao>
+        <TituloSecao>Cidade do tempo e dos eventos</TituloSecao>
         <div className={`${cartao} flex flex-col gap-1 px-4 py-3.5 text-sm leading-[1.45]`}>
           <strong>{cidade ? `${cidadeCurta(cidade.nome)} · ${cidade.ondeEstou ? "onde você está" : "cidade da sua viagem ou do seu cadastro"}` : "Ainda sem cidade"}</strong>
           <span className="text-[13px] text-sol-texto2">O widget usa a mesma cidade do Início: onde você está, quando a Sol já tem a sua localização; senão, a cidade da sua viagem. O widget nunca pede a localização.</span>
         </div>
+        {!menor && cidade && <Link to="/app/eventos" data-widget-eventos className={`${btnSecundario} no-underline`}>Ver os eventos próximos em {cidadeCurta(cidade.nome)}</Link>}
 
         {config.fotos && !menor && (
           <>

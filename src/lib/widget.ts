@@ -8,17 +8,19 @@ import type { ClientProfile } from "@/contexts/ClientAuthContext";
 
 // Widget da Sol na tela inicial do celular (V2 · WID, RA-WID-01 a 20). Existe nos apps de Android e de iPhone.
 //
-// Como funciona: o widget NÃO busca nada na internet. O app monta um "retrato" pequeno com o que ele já
-// tem em mãos (tempo da cidade atual, próxima viagem, paradas de hoje, alerta severo oficial, escolhas da
-// pessoa) e entrega ao celular pelo plugin SolWidget. O widget só desenha esse retrato e, de 30 em 30
-// minutos, redesenha para a frase "atualizado há ..." continuar verdadeira (RA-WID-10 e RA-WID-14).
+// Como funciona: o app monta um "retrato" pequeno com o que ele já tem em mãos (tempo da cidade atual,
+// próxima viagem, paradas de hoje, eventos dos próximos 7 dias, alerta severo oficial, escolhas da pessoa)
+// e entrega ao celular pelo plugin SolWidget. O widget desenha esse retrato e redesenha de 30 em 30 minutos
+// (RA-WID-10 e RA-WID-14). A única coisa que o widget busca sozinho, com o app fechado, é o tempo: o retrato
+// leva a coordenada aproximada da cidade e o widget consulta a mesma fonte de previsão que o app usa, sem
+// mandar nada da conta. Eventos, viagem, fotos e alerta só mudam quando o app é aberto.
 // No site todas as funções daqui não fazem nada.
 //
 // O que fica guardado no celular (RA-WID-13): o retrato (texto curto) e as miniaturas das fotos que a
 // pessoa escolheu. Sai tudo ao sair da conta (limparWidget, chamado no "sair" do app).
 //
-// Ainda não existe (e por isso não aparece): eventos próximos e a faixa de parceiros (RA-WID-09 e 19: o app
-// não tem essa lista), maré (RA-WID-04) e mapa do trajeto (RA-WID-20: widget comum não acompanha o caminho).
+// Ainda não existe (e por isso não aparece): a faixa de promoções de parceiros (RA-WID-19: não há fonte de
+// ofertas), maré (RA-WID-04) e mapa do trajeto (RA-WID-20: widget comum não acompanha o caminho).
 
 interface SolWidgetPlugin {
   atualizar(o: { dados: string }): Promise<{ widgets: number }>;
@@ -50,8 +52,10 @@ export interface ConfigDoWidget {
   /** Viagens do álbum que entram no carrossel (a chave é o "inicio" do grupo do álbum) */
   viagensDasFotos: string[];
   ocultarFotosNoBloqueio: boolean;
+  /** Bloco Eventos próximos: até 2 eventos dos próximos 7 dias na cidade do widget (RA-WID-09) */
+  eventos: boolean;
 }
-export const CONFIG_PADRAO: ConfigDoWidget = { tempo: true, viagem: true, fotos: false, viagensDasFotos: [], ocultarFotosNoBloqueio: true };
+export const CONFIG_PADRAO: ConfigDoWidget = { tempo: true, viagem: true, fotos: false, viagensDasFotos: [], ocultarFotosNoBloqueio: true, eventos: true };
 const CHAVE_CONFIG = "sol_widget_config";
 const CHAVE_ULTIMO = "sol_widget_ultimo";
 const CHAVE_FOTOS = "sol_widget_fotos";
@@ -66,6 +70,7 @@ export function lerConfigDoWidget(): ConfigDoWidget {
       fotos: g.fotos === true,
       viagensDasFotos: Array.isArray(g.viagensDasFotos) ? g.viagensDasFotos.filter((x: unknown): x is string => typeof x === "string").slice(0, 40) : [],
       ocultarFotosNoBloqueio: g.ocultarFotosNoBloqueio !== false,
+      eventos: g.eventos !== false,
     };
   } catch { return { ...CONFIG_PADRAO }; }
 }
@@ -100,6 +105,12 @@ export interface TempoDoWidget {
   chuva: number | null;
   /** Quando esse tempo foi consultado (ms) */
   em: number;
+  /**
+   * Coordenada APROXIMADA da cidade (RA-WID-13), para o widget atualizar o tempo sozinho com o app fechado.
+   * Ausente = o widget só mostra o que o app entregou.
+   */
+  lat?: number;
+  lng?: number;
 }
 export interface ViagemDoWidget {
   destino: string;
@@ -125,13 +136,22 @@ export interface AlertaDoWidget {
   caminho: string;
 }
 export interface FotoDoWidget { arquivo: string; legenda: string }
+export interface EventoDoWidget {
+  /** AAAA-MM-DD */
+  dia: string;
+  /** "19:00"; vazio quando a fonte não informa a hora */
+  hora: string;
+  titulo: string;
+  /** Tela que o toque abre (sempre dentro de /app/) */
+  caminho: string;
+}
 
 export interface DadosDoWidget {
   v: 1;
   /** Quando o app montou o retrato (ms) */
   em: number;
   menor: boolean;
-  blocos: { tempo: boolean; viagem: boolean; fotos: boolean };
+  blocos: { tempo: boolean; viagem: boolean; fotos: boolean; eventos: boolean };
   ocultarFotosNoBloqueio: boolean;
   /** Ausente = bloco desligado; null = a fonte não deu dado ("Não há dados disponíveis") */
   tempo?: TempoDoWidget | null;
@@ -141,9 +161,11 @@ export interface DadosDoWidget {
   paradas?: ParadaDoWidget[];
   alerta?: AlertaDoWidget | null;
   fotos?: FotoDoWidget[];
-  // Lugar reservado para quando existirem as fontes (RA-WID-09 e RA-WID-19): eventos?: [...]. Hoje o app não
-  // tem lista de eventos nem de ofertas de parceiros, então o retrato não leva nada disso e o widget não
-  // afirma "sem eventos".
+  /**
+   * Eventos dos próximos 7 dias na cidade do widget, em ordem (RA-WID-09). O widget mostra até 2 e tira
+   * sozinho os que já passaram. Ausente ou vazio = o widget fica no modelo sem eventos, sem aviso.
+   */
+  eventos?: EventoDoWidget[];
 }
 
 export interface EntradaDoWidget {
@@ -158,6 +180,8 @@ export interface EntradaDoWidget {
   roteiro?: { id: string; dias: Day[]; feitas: Record<string, boolean> } | null;
   alerta?: AlertaDoWidget | null;
   fotos?: FotoDoWidget[];
+  /** undefined = lista não consultada agora (fica a do último retrato) */
+  eventos?: EventoDoWidget[];
   /** O último retrato entregue: quando a lista de viagens não carregou agora, vale a viagem que ele tinha */
   anterior?: DadosDoWidget | null;
 }
@@ -226,10 +250,20 @@ export function paradasParaOWidget(chegada: string | null, dias: Day[], feitas: 
 }
 
 /** Tempo de agora no formato do widget. Sem temperatura válida devolve null (o widget diz que não há dados). */
-export function tempoParaOWidget(cidade: string, ondeEstou: boolean, agora: TempoAgora | null, em: number = Date.now()): TempoDoWidget | null {
+export function tempoParaOWidget(cidade: string, ondeEstou: boolean, agora: TempoAgora | null, em: number = Date.now(), coord?: Coord | null): TempoDoWidget | null {
   if (!agora || !Number.isFinite(agora.temp) || !cidadeCurta(cidade)) return null;
   const chuva = agora.horas?.[0]?.chuva;
-  return { cidade: cortar(cidadeCurta(cidade), 40), ondeEstou, temp: Math.round(agora.temp), codigo: Number(agora.codigo) || 0, chuva: Number.isFinite(chuva) ? Math.round(chuva) : null, em };
+  return { cidade: cortar(cidadeCurta(cidade), 40), ondeEstou, temp: Math.round(agora.temp), codigo: Number(agora.codigo) || 0, chuva: Number.isFinite(chuva) ? Math.round(chuva) : null, em, ...coordAproximada(coord, ondeEstou) };
+}
+
+/**
+ * A coordenada que vai para o widget é a da cidade, nunca a posição exata da pessoa (RA-WID-13): quando veio
+ * da posição do celular fica com 1 casa decimal (cerca de 11 km); quando é o centro da cidade, com 2.
+ */
+export function coordAproximada(coord: Coord | null | undefined, daPosicao: boolean): { lat?: number; lng?: number } {
+  if (!coord || !Number.isFinite(coord.lat) || !Number.isFinite(coord.lng) || Math.abs(coord.lat) > 90 || Math.abs(coord.lng) > 180) return {};
+  const casas = daPosicao ? 10 : 100;
+  return { lat: Math.round(coord.lat * casas) / casas, lng: Math.round(coord.lng * casas) / casas };
 }
 
 /**
@@ -239,7 +273,8 @@ export function tempoParaOWidget(cidade: string, ondeEstou: boolean, agora: Temp
 export function montarDadosDoWidget(e: EntradaDoWidget): DadosDoWidget {
   const agora = e.agora ?? new Date();
   const hoje = `${agora.getFullYear()}-${String(agora.getMonth() + 1).padStart(2, "0")}-${String(agora.getDate()).padStart(2, "0")}`;
-  const blocos = { tempo: e.config.tempo, viagem: e.config.viagem && !e.menor, fotos: e.config.fotos && !e.menor };
+  // Conta de menor não leva eventos: a Sol ainda não sabe a classificação etária de cada evento
+  const blocos = { tempo: e.config.tempo, viagem: e.config.viagem && !e.menor, fotos: e.config.fotos && !e.menor, eventos: e.config.eventos && !e.menor };
   const dados: DadosDoWidget = { v: 1, em: agora.getTime(), menor: e.menor, blocos, ocultarFotosNoBloqueio: e.config.ocultarFotosNoBloqueio };
 
   if (blocos.tempo) dados.tempo = e.tempo ?? null;
@@ -263,7 +298,105 @@ export function montarDadosDoWidget(e: EntradaDoWidget): DadosDoWidget {
   if (e.alerta && e.alerta.ate > agora.getTime() && caminhoDoApp(e.alerta.caminho)) dados.alerta = e.alerta;
 
   if (blocos.fotos) dados.fotos = (e.fotos ?? []).slice(0, FOTOS_MAX);
+
+  // Eventos: os de hoje em diante, com tela válida para o toque. Sem consulta agora, ficam os do último retrato.
+  if (blocos.eventos) {
+    const lista = e.eventos ?? e.anterior?.eventos ?? [];
+    dados.eventos = lista.filter((x) => x && ehISO(x.dia) && x.dia >= hoje && !!x.titulo && caminhoDoApp(x.caminho)).slice(0, EVENTOS_MAX);
+  }
   return dados;
+}
+
+// ─── Eventos próximos (RA-WID-09) ─────────────────────────────────────────────────────────────────────
+// O servidor da Sol devolve os eventos dos próximos 7 dias de uma cidade, cada um com a página de origem.
+// A lista fica guardada neste aparelho por 3 horas (chave "sol_", some ao sair da conta), para o app não
+// repetir o pedido a cada abertura.
+
+export const EVENTOS_MAX = 8;
+const CHAVE_EVENTOS = "sol_eventos_proximos";
+const VALIDADE_EVENTOS_MS = 3 * 3600_000;
+
+export interface EventoProximo {
+  id: string;
+  titulo: string;
+  /** AAAA-MM-DD */
+  data: string;
+  hora?: string;
+  local?: string;
+  cidade?: string;
+  tipo?: string;
+  resumo?: string;
+  preco?: string;
+  /** Página onde o evento foi encontrado */
+  fonte: string;
+}
+export interface EventosDaCidade { cidade: string; em: number; eventos: EventoProximo[] }
+
+const chaveDaCidade = (c: string) => c.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+
+function eventoValido(x: unknown): x is EventoProximo {
+  const e = x as EventoProximo | null;
+  return !!e && typeof e.id === "string" && /^[a-f0-9]{6,40}$/.test(e.id) && typeof e.titulo === "string" && !!e.titulo.trim() && ehISO(e.data) && typeof e.fonte === "string" && /^https?:\/\//i.test(e.fonte);
+}
+
+/** A lista guardada neste aparelho para a cidade (mesmo vencida, se "mesmoVencida"). */
+export function eventosGuardados(cidade: string, mesmoVencida = false): EventosDaCidade | null {
+  try {
+    const g = JSON.parse(localStorage.getItem(CHAVE_EVENTOS) || "null");
+    if (!g || typeof g.cidade !== "string" || !Array.isArray(g.eventos) || chaveDaCidade(g.cidade) !== chaveDaCidade(cidade)) return null;
+    const em = Number(g.em) || 0;
+    if (!mesmoVencida && Date.now() - em > VALIDADE_EVENTOS_MS) return null;
+    return { cidade: g.cidade, em, eventos: g.eventos.filter(eventoValido) };
+  } catch { return null; }
+}
+
+const pedidosDeEventos = new Map<string, Promise<EventosDaCidade | null>>();
+/**
+ * Eventos dos próximos 7 dias na cidade. Devolve a lista guardada enquanto ela vale; senão pede ao servidor.
+ * null = não foi possível saber agora (sem internet, servidor fora do ar).
+ */
+export function buscarEventosProximos(apiUrl: string, token: string, cidade: string): Promise<EventosDaCidade | null> {
+  const nome = cidade.trim();
+  if (!nome || !token) return Promise.resolve(null);
+  const guardada = eventosGuardados(nome);
+  if (guardada) return Promise.resolve(guardada);
+  const chave = chaveDaCidade(nome);
+  const andando = pedidosDeEventos.get(chave);
+  if (andando) return andando;
+  const antes = saidas;
+  const pedido = (async (): Promise<EventosDaCidade | null> => {
+    try {
+      const r = await fetch(`${apiUrl}/api/app/eventos-proximos?cidade=${encodeURIComponent(nome)}`, { headers: { Authorization: `Bearer ${token}` } });
+      if (!r.ok) return null;
+      const d = await r.json();
+      if (!Array.isArray(d?.eventos)) return null;
+      const lista: EventosDaCidade = { cidade: nome, em: Date.now(), eventos: (d.eventos as unknown[]).filter(eventoValido).slice(0, 20) };
+      // A pessoa saiu da conta enquanto o pedido estava a caminho: nada dela fica guardado
+      if (antes === saidas) { try { localStorage.setItem(CHAVE_EVENTOS, JSON.stringify(lista)); } catch { /* sem armazenamento */ } }
+      return lista;
+    } catch { return null; }
+  })().finally(() => { pedidosDeEventos.delete(chave); });
+  pedidosDeEventos.set(chave, pedido);
+  return pedido;
+}
+
+/** Os eventos no formato do widget: de hoje em diante, em ordem, com a tela que o toque abre. Função pura. */
+export function eventosParaOWidget(lista: EventoProximo[], hoje: string = hojeISO()): EventoDoWidget[] {
+  const emOrdem = lista
+    .filter((e) => ehISO(e.data) && e.data >= hoje)
+    .sort((a, b) => a.data.localeCompare(b.data) || (a.hora || "99:99").localeCompare(b.hora || "99:99"));
+  // O widget mostra os 2 primeiros: evento que se repete em vários dias (o mesmo nome) entra uma vez na frente;
+  // as outras datas dele vão para o fim da lista, para não tomarem o lugar de um evento diferente.
+  const vistos = new Set<string>();
+  const primeiros: EventoProximo[] = [];
+  const repetidos: EventoProximo[] = [];
+  for (const e of emOrdem) {
+    const nome = chaveDaCidade(e.titulo);
+    if (vistos.has(nome)) repetidos.push(e); else { vistos.add(nome); primeiros.push(e); }
+  }
+  return [...primeiros, ...repetidos]
+    .slice(0, EVENTOS_MAX)
+    .map((e) => ({ dia: e.data, hora: /^\d{2}:\d{2}$/.test(e.hora ?? "") ? e.hora! : "", titulo: cortar(e.titulo.trim(), 60), caminho: `/app/eventos?id=${e.id}` }));
 }
 
 // ─── Alerta severo oficial que o app já tem em mãos ───────────────────────────────────────────────────
@@ -334,7 +467,7 @@ export async function atualizarWidget(dados: DadosDoWidget): Promise<boolean> {
 export async function limparWidget(): Promise<void> {
   saidas++;
   avisosEmMaos = null;
-  try { for (const k of [CHAVE_ULTIMO, CHAVE_FOTOS, CHAVE_CONFIG]) localStorage.removeItem(k); } catch { /* sem armazenamento */ }
+  try { for (const k of [CHAVE_ULTIMO, CHAVE_FOTOS, CHAVE_CONFIG, CHAVE_EVENTOS]) localStorage.removeItem(k); } catch { /* sem armazenamento */ }
   if (!widgetDisponivel) return;
   try { await nativo().limpar(); } catch { /* app antigo, sem o plugin */ }
 }

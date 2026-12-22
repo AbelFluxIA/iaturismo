@@ -1,0 +1,218 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Widget médio "Sol", modelo COMPACTO (há evento nos próximos 7 dias, RA-WID-09): à esquerda a cidade com
+     a hora da última atualização ao lado, o tempo, a linha da próxima cidade/parada e até 2 eventos; à direita
+     a foto, a viagem ou a figura da Sol (widget_medio_direita, igual ao modelo simples).
+     As medidas são menores que as do modelo simples para tudo caber na altura mínima do widget (110dp):
+     6 + 14 (cidade) + 1 + 26 (tempo) + 2 + 20 (Próx.) + 2 + 15 + 15 (eventos) + 5 = 106dp.
+     Os textos escritos aqui são só exemplo; ao desenhar, o app troca todos. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/widget_raiz"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_fundo_branco"
+    android:baselineAligned="false"
+    android:orientation="horizontal"
+    tools:ignore="HardcodedText">
+
+    <!-- Esquerda: tempo (o toque abre a Previsão do tempo) -->
+    <LinearLayout
+        android:id="@+id/widget_esquerda"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:orientation="vertical"
+        android:paddingStart="12dp"
+        android:paddingTop="6dp"
+        android:paddingEnd="8dp"
+        android:paddingBottom="5dp">
+
+        <!-- Cidade e, ao lado, a hora da última atualização ("Cabedelo · 17:40"). A largura "wrap_content"
+             desta linha, com peso só na cidade, faz a cidade encolher (reticências) e a hora nunca sumir. -->
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:minHeight="14dp"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/widget_cidade"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:text="Sua cidade"
+                android:textColor="@color/widget_texto"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/widget_cidade_quando"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:text=" · 17:40"
+                android:textColor="@color/widget_texto2"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="1dp"
+            android:gravity="center_vertical"
+            android:minHeight="26dp"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/widget_temp"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="5dp"
+                android:fontFamily="sans-serif-black"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:text="27°"
+                android:textColor="@color/widget_texto"
+                android:textSize="22sp" />
+
+            <!-- Figura da Sol: muda com o tempo e a hora (sol, chuva, noite) -->
+            <ImageView
+                android:id="@+id/widget_humor"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:layout_marginEnd="5dp"
+                android:contentDescription="@string/widget_cd_sol"
+                android:src="@drawable/widget_humor_sol" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/widget_condicao"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
+                    android:text="@string/widget_cond_sol"
+                    android:textColor="@color/widget_texto"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/widget_chuva"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
+                    android:text="chuva 10%"
+                    android:textColor="@color/widget_texto2"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Próxima cidade (ou, em viagem, a próxima parada). O toque abre o roteiro. -->
+        <TextView
+            android:id="@+id/widget_prox"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:background="@drawable/widget_pilula"
+            android:ellipsize="end"
+            android:gravity="center_vertical"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:minHeight="20dp"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp"
+            android:text="Próx. seu destino · 18/10  ›"
+            android:textColor="@color/widget_texto"
+            android:textSize="11sp"
+            android:textStyle="bold" />
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+
+        <!-- Eventos dos próximos 7 dias: no máximo 2, os mais próximos. O toque em cada linha abre o evento
+             no app. A faixa de parceiros (RA-WID-19) não existe: o app não tem essa lista. -->
+        <LinearLayout
+            android:id="@+id/widget_evento1"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:gravity="center_vertical"
+            android:minHeight="15dp"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/widget_evento1_rotulo"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="5dp"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:text="HOJE 19h"
+                android:textColor="@color/widget_destaque"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/widget_evento1_titulo"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:text="Evento na sua cidade"
+                android:textColor="@color/widget_texto"
+                android:textSize="11sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/widget_evento2"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:minHeight="15dp"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/widget_evento2_rotulo"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="5dp"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:text="SÁB 10/10"
+                android:textColor="@color/widget_destaque"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/widget_evento2_titulo"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:text="Outro evento"
+                android:textColor="@color/widget_texto"
+                android:textSize="11sp" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- Direita: foto, próxima viagem ou a figura da Sol -->
+    <include layout="@layout/widget_medio_direita" />
+</LinearLayout>

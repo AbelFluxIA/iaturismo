@@ -17,11 +17,13 @@ import java.util.regex.Pattern;
 // O que o widget da Sol guarda no celular (RA-WID-13): um "retrato" em texto (tempo, próxima viagem,
 // paradas, alerta severo, escolhas da pessoa) e as miniaturas das fotos que ela escolheu.
 // Tudo fica na área privada do app (outros apps não leem) e sai ao sair da conta (limpar).
-// Nada aqui usa a internet: quem monta o retrato é o app (src/lib/widget.ts).
+// Nada aqui usa a internet: quem monta o retrato é o app (src/lib/widget.ts). A única parte que o widget
+// troca sozinho é o tempo de agora (trocarTempo, chamado por WidgetTempo na atualização periódica).
 final class WidgetDados {
     private static final String ARQUIVO = "sol_widget";
     private static final String CHAVE_DADOS = "dados";
     private static final String CHAVE_FOTO = "foto_indice";
+    private static final String CHAVE_TENTATIVA_TEMPO = "tempo_tentativa";
     private static final String PASTA_FOTOS = "sol_widget_fotos";
 
     static final int MAX_DADOS = 32 * 1024;       // tamanho máximo do retrato (caracteres)
@@ -49,7 +51,7 @@ final class WidgetDados {
     }
 
     /** Guarda o retrato. Devolve false se o texto não for um objeto JSON ou for grande demais. */
-    static boolean gravar(Context c, String texto) {
+    static synchronized boolean gravar(Context c, String texto) {
         if (texto == null || texto.isEmpty() || texto.length() > MAX_DADOS) return false;
         try {
             new JSONObject(texto);
@@ -60,9 +62,55 @@ final class WidgetDados {
     }
 
     /** Sair da conta: apaga o retrato e as miniaturas. */
-    static void limpar(Context c) {
+    static synchronized void limpar(Context c) {
         guardado(c).edit().clear().commit();
         apagarFotos(c);
+    }
+
+    // ─── Tempo buscado pelo próprio widget ───────────────────────────────────────────────────────
+
+    /** Latitude e longitude da cidade do tempo ({ lat, lng }), ou null quando o retrato não as traz ou não valem. */
+    static double[] coordenadas(JSONObject tempo) {
+        if (tempo == null || !tempo.has("lat") || !tempo.has("lng") || tempo.isNull("lat") || tempo.isNull("lng")) return null;
+        double lat = tempo.optDouble("lat", Double.NaN);
+        double lng = tempo.optDouble("lng", Double.NaN);
+        if (Double.isNaN(lat) || Double.isInfinite(lat) || Double.isNaN(lng) || Double.isInfinite(lng)) return null;
+        if (lat < -90 || lat > 90 || lng < -180 || lng > 180) return null;
+        return new double[] { lat, lng };
+    }
+
+    /**
+     * Troca no retrato guardado só o tempo de agora (temperatura, código, chuva e a hora da consulta).
+     * Relê o retrato antes: se a pessoa saiu da conta, desligou o bloco Tempo ou a cidade mudou enquanto a
+     * busca acontecia, nada é gravado. "chuva" nulo = a fonte não informou. Devolve true se gravou.
+     */
+    static synchronized boolean trocarTempo(Context c, String cidade, double lat, double lng, long temp, int codigo, Integer chuva, long em) {
+        try {
+            JSONObject d = ler(c);
+            if (d == null) return false;
+            JSONObject blocos = d.optJSONObject("blocos");
+            if (blocos != null && !blocos.optBoolean("tempo", true)) return false;
+            JSONObject t = d.optJSONObject("tempo");
+            double[] onde = coordenadas(t);
+            if (onde == null || Double.compare(onde[0], lat) != 0 || Double.compare(onde[1], lng) != 0) return false;
+            if (!t.optString("cidade", "").equals(cidade)) return false;
+            t.put("temp", temp);
+            t.put("codigo", codigo);
+            t.put("chuva", chuva == null ? JSONObject.NULL : chuva);
+            t.put("em", em);
+            return gravar(c, d.toString());
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /** Quando foi a última tentativa de buscar o tempo (ms); 0 se nunca. */
+    static long tentativaDoTempo(Context c) {
+        return guardado(c).getLong(CHAVE_TENTATIVA_TEMPO, 0);
+    }
+
+    static void marcarTentativaDoTempo(Context c, long quando) {
+        guardado(c).edit().putLong(CHAVE_TENTATIVA_TEMPO, quando).commit();
     }
 
     // ─── Miniaturas das fotos ─────────────────────────────────────────────────────────────────

@@ -4,7 +4,8 @@ import android.appwidget.AppWidgetManager;
 import android.content.Context;
 import android.content.Intent;
 
-// Widget médio "Sol · Tempo e viagem": tempo à esquerda; à direita, a foto (se a pessoa ligou) ou a viagem.
+// Widget médio "Sol · Tempo e viagem": à esquerda o tempo e, havendo, até 2 eventos dos próximos 7 dias;
+// à direita, a foto (se a pessoa ligou) ou a viagem.
 // A foto troca a cada redesenho do Android (30 minutos) e pelas setas, sem abrir o app (RA-WID-06).
 public class SolWidgetMedio extends SolWidgetBase {
     @Override

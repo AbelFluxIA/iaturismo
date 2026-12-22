@@ -98,6 +98,10 @@ public class SolWidgetPlugin: CAPPlugin, CAPBridgedPlugin {
 
     @objc func limpar(_ call: CAPPluginCall) {
         UserDefaults(suiteName: SolWidgetPlugin.grupo)?.removeObject(forKey: SolWidgetPlugin.chaveDados)
+        // O que o próprio widget guarda (foto da vez nas setas, última busca do tempo) também sai com a conta
+        for chave in ["sol_widget_foto_passo", "sol_widget_foto_passo_em", "sol_widget_tempo_tentativa"] {
+            UserDefaults(suiteName: SolWidgetPlugin.grupo)?.removeObject(forKey: chave)
+        }
         SolWidgetPlugin.removerFotos()
         redesenhar()
         call.resolve()

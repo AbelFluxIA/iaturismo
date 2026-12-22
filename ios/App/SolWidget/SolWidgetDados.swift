@@ -1,11 +1,14 @@
 import Foundation
 import ImageIO
 import UIKit
+import WidgetKit
 
-// O que o widget da Sol lê no iPhone: o "retrato" em texto (tempo, próxima viagem, paradas, alerta
-// severo, escolhas da pessoa) e as miniaturas das fotos que ela escolheu.
+// O que o widget da Sol lê no iPhone: o "retrato" em texto (tempo, próxima viagem, paradas, eventos
+// próximos, alerta severo, escolhas da pessoa) e as miniaturas das fotos que ela escolheu.
 // Quem grava é o app (SolWidgetPlugin), na área que o app e o widget dividem (grupo do app).
-// Nada aqui usa a internet: o retrato é montado pelo app (src/lib/widget.ts).
+// O retrato é montado pelo app (src/lib/widget.ts). A única coisa que o widget busca sozinho na
+// internet é o tempo da cidade do retrato (SolTempoRede, no fim deste arquivo), para o número não
+// ficar velho enquanto o app está fechado. Nessa busca vai só a posição aproximada da cidade.
 
 // ─── O retrato ───────────────────────────────────────────────────────────────────────────────
 
@@ -19,6 +22,14 @@ struct SolTempo {
     var chuva: Int?
     /// Quando esse tempo foi consultado (ms)
     var em: Double = 0
+    /// Posição aproximada da cidade (para o widget renovar o tempo sozinho); nil = o app não informou
+    var lat: Double?
+    var lng: Double?
+
+    var temCoordenadas: Bool {
+        guard let lat = lat, let lng = lng else { return false }
+        return lat.isFinite && lng.isFinite && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180
+    }
 }
 
 struct SolViagem {
@@ -49,11 +60,22 @@ struct SolFoto {
     var legenda = ""
 }
 
+struct SolEvento {
+    /// AAAA-MM-DD
+    var dia = ""
+    /// "HH:MM"; vazio = a fonte não informou a hora
+    var hora = ""
+    var titulo = ""
+    /// Tela do app que o toque abre
+    var caminho = ""
+}
+
 struct SolRetrato {
     var menor = false
     var blocoTempo = true
     var blocoViagem = true
     var blocoFotos = false
+    var blocoEventos = false
     var ocultarFotosNoBloqueio = true
     /// nil = sem dado do tempo
     var tempo: SolTempo?
@@ -64,6 +86,8 @@ struct SolRetrato {
     var paradas: [SolParada] = []
     var alerta: SolAlerta?
     var fotos: [SolFoto] = []
+    /// Eventos dos próximos dias na cidade, já na ordem em que o app mandou
+    var eventos: [SolEvento] = []
 
     init() {}
 
@@ -75,6 +99,7 @@ struct SolRetrato {
         blocoTempo = blocos == nil || SolLeitura.logico(blocos, "tempo", true)
         blocoViagem = blocos == nil || SolLeitura.logico(blocos, "viagem", true)
         blocoFotos = blocos != nil && SolLeitura.logico(blocos, "fotos", false)
+        blocoEventos = blocos != nil && SolLeitura.logico(blocos, "eventos", false)
         ocultarFotosNoBloqueio = SolLeitura.logico(d, "ocultarFotosNoBloqueio", true)
 
         if let t = d["tempo"] as? [String: Any] {
@@ -87,6 +112,8 @@ struct SolRetrato {
                 tempo.chuva = max(0, min(100, SolLeitura.inteiro(chuva)))
             }
             tempo.em = SolLeitura.numero(t, "em") ?? 0
+            tempo.lat = SolLeitura.numero(t, "lat")
+            tempo.lng = SolLeitura.numero(t, "lng")
             self.tempo = tempo
         }
 
@@ -135,6 +162,22 @@ struct SolRetrato {
                 fotos.append(foto)
             }
         }
+
+        // Evento sem dia válido ou sem título não entra; hora fora do formato vira "sem hora"
+        if let lista = d["eventos"] as? [Any] {
+            for item in lista.prefix(24) {
+                if eventos.count >= SolWidgetDados.maxEventos { break }
+                guard let e = item as? [String: Any] else { continue }
+                var evento = SolEvento()
+                evento.dia = SolLeitura.texto(e, "dia", 10)
+                evento.titulo = SolLeitura.texto(e, "titulo", 60)
+                if evento.titulo.isEmpty || !SolLeitura.casaInteiro(evento.dia, "^[0-9]{4}-[0-9]{2}-[0-9]{2}$") { continue }
+                let hora = SolLeitura.texto(e, "hora", 5)
+                evento.hora = SolLeitura.casaInteiro(hora, "^([01][0-9]|2[0-3]):[0-5][0-9]$") ? hora : ""
+                evento.caminho = SolLeitura.texto(e, "caminho", 200)
+                eventos.append(evento)
+            }
+        }
     }
 
     /// Retrato de exemplo: só para a lista de widgets do iPhone, quando ninguém entrou na conta
@@ -160,6 +203,20 @@ struct SolRetrato {
         viagem.caminho = "/app/roteiro"
         r.viagemInformada = true
         r.viagem = viagem
+
+        // Eventos de exemplo (nomes genéricos, sem lugar de verdade)
+        var show = SolEvento()
+        show.dia = SolLeitura.dataISO(agora.addingTimeInterval(86400))
+        show.hora = "19:00"
+        show.titulo = "Show na praça"
+        show.caminho = "/app/eventos"
+        var feira = SolEvento()
+        feira.dia = SolLeitura.dataISO(agora.addingTimeInterval(3 * 86400))
+        feira.hora = "10:00"
+        feira.titulo = "Feira de artesanato"
+        feira.caminho = "/app/eventos"
+        r.blocoEventos = true
+        r.eventos = [show, feira]
         return r
     }
 }
@@ -219,6 +276,17 @@ enum SolLeitura {
         return String(format: "%@ %02d/%02d", semana, c.day ?? 0, c.month ?? 0)
     }
 
+    /// O momento de um dia ("2026-10-18") e hora ("19:00") no relógio do celular; nil se não forem válidos
+    static func instante(dia: String, hora: String) -> Date? {
+        guard casaInteiro(dia, "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"), casaInteiro(hora, "^[0-9]{2}:[0-9]{2}$") else { return nil }
+        let d = dia.split(separator: "-")
+        let h = hora.split(separator: ":")
+        guard d.count == 3, h.count == 2,
+              let ano = Int(d[0]), let mes = Int(d[1]), let diaDoMes = Int(d[2]),
+              let horas = Int(h[0]), let minutos = Int(h[1]), horas <= 23, minutos <= 59 else { return nil }
+        return calendario.date(from: DateComponents(year: ano, month: mes, day: diaDoMes, hour: horas, minute: minutos))
+    }
+
     /// O texto inteiro obedece ao padrão (do começo ao fim)?
     static func casaInteiro(_ texto: String, _ padrao: String) -> Bool {
         guard let re = try? NSRegularExpression(pattern: padrao, options: []) else { return false }
@@ -236,8 +304,18 @@ enum SolWidgetDados {
     static let chaveDados = "sol_widget_dados"
     static let pastaFotos = "sol_widget_fotos"
 
+    // Só do widget (o app não usa): a foto que as setas escolheram e a última busca do tempo
+    static let chavePasso = "sol_widget_foto_passo"
+    static let chavePassoEm = "sol_widget_foto_passo_em"
+    static let chaveTentativa = "sol_widget_tempo_tentativa"
+
     static let maxDados = 32 * 1024 // tamanho máximo do retrato (caracteres)
     static let maxFotos = 8         // quantas miniaturas, no máximo
+    static let maxEventos = 8       // quantos eventos o retrato pode trazer
+
+    /// Nome de cada widget no iPhone (o mesmo que está em SolWidgetBundle)
+    static let tipoTempo = "SolWidgetTempo"
+    static let tipoMedio = "SolWidgetMedio"
 
     /// O retrato guardado, ou nil quando não há (ninguém entrou na conta, ou o texto não é válido).
     static func ler() -> SolRetrato? {
@@ -249,6 +327,79 @@ enum SolWidgetDados {
               let json = try? JSONSerialization.jsonObject(with: bytes, options: []),
               let d = json as? [String: Any] else { return nil }
         return SolRetrato(json: d)
+    }
+
+    /// Troca só o tempo do retrato guardado (o resto fica como o app gravou, inclusive campos que o
+    /// widget não conhece). Não grava se o retrato sumiu (a pessoa saiu da conta) ou se a cidade mudou
+    /// enquanto a busca acontecia. Se o app já gravou um tempo mais novo, fica o do app.
+    /// Devolve true quando o retrato guardado ficou com um tempo mais novo que o de "antes".
+    static func gravarTempo(antes: SolTempo, temp: Double, codigo: Int, chuva: Int?, emMs: Double) -> Bool {
+        guard let latAntes = antes.lat, let lngAntes = antes.lng,
+              let guardado = UserDefaults(suiteName: grupo),
+              let texto = guardado.string(forKey: chaveDados),
+              !texto.isEmpty,
+              (texto as NSString).length <= maxDados,
+              let bytes = texto.data(using: .utf8),
+              let json = try? JSONSerialization.jsonObject(with: bytes, options: []),
+              var d = json as? [String: Any],
+              var t = d["tempo"] as? [String: Any],
+              SolLeitura.texto(t, "cidade", 40) == antes.cidade,
+              let lat = SolLeitura.numero(t, "lat"),
+              let lng = SolLeitura.numero(t, "lng"),
+              abs(lat - latAntes) < 0.000001,
+              abs(lng - lngAntes) < 0.000001 else { return false }
+        if (SolLeitura.numero(t, "em") ?? 0) > antes.em { return true }
+
+        t["temp"] = SolLeitura.inteiro(temp.rounded())
+        t["codigo"] = codigo
+        if let chuva = chuva {
+            t["chuva"] = chuva
+        } else {
+            t["chuva"] = NSNull()
+        }
+        t["em"] = emMs.rounded()
+        d["tempo"] = t
+        guard JSONSerialization.isValidJSONObject(d),
+              let novo = try? JSONSerialization.data(withJSONObject: d, options: []),
+              let novoTexto = String(data: novo, encoding: .utf8),
+              (novoTexto as NSString).length <= maxDados else { return false }
+        guardado.set(novoTexto, forKey: chaveDados)
+        return true
+    }
+
+    // ─── Setas da foto (widget médio, do iOS 17 em diante) ───────────────────────────────────
+
+    // 840 é múltiplo de qualquer quantidade de fotos (1 a 8): o número dá a volta sem pular foto
+    private static let voltaDoPasso = 840
+
+    /// Quantas fotos à frente da "foto da vez" a pessoa andou com as setas
+    static func passoDaFoto() -> Int {
+        guard let guardado = UserDefaults(suiteName: grupo) else { return 0 }
+        let n = guardado.integer(forKey: chavePasso)
+        return n >= 0 && n < voltaDoPasso ? n : 0
+    }
+
+    /// Seta tocada: uma foto para a frente (1) ou para trás (-1)
+    static func andarFoto(_ sentido: Int) {
+        guard let guardado = UserDefaults(suiteName: grupo) else { return }
+        let novo = (passoDaFoto() + (sentido >= 0 ? 1 : -1) + voltaDoPasso) % voltaDoPasso
+        guardado.set(novo, forKey: chavePasso)
+        guardado.set(Date().timeIntervalSince1970, forKey: chavePassoEm)
+    }
+
+    /// Uma seta foi tocada agora há pouco? (o redesenho que vem em seguida não espera a internet)
+    static func setaTocadaHaPouco(_ agora: Date) -> Bool {
+        guard let guardado = UserDefaults(suiteName: grupo) else { return false }
+        let em = guardado.double(forKey: chavePassoEm)
+        return em > 0 && abs(agora.timeIntervalSince1970 - em) < 10
+    }
+
+    /// Sem retrato (a pessoa saiu da conta): o widget também esquece o que ele mesmo guardou
+    static func esquecerAjustes() {
+        guard let guardado = UserDefaults(suiteName: grupo) else { return }
+        for chave in [chavePasso, chavePassoEm, chaveTentativa] where guardado.object(forKey: chave) != nil {
+            guardado.removeObject(forKey: chave)
+        }
     }
 
     // ─── Miniaturas das fotos ────────────────────────────────────────────────────────────────
@@ -312,5 +463,140 @@ enum SolWidgetDados {
         let codificado = destino.addingPercentEncoding(withAllowedCharacters: livres) ?? "%2Fapp%2F"
         if let url = URL(string: "soltrip://abrir?caminho=\(codificado)&origem=\(origem)") { return url }
         return URL(fileURLWithPath: "/")
+    }
+}
+
+// ─── Tempo renovado pelo próprio widget ──────────────────────────────────────────────────────
+// Com o app fechado, o tempo do retrato envelhece. Quando ele passa de 25 minutos e o retrato traz a
+// posição aproximada da cidade, o widget consulta a mesma fonte do app (Open-Meteo) e troca só os
+// números do tempo. Vai na consulta apenas a latitude e a longitude com duas casas: nenhuma conta,
+// nenhum código de acesso. O widget não pede a localização do celular; usa a posição que o app gravou.
+
+enum SolTempoRede {
+    private static let validadeS: Double = 25 * 60     // depois disso o tempo é renovado
+    private static let esperaS: Double = 10 * 60       // intervalo mínimo entre duas tentativas
+    private static let limiteS: TimeInterval = 8       // espera máxima pela resposta
+    private static let maxBytes = 64 * 1024
+
+    // Os widgets de Tempo e médio costumam recarregar juntos: a busca é uma só e os dois esperam por ela
+    private static let fila = DispatchQueue(label: "br.com.tripsol.sol.widget.tempo")
+    private static var buscando = false
+    private static var esperando: [(tipo: String, fim: (Bool) -> Void)] = []
+
+    /// O tempo do retrato está velho e dá para renovar?
+    static func vencido(_ retrato: SolRetrato, agora: Date) -> Bool {
+        guard retrato.blocoTempo, let t = retrato.tempo, t.temCoordenadas else { return false }
+        return agora.timeIntervalSince1970 * 1000 - t.em > validadeS * 1000
+    }
+
+    /// Busca o tempo e grava no retrato. "fim" é chamado uma vez só: true se o retrato guardado ficou
+    /// com tempo novo. "tipo" é o nome do widget que pediu (SolWidgetDados.tipoTempo ou tipoMedio).
+    static func renovar(_ retrato: SolRetrato, tipo: String, fim: @escaping (Bool) -> Void) {
+        fila.async {
+            esperando.append((tipo: tipo, fim: fim))
+            if buscando { return }
+
+            let agora = Date().timeIntervalSince1970
+            let guardado = UserDefaults(suiteName: SolWidgetDados.grupo)
+            let ultima = guardado?.double(forKey: SolWidgetDados.chaveTentativa) ?? 0
+            // Tentou há pouco (e não deu): não insiste
+            if ultima > 0 && agora >= ultima && agora - ultima < esperaS {
+                terminar(false)
+                return
+            }
+            guard let antes = retrato.tempo, antes.temCoordenadas,
+                  let lat = antes.lat, let lng = antes.lng,
+                  let url = endereco(lat: lat, lng: lng) else {
+                terminar(false)
+                return
+            }
+            guardado?.set(agora, forKey: SolWidgetDados.chaveTentativa)
+            buscando = true
+
+            let config = URLSessionConfiguration.ephemeral
+            config.timeoutIntervalForRequest = limiteS
+            config.timeoutIntervalForResource = limiteS
+            config.waitsForConnectivity = false
+            config.httpShouldSetCookies = false
+            config.httpCookieStorage = nil
+            config.urlCache = nil
+            let sessao = URLSession(configuration: config)
+            var pedido = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: limiteS)
+            pedido.httpMethod = "GET"
+            let tarefa = sessao.dataTask(with: pedido) { dados, resposta, erro in
+                var deuCerto = false
+                if erro == nil,
+                   let http = resposta as? HTTPURLResponse, http.statusCode == 200,
+                   let dados = dados, dados.count <= maxBytes,
+                   let lido = ler(dados) {
+                    deuCerto = SolWidgetDados.gravarTempo(antes: antes, temp: lido.temp, codigo: lido.codigo, chuva: lido.chuva,
+                                                          emMs: Date().timeIntervalSince1970 * 1000)
+                }
+                sessao.finishTasksAndInvalidate()
+                fila.async {
+                    buscando = false
+                    terminar(deuCerto)
+                }
+            }
+            tarefa.resume()
+        }
+    }
+
+    // Sempre dentro da fila. Avisa quem esperava; o outro widget do tempo, se não estava esperando,
+    // é chamado a redesenhar com o tempo novo (para os dois não mostrarem números diferentes).
+    private static func terminar(_ deuCerto: Bool) {
+        let lista = esperando
+        esperando = []
+        if deuCerto {
+            for tipo in [SolWidgetDados.tipoTempo, SolWidgetDados.tipoMedio] where !lista.contains(where: { $0.tipo == tipo }) {
+                WidgetCenter.shared.reloadTimelines(ofKind: tipo)
+            }
+        }
+        for item in lista {
+            let fim = item.fim
+            DispatchQueue.global(qos: .userInitiated).async { fim(deuCerto) }
+        }
+    }
+
+    private static func endereco(lat: Double, lng: Double) -> URL? {
+        let ponto = Locale(identifier: "en_US_POSIX")
+        var partes = URLComponents()
+        partes.scheme = "https"
+        partes.host = "api.open-meteo.com"
+        partes.path = "/v1/forecast"
+        partes.queryItems = [
+            URLQueryItem(name: "latitude", value: String(format: "%.2f", locale: ponto, lat)),
+            URLQueryItem(name: "longitude", value: String(format: "%.2f", locale: ponto, lng)),
+            URLQueryItem(name: "current", value: "temperature_2m,weather_code"),
+            URLQueryItem(name: "hourly", value: "precipitation_probability"),
+            URLQueryItem(name: "forecast_hours", value: "1"),
+            URLQueryItem(name: "timezone", value: "auto")
+        ]
+        return partes.url
+    }
+
+    private struct Lido {
+        let temp: Double
+        let codigo: Int
+        let chuva: Int?
+    }
+
+    // Resposta fora do esperado (sem temperatura, número absurdo) não é aproveitada
+    private static func ler(_ dados: Data) -> Lido? {
+        guard let json = try? JSONSerialization.jsonObject(with: dados, options: []),
+              let d = json as? [String: Any],
+              let atual = d["current"] as? [String: Any],
+              let temp = SolLeitura.numero(atual, "temperature_2m"),
+              temp >= -90, temp <= 70,
+              let codigo = SolLeitura.numero(atual, "weather_code") ?? SolLeitura.numero(atual, "weathercode"),
+              codigo >= 0, codigo <= 99 else { return nil }
+        var chuva: Int?
+        if let horas = d["hourly"] as? [String: Any],
+           let lista = horas["precipitation_probability"] as? [Any],
+           let primeira = lista.first as? NSNumber,
+           primeira.doubleValue.isFinite {
+            chuva = max(0, min(100, SolLeitura.inteiro(primeira.doubleValue.rounded())))
+        }
+        return Lido(temp: temp, codigo: SolLeitura.inteiro(codigo), chuva: chuva)
     }
 }

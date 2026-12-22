@@ -7,7 +7,7 @@
     <string name="widget_nome_medio">Sol · Tempo e viagem</string>
     <string name="widget_desc_tempo">Temperatura, chance de chuva e a hora da última atualização.</string>
     <string name="widget_desc_viagem">Quantos dias faltam para a próxima viagem. Durante a viagem, a próxima parada de hoje.</string>
-    <string name="widget_desc_medio">O tempo da sua cidade e a próxima viagem. Se você ligar, suas fotos de viagem.</string>
+    <string name="widget_desc_medio">O tempo da sua cidade, a próxima viagem e os eventos próximos. Se você ligar, suas fotos de viagem.</string>
 
     <!-- Estados (RA-WID-10) -->
     <string name="widget_marca">Sol</string>
@@ -66,4 +66,22 @@
     <string name="widget_cd_foto_proxima">Próxima foto</string>
     <string name="widget_cd_sol">Sol</string>
     <string name="widget_cd_alerta">Alerta</string>
+
+    <!-- Eventos dos próximos 7 dias no widget médio (RA-WID-09). Dias da semana: de domingo a sábado. -->
+    <!-- No modelo compacto (com eventos) estas frases vão em duas linhas curtas, ao lado da figura -->
+    <string name="widget_sem_dados_linha1">Não há dados</string>
+    <string name="widget_sem_dados_linha2">disponíveis</string>
+    <string name="widget_configurar_linha1">Toque para</string>
+    <string name="widget_configurar_linha2">configurar</string>
+    <string name="widget_evento_hoje">HOJE</string>
+    <string name="widget_evento_amanha">AMANHÃ</string>
+    <string-array name="widget_dias_da_semana">
+        <item>DOM</item>
+        <item>SEG</item>
+        <item>TER</item>
+        <item>QUA</item>
+        <item>QUI</item>
+        <item>SEX</item>
+        <item>SÁB</item>
+    </string-array>
 </resources>

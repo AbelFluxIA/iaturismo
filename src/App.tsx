@@ -27,6 +27,7 @@ import AppDicas from "./pages/app/AppDicas";
 import AppPadroes from "./pages/app/AppPadroes";
 import AppUsarRoteiro from "./pages/app/AppUsarRoteiro";
 import AppWidget from "./pages/app/AppWidget";
+import AppEventos from "./pages/app/AppEventos";
 import AppDicaEscrever from "./pages/app/AppDicaEscrever";
 import AppVoos from "./pages/app/AppVoos";
 import AppVooAdicionar from "./pages/app/AppVooAdicionar";
@@ -259,6 +260,7 @@ const router = createBrowserRouter([
           { path: "guia", element: <AppGuia /> },
           { path: "guia/comparar", element: <AppGuiaComparar /> },
           { path: "tempo", element: <AppTempo /> },
+          { path: "eventos", element: <AppEventos /> },
           { path: "localizacao", element: <AppLocalizacao /> },
           { path: "notificacoes", element: <AppNotificacoes /> },
           { path: "tradutor", element: <AppTradutor /> },
