@@ -86,6 +86,11 @@ def main():
             ligadas = sorted(caps.get(c["id"], "?") for c in b.get("relationships", {}).get("bundleIdCapabilities", {}).get("data", []))
             achados[ident] = b["id"]
             print(f"identificador {ident}: existe · plataforma {b['attributes'].get('platform')} · permissões: {', '.join(ligadas) or '(nenhuma)'}")
+            st4, d4 = pedir(f"/v1/bundleIds/{b['id']}/bundleIdCapabilities?limit=20", tok)
+            for c in d4.get("data", []):
+                if c["attributes"].get("capabilityType") == "APP_GROUPS":
+                    texto = json.dumps(c["attributes"].get("settings"), ensure_ascii=False)
+                    print(f"  grupos de apps ligados a {ident}: {'group.br.com.tripsol.sol' if 'group.br.com.tripsol.sol' in texto else '(a resposta da Apple não lista os grupos)'} · ajustes: {texto[:160] if 'group.' not in texto else '[contém o grupo]'}")
         for ident in ALVOS:
             if ident not in achados:
                 print(f"identificador {ident}: NÃO ENCONTRADO pela chave")
