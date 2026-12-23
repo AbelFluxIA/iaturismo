@@ -50,6 +50,7 @@ import AppGuia from "./pages/app/AppGuia";
 import AppGuiaComparar from "./pages/app/AppGuiaComparar";
 import AppTempo from "./pages/app/AppTempo";
 import AppCadastro from "./pages/app/AppCadastro";
+import AppVoz from "./pages/app/AppVoz";
 import AppLocalizacao from "./pages/app/AppLocalizacao";
 import AppNotificacoes from "./pages/app/AppNotificacoes";
 import AppTradutor from "./pages/app/AppTradutor";
@@ -228,6 +229,18 @@ const router = createBrowserRouter([
       <ClientAuthProvider>
         <ClientProtectedRoute>
           <AppCadastro />
+        </ClientProtectedRoute>
+      </ClientAuthProvider>
+    ),
+  },
+  {
+    // Conversa por voz: tela cheia, fora das abas
+    path: "/app/voz",
+    errorElement: <TelaErro inteira />,
+    element: (
+      <ClientAuthProvider>
+        <ClientProtectedRoute>
+          <AppVoz />
         </ClientProtectedRoute>
       </ClientAuthProvider>
     ),

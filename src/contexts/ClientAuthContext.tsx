@@ -51,6 +51,8 @@ export interface ClientProfile {
   equipe?: { desbloqueado: boolean; v2: boolean };
   /** Recursos da V2 liberados para esta conta (diário, criadores, importar, câmera direta) */
   v2?: boolean;
+  // Conversa por voz (V2 · VOZ) ligada para esta conta; o tempo que sobra vem de GET /api/app/voz
+  voz?: boolean;
   hasPaid: boolean;
   hasCompanion: boolean;
   // Prazo da Guia comprada: ativa até quando, dias que faltam e, se acabou, quando acabou

@@ -11,6 +11,7 @@ import { ATALHOS_GUIA, situacaoDaGuia, type AtalhoGuia } from "@/lib/guia";
 import { RespostaDaSol } from "@/pages/app/AppChat";
 import { cidadeDoPonto, posicaoSePermitida } from "@/lib/geo";
 import { hojeISO, nomeCurto } from "@/lib/roteiro";
+import { vozPossivel } from "@/lib/voz";
 
 // Aba Guia: com a Guia ativa, a tela "Guia ao vivo" (atalhos, números da pessoa e funcionalidades da viagem); sem ela, a oferta.
 // A conversa é uma só e fica na aba Sol: os atalhos daqui abrem essa conversa.
@@ -218,6 +219,7 @@ function TelaDaGuia() {
               <LinhaMenu to="/app/mural" titulo="Álbum de fotos" />
               <LinhaMenu to="/app/seguranca" titulo="Segurança e SOS" />
               {atual && <LinhaMenu to="/app/chat" titulo="Conversar com a Sol" />}
+              {profile?.voz && vozPossivel() && <LinhaMenu to="/app/voz?de=guia" titulo="Conversar por voz" />}
             </nav>
           </div>
         </div>

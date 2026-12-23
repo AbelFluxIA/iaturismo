@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useCallback, useMemo, createContext, useContext } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowRight, Camera, CreditCard, ExternalLink, FileText, Gift, Image as ImageIcon, Map as MapIcon, MapPin, Mic, Share2, Trash2 } from "lucide-react";
+import { vozPossivel } from "@/lib/voz";
+import { ArrowRight, AudioLines, Camera, CreditCard, ExternalLink, FileText, Gift, Image as ImageIcon, Map as MapIcon, MapPin, Mic, Share2, Trash2 } from "lucide-react";
 import { useClientAuth, API_URL } from "@/contexts/ClientAuthContext";
 import { semCompraNoApp } from "@/lib/loja";
 import { Carregando, formatarData } from "@/components/app/ui";
@@ -406,7 +407,7 @@ const ENTRADA_PADRAO: BotaoPronto[] = [
 const TELAS_DE_BOTAO = /^\/app\/(criar|roteiro|destinos|mural|guia|tradutor|seguranca|v2\/voos)?(\?[\w=&-]*)?$/; // v2/voos: "Abrir a tela de voos", da busca de passagens na conversa
 // Nenhum botão executa pagamento, compra, cancelamento ou SOS (RA-SOL-04): o servidor já filtra; aqui é a segunda barreira
 const BOTAO_PROIBIDO = /\bpag(ar|o|ue|amento)|compr(ar|a|e)\b|assin(ar|atura)|cancel|\bsos\b|\bpix\b|R\$/i;
-function botoesValidos(lista: unknown, max: number): BotaoPronto[] {
+export function botoesValidos(lista: unknown, max: number): BotaoPronto[] {
   if (!Array.isArray(lista)) return [];
   return lista
     .filter((b): b is BotaoPronto => !!b && typeof b.texto === "string" && b.texto.trim().length > 1 && b.texto.length <= 28 && !BOTAO_PROIBIDO.test(b.texto))
@@ -892,6 +893,18 @@ export default function AppChat() {
               <ArrowRight size={20} strokeWidth={2.2} />
             </button>
           ) : (
+            <>
+            {profile?.voz && vozPossivel() && (
+              <button
+                type="button"
+                aria-label="Conversar por voz"
+                onClick={() => navegar("/app/voz?de=sol")}
+                disabled={sending}
+                className="flex-none w-12 h-12 rounded-full bg-sol-claro border-[1.5px] border-sol-mar text-sol-mar flex items-center justify-center disabled:opacity-40 active:scale-90 transition-transform"
+              >
+                <AudioLines size={22} />
+              </button>
+            )}
             <button
               type="button"
               aria-label="Gravar áudio"
@@ -901,6 +914,7 @@ export default function AppChat() {
             >
               <Mic size={22} />
             </button>
+            </>
           )}
         </form>
       )}

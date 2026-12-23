@@ -1005,7 +1005,7 @@ Pedido do David de 21/12 (D-550: os widgets de Android e de iPhone vão juntos n
 |---|---|
 | D-553: eventos em 15 dias (RA-INI-01, RA-INI-06) | O servidor busca os eventos de hoje até hoje + 14 (até 12 eventos nesse período). A tela "Eventos próximos" mostra os 15 dias. O widget continua com os próximos 7 (RA-WID-09): o app só manda ao widget os eventos da semana. |
 | D-554: cartão fora do lançamento (RA-PAG-07) | A tela de pagamento não tem mais "Pagar com cartão": só o Pix (QR Code e copia e cola), com "Pagamento processado pela AbacatePay". O link de pagamento mandado no WhatsApp abre só com Pix. App antigo que ainda pedir cartão recebe "Por enquanto o pagamento é só pelo Pix." A resposta da Sol sobre formas de pagamento diz só Pix. Google Pay e Apple Pay (RA-PAG-12) seguem em aberto. |
-| D-555: voz com 2 minutos por mês sem a Guia | **Não implementado:** a conversa por voz (VOZ) ainda não existe no app (há só áudio na conversa e o microfone do tradutor). Quando for construída, nasce com o contador mensal de 2 minutos para quem não tem a Guia e a tela `V2_VozLimite`. |
+| D-555: voz com 2 minutos por mês sem a Guia | Na versão 1.19 (22) a conversa por voz ainda não existia. **Construída em 23/12** já com o contador mensal de 2 minutos e a tela `V2_VozLimite` (ver "V2 · VOZ" abaixo). |
 | D-556: link do roteiro vence (RA-RPU-06) | O link privado abre até 3 dias depois do fim da viagem (o último dia conta inteiro, no horário de Brasília). A tela "Link privado" mostra "Abre até dd/mm/aaaa"; antes de gerar, a tela avisa o prazo. Viagem que acabou há mais de 3 dias não gera link (aviso e botão desligado). Quem abre um link vencido vê "Este roteiro não está mais disponível" com "Este link valia até 3 dias depois do fim da viagem." (link desativado à mão continua com o texto de antes). O servidor confere o prazo a cada abertura; uma vez por dia marca os vencidos como desativados. |
 | D-557: Braza Bank | Só futuro; nada a fazer agora. |
 
@@ -1020,3 +1020,31 @@ Pedido do David de 21/12 (D-550: os widgets de Android e de iPhone vão juntos n
 **Onde está cada versão (23/12):** servidor e site do app no ar com tudo acima; Android 1.19 (22) assinado no depósito `app-builds` (`sol-android-loja-v22.aab` e `sol-android-teste-v22.apk`); **iPhone 1.19 (22) enviado ao TestFlight com o widget** (fluxo "iPhone", run 51218768189). Depois que o identificador do widget ganhou o grupo de apps na conta da Apple, a assinatura na nuvem passou a criar o perfil do widget sozinha, e o ensaio confirmou o grupo no app e no widget. Nada foi enviado para revisão.
 
 **Avisos da Apple no envio (prazo: abril de 2027):** o app precisará ser compilado com o SDK do iOS 27 (Xcode 27) e ter como mínimo o iOS 15 (hoje é o iOS 14). Não impede nada agora.
+
+## V2 · VOZ, conversa por voz em tempo real — primeira etapa (23/12, pedido do Abel: "começa a construir o lance das vozes")
+
+A pessoa fala, a Sol responde falando e dá para interromper falando por cima. O serviço de voz é o Gemini Live (modelo `gemini-live-1`), sempre pelo servidor da Sol: o app nunca fala direto com o Google e a chave fica no servidor.
+
+| Regra | Como ficou |
+|---|---|
+| VOZ-01 (abrir e conversar) | Botão "Conversar por voz" (ícone de ondas, fundo azul-claro) ao lado do microfone na conversa com a Sol e atalho "Conversar por voz" na Guia. A tela de voz é escura, com o sol no meio, as barras do som, o que a pessoa disse ("Você") e o que a Sol disse ("Sol") escritos, "Silenciar microfone", "Encerrar" e o SOS sempre à vista. |
+| Microfone só no primeiro toque, com explicação (VOZ-01, RA-VOZ-05) | Na primeira vez, a tela "Conversar por voz com a Sol" explica por que o microfone e só então pede a permissão ("Agora não" ou "Permitir"). Negado: "Sem o microfone, a conversa por voz não funciona." e a conversa escrita segue igual. |
+| Mesmas regras da conversa escrita | Tudo que não é cumprimento passa pela mesma conversa da Sol (função `perguntar_a_sol`): mesmos limites, lugares, botões e proteções. A resposta completa aparece na tela num cartão branco, com os botões prontos; a Sol fala um resumo curto. |
+| RA-VOZ-03 (texto no histórico) | O que foi dito fica no histórico da conversa como texto (o pedido e a resposta completa). O resumo falado depois da resposta e a pergunta do silêncio não entram, para não repetir. |
+| RA-VOZ-07 (áudio) | A Sol não guarda o áudio; o áudio vai ao serviço de voz só para transcrever e responder, sem nome, telefone, e-mail ou CPF. |
+| VOZ-03 (sensível) | Pela voz a Sol não paga, não compra, não cancela, não apaga e não aciona o SOS: orienta a tocar no botão (SOS sempre na tela). |
+| Silêncio (VOZ-01) | 30 segundos sem falar: a Sol pergunta se a pessoa quer continuar e aparece "Continuar a conversa"; mais 30 segundos sem resposta, encerra. |
+| RA-VOZ-06 (sair da tela) | Sair da tela, trocar de app ou bloquear o celular encerra a escuta na hora. |
+| D-555 (tempo sem a Guia) | Sem a Guia: 2 minutos de voz por mês (`VOZ_GRATIS_MIN_MES`). Acabou: tela "Os 2 minutos de voz deste mês acabaram", que voltam no dia 1º, com "Continuar escrevendo" (o app das lojas não mostra "Conhecer a Guia"). |
+| Uso justo com a Guia (D-490) | Com a Guia: até 30 minutos por dia (`VOZ_GUIA_MIN_DIA`), cada conversa até 10 minutos (`VOZ_SESSAO_MAX_MIN`). |
+| V2_VozIndisponivel | Serviço fora do ar ou celular sem suporte: "A conversa por voz está indisponível agora." com "Tentar de novo" e "Escrever". |
+
+**Quem vê:** o servidor só liga a voz para a equipe (`VOZ_LIGADA=equipe`, o padrão); `todos` libera para todo mundo e `nao` desliga. Sem a voz ligada, o botão não aparece. A conta de teste das lojas fica sempre sem voz.
+
+**Custo:** cerca de US$ 0,023 por minuto de conversa (entrada US$ 3 e saída US$ 12 por milhão de tokens de áudio), registrado no uso de API.
+
+**Divergência para o David decidir:** a tela `V2_VozMicrofone` do protótipo diz que a Sol guarda o áudio por 1 mês; a regra RA-VOZ-07 diz que não guarda. Foi seguida a RA-VOZ-07.
+
+**Falta para os apps das lojas:** a voz ainda não está nas versões do Android e do iPhone (precisa de nova versão). No Android falta declarar a permissão do microfone (RECORD_AUDIO) no app; sem ela, nem o áudio da conversa nem a voz funcionam no Android. É decisão de loja (do David), como a da câmera. No iPhone a permissão do microfone já existe.
+
+**Testado (cópia de teste com o Gemini Live de verdade e microfone falso no navegador):** explicação, permissão, conversa (transcrição, resposta na tela, fala da Sol), silenciar, encerrar e voltar, histórico sem repetição, segunda vez sem explicar de novo, atalho da Guia, limite do mês, indisponível e voz desligada. Falta testar num celular de verdade (eco do alto-falante e interrupção).
