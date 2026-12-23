@@ -1016,3 +1016,7 @@ Pedido do David de 21/12 (D-550: os widgets de Android e de iPhone vão juntos n
 - **Link gerado antes desta versão** segue a mesma regra: se a viagem acabou há mais de 3 dias, para de abrir.
 
 **Conserto junto:** a tela "Enviar roteiro" aberta direto pelo endereço (por exemplo, ao recarregar a página) mandava a pessoa para "Meus roteiros" antes de o perfil carregar. Agora espera o perfil.
+
+**Onde está cada versão (23/12):** servidor e site do app no ar com tudo acima; Android 1.19 (22) assinado no depósito `app-builds` (`sol-android-loja-v22.aab` e `sol-android-teste-v22.apk`); **iPhone 1.19 (22) enviado ao TestFlight com o widget** (fluxo "iPhone", run 51218768189). Depois que o identificador do widget ganhou o grupo de apps na conta da Apple, a assinatura na nuvem passou a criar o perfil do widget sozinha, e o ensaio confirmou o grupo no app e no widget. Nada foi enviado para revisão.
+
+**Avisos da Apple no envio (prazo: abril de 2027):** o app precisará ser compilado com o SDK do iOS 27 (Xcode 27) e ter como mínimo o iOS 15 (hoje é o iOS 14). Não impede nada agora.
