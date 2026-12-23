@@ -268,79 +268,111 @@ export function distanciaKm(a: Coord, b: Coord) {
 // responde à Permissions API, e sem isso o app nunca usava a posição mesmo depois de liberada
 const JA_LIBEROU = "sol_geo_permitida";
 
-export async function posicaoSePermitida(): Promise<Coord | null> {
-  if (ehNativo) return posicaoAtual(8000); // o plugin não abre pedido de permissão sozinho
+// opts.fresca: a posição tem de ser de agora (até 1 minuto), lida com o GPS. É o que a conversa com a Sol usa:
+// com posição de 5 minutos atrás, quem está num ônibus já saiu de lá e "perto de mim" sai errado (relato de 23/12).
+export async function posicaoSePermitida(opts: { fresca?: boolean } = {}): Promise<Coord | null> {
+  if (ehNativo) return posicaoAtual(8000, opts); // o plugin não abre pedido de permissão sozinho
   try {
     const p = await navigator.permissions?.query({ name: "geolocation" as PermissionName });
-    if (p?.state === "granted") return posicaoAtual();
+    if (p?.state === "granted") return posicaoAtual(10000, opts);
     if (p?.state === "denied") return null;
   } catch { /* Safari: sem Permissions API para geolocalização */ }
-  try { if (localStorage.getItem(JA_LIBEROU) === "1") return posicaoAtual(); } catch { /* sem armazenamento */ }
+  try { if (localStorage.getItem(JA_LIBEROU) === "1") return posicaoAtual(10000, opts); } catch { /* sem armazenamento */ }
   return null;
+}
+
+// Última posição lida neste aparelho (por qualquer tela), com a hora da leitura. Fica só na memória do app.
+let ultimaLida: { c: Coord; em: number } | null = null;
+const guardarLida = (c: Coord | null, em = Date.now()): Coord | null => { if (c && (!ultimaLida || em >= ultimaLida.em)) ultimaLida = { c, em }; return c; };
+export const posicaoGuardada = (idadeMaximaMs: number): Coord | null => (ultimaLida && Date.now() - ultimaLida.em <= idadeMaximaMs ? ultimaLida.c : null);
+
+// Começa a ler a posição em segundo plano (só se a pessoa já liberou; não abre pedido). A conversa chama ao abrir
+// e quando a pessoa começa a escrever ou gravar: na hora de enviar, a posição de agora já está pronta.
+let aquecendo: Promise<unknown> | null = null;
+export function aquecerPosicao(): void {
+  if (aquecendo || posicaoGuardada(30_000)) return;
+  aquecendo = posicaoSePermitida({ fresca: true }).catch(() => null).finally(() => { aquecendo = null; });
+}
+
+// Posição para mandar junto com uma mensagem: a guardada do último minuto, ou uma leitura nova (espera até 2,5 s);
+// se o GPS demorar mais que isso, vale a guardada de até 3 minutos. Mais velha que isso, não manda nenhuma.
+export async function posicaoParaMensagem(): Promise<Coord | null> {
+  const ja = posicaoGuardada(60_000);
+  if (ja) return ja;
+  const nova = await Promise.race([posicaoSePermitida({ fresca: true }).catch(() => null), new Promise<null>((ok) => setTimeout(() => ok(null), 2500))]);
+  return nova ?? posicaoGuardada(3 * 60_000);
 }
 
 // opts.ligar: a pessoa tocou em algo que precisa da posição. Se a localização do CELULAR
 // estiver desligada, o app Android pede para ligar antes (aviso do sistema). Leituras
 // automáticas (ao abrir uma tela) não passam ligar, para não abrir aviso sozinho.
 // Quando não vem posição, motivoSemPosicao() diz por quê.
-export async function posicaoAtual(timeout = 10000, opts: { ligar?: boolean } = {}): Promise<Coord | null> {
+export async function posicaoAtual(timeout = 10000, opts: { ligar?: boolean; fresca?: boolean } = {}): Promise<Coord | null> {
   anotarMotivo(null);
   if (ehNativo) {
     if (opts.ligar && !(await ligarLocalizacaoDoCelular())) { anotarMotivo("desligada"); return null; }
     // App das lojas: lê pelo plugin nativo (a permissão foi dada a ele; o caminho do navegador
     // dentro do app às vezes não devolve nada). Se falhar, tenta o do navegador.
-    const c = await posicaoNativa(timeout);
+    const c = await posicaoNativa(timeout, !!opts.fresca);
     if (c) return c;
     const motivo = motivoSemPosicao();
-    const pelo = await posicaoDoNavegador(timeout);
+    const pelo = await posicaoDoNavegador(timeout, !!opts.fresca);
     if (!pelo && motivo) anotarMotivo(motivo);
     if (!pelo && !motivoSemPosicao() && (await localizacaoDoCelularLigada()) === false) anotarMotivo("desligada");
     return pelo;
   }
-  return posicaoDoNavegador(timeout);
+  return posicaoDoNavegador(timeout, !!opts.fresca);
 }
 
-function posicaoNativa(timeout: number): Promise<Coord | null> {
+function posicaoNativa(timeout: number, fresca = false): Promise<Coord | null> {
   return new Promise((ok) => {
     const BG = registerPlugin<BackgroundGeolocationPlugin>("BackgroundGeolocation");
     let id: string | null = null;
     let fim = false;
-    const terminar = (c: Coord | null) => {
+    // O plugin entrega primeiro a última posição conhecida, que pode ser de muito antes. Com "fresca", ela só
+    // vale se for de até 1 minuto; senão espera a leitura nova e, se o tempo acabar, usa a antiga de até 3 minutos.
+    let antiga: { c: Coord; em: number } | null = null;
+    const terminar = (c: Coord | null, em = Date.now()) => {
       if (fim) return;
       fim = true;
       if (id) BG.removeWatcher({ id }).catch(() => { /* ok */ });
       if (c) { try { localStorage.setItem(JA_LIBEROU, "1"); } catch { /* ok */ } }
-      ok(c);
+      ok(guardarLida(c, em));
     };
     // O plugin responde "Location services disabled." quando a localização do celular está desligada
     const anotar = (e: unknown) => anotarMotivo(/disabled|desligad/i.test(String((e as { message?: string })?.message ?? e)) ? "desligada" : "negada");
     BG.addWatcher({ requestPermissions: false, stale: true }, (pos, erro) => {
-      if (erro) { anotar(erro); terminar(null); }
-      else if (pos) terminar({ lat: pos.latitude, lng: pos.longitude });
+      if (erro) { anotar(erro); terminar(null); return; }
+      if (!pos) return;
+      const c = { lat: pos.latitude, lng: pos.longitude };
+      const em = typeof pos.time === "number" && pos.time > 0 ? Math.min(pos.time, Date.now()) : Date.now();
+      if (fresca && Date.now() - em > 60_000) { if (!antiga || em > antiga.em) antiga = { c, em }; return; }
+      terminar(c, em);
     })
       .then((i) => { id = i; if (fim) BG.removeWatcher({ id: i }).catch(() => { /* ok */ }); })
       .catch((e) => { anotar(e); terminar(null); });
-    window.setTimeout(() => terminar(null), timeout);
+    window.setTimeout(() => (antiga && Date.now() - antiga.em <= 3 * 60_000 ? terminar(antiga.c, antiga.em) : terminar(null)), timeout);
   });
 }
 
-function posicaoDoNavegador(timeout: number): Promise<Coord | null> {
+function posicaoDoNavegador(timeout: number, fresca = false): Promise<Coord | null> {
   return new Promise((ok) => {
     if (!navigator.geolocation) return ok(null);
     const ler = (preciso: boolean, depois?: () => void) => navigator.geolocation.getCurrentPosition(
       (p) => {
         try { localStorage.setItem(JA_LIBEROU, "1"); } catch { /* ok */ }
-        ok({ lat: p.coords.latitude, lng: p.coords.longitude });
+        ok(guardarLida({ lat: p.coords.latitude, lng: p.coords.longitude }, typeof p.timestamp === "number" && p.timestamp > 0 ? Math.min(p.timestamp, Date.now()) : Date.now()));
       },
       (e) => {
         if (e.code === e.PERMISSION_DENIED) { try { localStorage.removeItem(JA_LIBEROU); } catch { /* ok */ } anotarMotivo("negada"); ok(null); return; }
         // POSITION_UNAVAILABLE ou tempo esgotado: quase sempre é a localização do celular desligada
         if (depois) depois(); else { anotarMotivo(e.code === e.POSITION_UNAVAILABLE ? "desligada" : "indisponivel"); ok(null); }
       },
-      { enableHighAccuracy: preciso, timeout, maximumAge: 5 * 60 * 1000 },
+      { enableHighAccuracy: preciso, timeout: fresca && preciso ? Math.min(timeout, 6000) : timeout, maximumAge: fresca ? 45 * 1000 : 5 * 60 * 1000 },
     );
-    // Primeiro a posição rápida (rede); se não vier, tenta com GPS
-    ler(false, () => ler(true));
+    // Primeiro a posição rápida (rede); se não vier, tenta com GPS. Para a conversa ("fresca"), o contrário:
+    // primeiro o GPS, que é exato; a da rede pode errar por mais de 1 km.
+    if (fresca) ler(true, () => ler(false)); else ler(false, () => ler(true));
   });
 }
 

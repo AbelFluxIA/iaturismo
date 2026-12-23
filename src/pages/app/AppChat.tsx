@@ -7,7 +7,7 @@ import { semCompraNoApp } from "@/lib/loja";
 import { Carregando, formatarData } from "@/components/app/ui";
 import { AceiteDeIA } from "@/components/app/AceiteDeIA";
 import { AVISO_DE_IA, Reportar } from "@/components/app/Reportar";
-import { posicaoAtual, posicaoSePermitida, queryDoMapa } from "@/lib/geo";
+import { aquecerPosicao, posicaoAtual, posicaoParaMensagem, queryDoMapa } from "@/lib/geo";
 import { CartaoDeLugar, useFotosLocaisLigadas } from "@/components/app/FotoParada";
 import { DEMO_RESPOSTA_CHAT } from "@/lib/demo";
 import { copiarTexto } from "@/lib/copiar";
@@ -432,6 +432,9 @@ export default function AppChat() {
   // Frase que veio pronta de outra tela e só começa o pedido ("Já visitei: "): sem completar, não é enviada
   const fraseAoAbrir = useRef((busca.get("texto") ?? "").trim());
   const navegar = useNavigate();
+  // Ao abrir a conversa, o app já começa a ler a posição (só se a pessoa liberou antes; não abre pedido):
+  // quando ela enviar a mensagem, a posição de agora vai junto sem esperar o GPS
+  useEffect(() => { if (!isDemo) aquecerPosicao(); }, [isDemo]);
   // Aceite de IA de terceiros: sem ele, a conversa fica desligada e esta tela mostra o pedido de aceite
   const iaAceita = !!profile?.consentimentos?.ia_terceiros?.aceito;
   const precisaAceite = !!profile && !isDemo && !iaAceita;
@@ -574,9 +577,12 @@ export default function AppChat() {
         setMessages((prev) => [...prev, { role: "assistant", content: DEMO_RESPOSTA_CHAT }]);
         return;
       }
+      // A posição de agora vai junto (cabeçalho), como na mensagem escrita: "estou aqui na rodoviária" dito em
+      // áudio era respondido com a posição da última mensagem escrita, de antes de a pessoa chegar (23/12)
+      const posicao = await posicaoParaMensagem();
       const res = await fetch(`${API_URL}/api/app/chat/audio`, {
         method: "POST",
-        headers: { "Content-Type": audio.type || "audio/webm", Authorization: `Bearer ${token}`, "X-Sol-IA": "1" },
+        headers: { "Content-Type": audio.type || "audio/webm", Authorization: `Bearer ${token}`, "X-Sol-IA": "1", ...(posicao ? { "X-Sol-Posicao": `${posicao.lat.toFixed(6)},${posicao.lng.toFixed(6)}` } : {}) },
         body: audio,
       });
       if (res.status === 404) { avisoNoChat("O envio de áudio pelo app ainda não foi ligado. Por enquanto, escreva a mensagem ou mande o áudio pelo WhatsApp da Sol."); return; }
@@ -595,6 +601,7 @@ export default function AppChat() {
 
   async function comecarGravacao() {
     if (sending || gravando) return;
+    aquecerPosicao(); // enquanto a pessoa grava, a posição de agora fica pronta para ir junto com o áudio
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
       avisoNoChat("Este celular não deixa gravar áudio pelo app. Escreva a mensagem ou mande o áudio pelo WhatsApp da Sol.");
       return;
@@ -694,7 +701,7 @@ export default function AppChat() {
       if (!res) {
         // A posição do celular vai junto (sem aparecer na conversa), só se a pessoa já liberou a localização:
         // a Sol responde sobre onde a pessoa ESTÁ, não sobre a cidade do último roteiro
-        const posicao = /^\[LOCALIZAÇÃO:/.test(text) ? null : await Promise.race([posicaoSePermitida().catch(() => null), new Promise<null>((ok) => setTimeout(() => ok(null), 2500))]);
+        const posicao = /^\[LOCALIZAÇÃO:/.test(text) ? null : await posicaoParaMensagem();
         res = await fetch(`${API_URL}/api/app/chat`, { method: "POST", headers: { ...headers, "X-Sol-IA": "1" }, body: JSON.stringify({ message: text, ...(posicao ? { posicao } : {}) }) });
       }
       const data = await res.json();
@@ -877,6 +884,7 @@ export default function AppChat() {
             onKeyDown={(e) => {
               if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(); }
             }}
+            onFocus={() => aquecerPosicao()}
             placeholder="Pergunte à Sol"
 
             rows={1}

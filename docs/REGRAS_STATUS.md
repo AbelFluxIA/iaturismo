@@ -1048,3 +1048,26 @@ A pessoa fala, a Sol responde falando e dá para interromper falando por cima. O
 **Falta para os apps das lojas:** a voz ainda não está nas versões do Android e do iPhone (precisa de nova versão). No Android falta declarar a permissão do microfone (RECORD_AUDIO) no app; sem ela, nem o áudio da conversa nem a voz funcionam no Android. É decisão de loja (do David), como a da câmera. No iPhone a permissão do microfone já existe.
 
 **Testado (cópia de teste com o Gemini Live de verdade e microfone falso no navegador):** explicação, permissão, conversa (transcrição, resposta na tela, fala da Sol), silenciar, encerrar e voltar, histórico sem repetição, segunda vez sem explicar de novo, atalho da Guia, limite do mês, indisponível e voz desligada. Falta testar num celular de verdade (eco do alto-falante e interrupção).
+
+## "Perto" na conversa com a Sol: ponto certo e distância real (23/12, relato do dono do produto)
+
+**O que aconteceu:** um pedido de cafeteria "perto da rodoviária" recebeu três vezes "Não achei lugar aberto agora perto de você", e só funcionou pelo botão com a localização. Depois, a resposta disse que um lugar era "o mais perto" e ele era o mais distante da lista.
+
+**Causas encontradas:**
+
+| Causa | Conserto |
+|---|---|
+| A conferência de distância usava a última posição conhecida do celular, que podia ter até 3 horas (a pessoa ainda estava na estrada) | Para medir "perto", a posição só vale se for de até 20 minutos |
+| O ponto dito pela pessoa ("perto da rodoviária", "vou descer no terminal") era ignorado: a conta era sempre pelo celular | O ponto citado vira o centro da busca (achado no Google Maps, com a cidade do roteiro ou a do celular) |
+| O áudio do app não levava a posição (só a mensagem escrita levava) | O áudio leva a posição de agora, como a mensagem escrita |
+| O app aceitava posição guardada de até 5 minutos no navegador, e a "última conhecida" sem olhar a idade no app das lojas | A conversa pede posição de agora (até 1 minuto, pelo GPS); o app começa a ler a posição ao abrir a conversa e ao começar a escrever ou gravar, sem abrir pedido de permissão |
+| A IA escrevia distância e "o mais perto" no palpite | Com um ponto certo, a lista de lugares vem do Google Maps em volta dele e a IA só escolhe e descreve; a distância e o tempo a pé de cada lugar são escritos pelo sistema, do mais perto para o mais longe. Para dizer qual é o mais perto, a Sol compara esses números |
+| Nome de cidade saía errado na transcrição do áudio | A transcrição recebe os nomes das cidades da pessoa (a do roteiro e a de onde ela está) |
+
+**Também:** pergunta sobre outra cidade (por exemplo, restaurante na cidade para onde a pessoa vai amanhã) não perde mais os lugares por estarem "longe" do celular.
+
+**Dados:** nada novo é guardado. A posição continua indo junto com a mensagem só para quem já liberou a localização, e fica na memória do servidor por até 3 horas, como antes. Os dados do Google Maps são de uso imediato; no histórico fica só o texto da resposta.
+
+**Onde vale:** o conserto do servidor vale para todo mundo na hora (site do app, apps das lojas e WhatsApp). A posição no áudio e a posição "de agora" dependem do app: já valem no site do app; nos apps das lojas, na próxima versão.
+
+**Testado:** as mensagens do relato repetidas numa conta de teste, com a IA e o Google Maps de verdade (ponto citado com o celular ainda na estrada, áudio com e sem posição, "cafeterias perto de mim", "qual a mais perto?", quem mudou de lugar, outra cidade, farmácia); a bateria de 18 cenários de conversa; e a tela da conversa no navegador (texto e áudio saem com a posição).
