@@ -998,3 +998,21 @@ Pedido do David de 21/12 (D-550: os widgets de Android e de iPhone vão juntos n
 **O que não foi visto em aparelho de verdade:** o desenho do widget com eventos (Android e iPhone), as setas no iPhone e a busca do tempo com o app fechado. No Android o código compila e gera o pacote; no iPhone a conferência é a compilação e as fotos do fluxo do GitHub.
 
 **iPhone (como o widget é montado):** o widget é uma extensão do app (`br.com.tripsol.sol.widget`) que divide com ele o grupo `group.br.com.tripsol.sol`. O projeto do Xcode é ligado por `scripts/ios/ligar-widget.py`. O fluxo "iPhone" do GitHub confere, antes de enviar, que o app e o widget saíram com o grupo; sem isso, nada é enviado.
+
+## Decisões D-553 a D-557 (nota do David de 22/12) — versão 1.19 (22), 23/12
+
+| Decisão | Como ficou |
+|---|---|
+| D-553: eventos em 15 dias (RA-INI-01, RA-INI-06) | O servidor busca os eventos de hoje até hoje + 14 (até 12 eventos nesse período). A tela "Eventos próximos" mostra os 15 dias. O widget continua com os próximos 7 (RA-WID-09): o app só manda ao widget os eventos da semana. |
+| D-554: cartão fora do lançamento (RA-PAG-07) | A tela de pagamento não tem mais "Pagar com cartão": só o Pix (QR Code e copia e cola), com "Pagamento processado pela AbacatePay". O link de pagamento mandado no WhatsApp abre só com Pix. App antigo que ainda pedir cartão recebe "Por enquanto o pagamento é só pelo Pix." A resposta da Sol sobre formas de pagamento diz só Pix. Google Pay e Apple Pay (RA-PAG-12) seguem em aberto. |
+| D-555: voz com 2 minutos por mês sem a Guia | **Não implementado:** a conversa por voz (VOZ) ainda não existe no app (há só áudio na conversa e o microfone do tradutor). Quando for construída, nasce com o contador mensal de 2 minutos para quem não tem a Guia e a tela `V2_VozLimite`. |
+| D-556: link do roteiro vence (RA-RPU-06) | O link privado abre até 3 dias depois do fim da viagem (o último dia conta inteiro, no horário de Brasília). A tela "Link privado" mostra "Abre até dd/mm/aaaa"; antes de gerar, a tela avisa o prazo. Viagem que acabou há mais de 3 dias não gera link (aviso e botão desligado). Quem abre um link vencido vê "Este roteiro não está mais disponível" com "Este link valia até 3 dias depois do fim da viagem." (link desativado à mão continua com o texto de antes). O servidor confere o prazo a cada abertura; uma vez por dia marca os vencidos como desativados. |
+| D-557: Braza Bank | Só futuro; nada a fazer agora. |
+
+**Decisões tomadas onde a regra não fechava:**
+
+- **Fim da viagem** é a data de volta do roteiro; sem data de volta, vale a de chegada.
+- **Roteiro sem datas** não tem como vencer: o link fica até o dono desativar (como era antes).
+- **Link gerado antes desta versão** segue a mesma regra: se a viagem acabou há mais de 3 dias, para de abrir.
+
+**Conserto junto:** a tela "Enviar roteiro" aberta direto pelo endereço (por exemplo, ao recarregar a página) mandava a pessoa para "Meus roteiros" antes de o perfil carregar. Agora espera o perfil.

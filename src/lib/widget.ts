@@ -308,7 +308,8 @@ export function montarDadosDoWidget(e: EntradaDoWidget): DadosDoWidget {
 }
 
 // ─── Eventos próximos (RA-WID-09) ─────────────────────────────────────────────────────────────────────
-// O servidor da Sol devolve os eventos dos próximos 7 dias de uma cidade, cada um com a página de origem.
+// O servidor da Sol devolve os eventos dos próximos 15 dias de uma cidade (D-553), cada um com a página de origem.
+// A tela de eventos mostra os 15 dias; o widget, só os próximos 7 (RA-WID-09).
 // A lista fica guardada neste aparelho por 3 horas (chave "sol_", some ao sair da conta), para o app não
 // repetir o pedido a cada abertura.
 
@@ -352,7 +353,7 @@ export function eventosGuardados(cidade: string, mesmoVencida = false): EventosD
 
 const pedidosDeEventos = new Map<string, Promise<EventosDaCidade | null>>();
 /**
- * Eventos dos próximos 7 dias na cidade. Devolve a lista guardada enquanto ela vale; senão pede ao servidor.
+ * Eventos dos próximos 15 dias na cidade. Devolve a lista guardada enquanto ela vale; senão pede ao servidor.
  * null = não foi possível saber agora (sem internet, servidor fora do ar).
  */
 export function buscarEventosProximos(apiUrl: string, token: string, cidade: string): Promise<EventosDaCidade | null> {
@@ -383,7 +384,7 @@ export function buscarEventosProximos(apiUrl: string, token: string, cidade: str
 /** Os eventos no formato do widget: de hoje em diante, em ordem, com a tela que o toque abre. Função pura. */
 export function eventosParaOWidget(lista: EventoProximo[], hoje: string = hojeISO()): EventoDoWidget[] {
   const emOrdem = lista
-    .filter((e) => ehISO(e.data) && e.data >= hoje)
+    .filter((e) => ehISO(e.data) && e.data >= hoje && e.data <= somarDias(hoje, 6)) // o widget fica nos 7 dias
     .sort((a, b) => a.data.localeCompare(b.data) || (a.hora || "99:99").localeCompare(b.hora || "99:99"));
   // O widget mostra os 2 primeiros: evento que se repete em vários dias (o mesmo nome) entra uma vez na frente;
   // as outras datas dele vão para o fim da lista, para não tomarem o lugar de um evento diferente.

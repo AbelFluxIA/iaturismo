@@ -8,7 +8,7 @@ import { hojeISO } from "@/lib/roteiro";
 import { buscarEventosProximos, cidadeCurta, cidadeParaOWidget, contaDeMenor, type EventoProximo } from "@/lib/widget";
 
 // Eventos próximos (V2 · WID, RA-WID-03 e RA-WID-09): é a tela que abre quando a pessoa toca num evento do
-// widget. Mostra os eventos dos próximos 7 dias na mesma cidade do widget, cada um com a página de origem.
+// widget. Mostra os eventos dos próximos 15 dias na mesma cidade do widget, cada um com a página de origem.
 // A lista vem do servidor da Sol, que só guarda evento cuja página existe e fala dele. A Sol não vende ingresso.
 
 function somarDias(iso: string, n: number): string {
@@ -85,10 +85,10 @@ export default function AppEventos() {
             <button type="button" onClick={() => setVez((n) => n + 1)} className={btnSecundario}>Tentar de novo</button>
           </div>
         ) : !validos.length ? (
-          <Vazio icone={<CalendarDays size={32} />} titulo="Nenhum evento encontrado" texto={`A Sol não encontrou eventos confirmados em ${nome} nos próximos 7 dias.`} />
+          <Vazio icone={<CalendarDays size={32} />} titulo="Nenhum evento encontrado" texto={`A Sol não encontrou eventos confirmados em ${nome} nos próximos 15 dias.`} />
         ) : (
           <>
-            <p className="m-0 text-sm leading-[1.45] text-sol-texto2">Eventos dos próximos 7 dias em {nome}, com a página onde cada um foi encontrado.</p>
+            <p className="m-0 text-sm leading-[1.45] text-sol-texto2">Eventos dos próximos 15 dias em {nome}, com a página onde cada um foi encontrado.</p>
             {pedido && !validos.some((e) => e.id === pedido) && <Aviso tom="neutro">O evento que você tocou não está mais na lista. Veja os próximos abaixo.</Aviso>}
             {dias.map((dia) => (
               <section key={dia} className="flex flex-col gap-2.5">

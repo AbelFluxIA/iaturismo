@@ -31,7 +31,7 @@ function rotuloDoDia(chegada: string | null, numero: number) {
 export default function LinkPrivadoPublico() {
   const { codigo } = useParams<{ codigo: string }>();
   const navegar = useNavigate();
-  const [estado, setEstado] = useState<"carregando" | "ok" | "fora" | "nao" | "erro">("carregando");
+  const [estado, setEstado] = useState<"carregando" | "ok" | "fora" | "vencido" | "nao" | "erro">("carregando");
   const [r, setR] = useState<Dados | null>(null);
   const [denunciando, setDenunciando] = useState(false);
 
@@ -42,7 +42,8 @@ export default function LinkPrivadoPublico() {
       try {
         const res = await fetch(`${API_URL}/api/app/publico/p/${encodeURIComponent(codigo ?? "")}`, { headers: quemSou() });
         if (!vivo) return;
-        if (res.status === 410) { setEstado("fora"); return; }
+        // 410: o dono desativou ou o link venceu (3 dias depois do fim da viagem, D-556)
+        if (res.status === 410) { const j = await res.json().catch(() => ({})); if (vivo) setEstado(j?.motivo === "vencido" ? "vencido" : "fora"); return; }
         if (!res.ok) { setEstado(res.status === 404 ? "nao" : "erro"); return; }
         const d = (await res.json()) as Dados;
         setR(d); setEstado("ok");
@@ -68,9 +69,9 @@ export default function LinkPrivadoPublico() {
       <div className={moldura} data-link-privado-fora={estado}>
         <div className={coluna}>
           <CabecalhoWeb rotulo="Link privado" />
-          <H1>{estado === "fora" ? "Este roteiro não está mais disponível" : estado === "nao" ? "Roteiro não encontrado" : "Não consegui abrir o roteiro"}</H1>
+          <H1>{estado === "fora" || estado === "vencido" ? "Este roteiro não está mais disponível" : estado === "nao" ? "Roteiro não encontrado" : "Não consegui abrir o roteiro"}</H1>
           <p className="m-0 text-[15px] leading-snug text-sol-texto2">
-            {estado === "fora" ? "Quem enviou o link desativou ou apagou o roteiro." : estado === "nao" ? "Confira se o link está completo. O roteiro pode ter sido apagado." : "Confira a internet e tente de novo."}
+            {estado === "vencido" ? "Este link valia até 3 dias depois do fim da viagem." : estado === "fora" ? "Quem enviou o link desativou ou apagou o roteiro." : estado === "nao" ? "Confira se o link está completo. O roteiro pode ter sido apagado." : "Confira a internet e tente de novo."}
           </p>
           <button type="button" onClick={() => navegar("/app/criar")} className={`${btnPrimario} mt-1`}>Criar o meu na Sol</button>
         </div>

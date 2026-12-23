@@ -11,8 +11,11 @@ import { temV2 } from "@/lib/v2";
 // V2 · RPU-05 (D-488): enviar o roteiro por link privado. Duas telas do protótipo numa rota:
 // "Enviar roteiro" (o que a pessoa vê e o que fica de fora, "Gerar link") e "Link privado"
 // (copiar, compartilhar, números e "Desativar link"). Publicar para qualquer pessoa é só de criador aprovado.
-interface LinkPrivado { codigo: string; url: string; criadoEm: string; aberturas: number; cadastros: number }
-interface Previa { destino: string; dias: number; paradas: number; link: LinkPrivado | null }
+// D-556 (RA-RPU-06): o link vence 3 dias depois do fim da viagem; "ultimoDia" é o último dia em que ainda abre
+// (AAAA-MM-DD). Servidor antigo não manda os campos novos: a tela segue como antes.
+interface LinkPrivado { codigo: string; url: string; criadoEm: string; aberturas: number; cadastros: number; ultimoDia?: string | null }
+interface Previa { destino: string; dias: number; paradas: number; link: LinkPrivado | null; ultimoDia?: string | null; viagemAcabou?: boolean }
+const diaBR = (iso?: string | null) => (iso && /^\d{4}-\d{2}-\d{2}$/.test(iso) ? iso.split("-").reverse().join("/") : "");
 
 export default function AppEnviarRoteiro() {
   const { id } = useParams<{ id: string }>();
@@ -37,8 +40,9 @@ export default function AppEnviarRoteiro() {
   }, [id, token]);
   useEffect(() => { void carregar(); }, [carregar]);
 
-  if (!temV2(profile)) return <Navigate to="/app/roteiro" replace />;
-  if (estado === "carregando") return <Carregando />;
+  // Perfil ainda carregando (tela aberta direto pelo endereço): espera, em vez de mandar para "Meus roteiros"
+  if (profile && !temV2(profile)) return <Navigate to="/app/roteiro" replace />;
+  if (!profile || estado === "carregando") return <Carregando />;
 
   const viagem = viagens?.find((v) => v.id === id);
   const datas = [formatarData(viagem?.arrivalDate ?? dados?.chegada), formatarData(viagem?.departureDate ?? dados?.saida, { day: "2-digit", month: "2-digit", year: "numeric" })].filter(Boolean);
@@ -96,6 +100,7 @@ export default function AppEnviarRoteiro() {
             <LinhaValor rotulo="Aberto">{link.aberturas} {link.aberturas === 1 ? "vez" : "vezes"}</LinhaValor>
             <LinhaValor rotulo="Cadastros pelo link">{link.cadastros}</LinhaValor>
             <LinhaValor rotulo="Criado em">{new Date(link.criadoEm).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" })}</LinhaValor>
+            {diaBR(link.ultimoDia) && <LinhaValor rotulo="Abre até">{diaBR(link.ultimoDia)}</LinhaValor>}
           </div>
           <p className="m-0 text-[13px] leading-snug text-sol-texto2">Texto que vai junto: “Meu roteiro de {destino} na Sol: [link]”.</p>
           {erro && <Aviso tom="erro">{erro}</Aviso>}
@@ -115,7 +120,7 @@ export default function AppEnviarRoteiro() {
               <button type="button" data-desativar onClick={() => setDesativando(true)} className="flex items-center justify-center min-h-[48px] px-4 rounded-[14px] bg-white border-[1.5px] border-[#F1CFCA] text-sol-sos text-[15px] font-bold">Desativar link</button>
             )}
           </div>
-          <p className="m-0 text-[13px] leading-snug text-sol-texto2">Desativado, o link para de abrir na hora. Você pode gerar outro depois, diferente deste.</p>
+          <p className="m-0 text-[13px] leading-snug text-sol-texto2">Desativado, o link para de abrir na hora. Você pode gerar outro depois, diferente deste.{diaBR(link.ultimoDia) ? " Sem desativar, ele para sozinho 3 dias depois do fim da viagem." : ""}</p>
         </div>
       </div>
     );
@@ -137,6 +142,11 @@ export default function AppEnviarRoteiro() {
         <div role="status" className="px-3.5 py-3 rounded-[14px] bg-sol-claro text-sol-claro-texto border border-[#CDE6F0] text-sm leading-snug">
           <strong>Link privado:</strong> só quem recebe o link consegue abrir. Não aparece em vitrine, na busca da Sol nem em buscadores, e não tem “Usar este roteiro”.
         </div>
+        {p.viagemAcabou ? (
+          <Aviso tom="atencao">Esta viagem terminou há mais de 3 dias. O link de envio vale até 3 dias depois do fim da viagem.{pdf ? " Para mandar o roteiro agora, use o PDF." : ""}</Aviso>
+        ) : diaBR(p.ultimoDia) ? (
+          <p className="m-0 text-[13px] leading-snug text-sol-texto2">O link abre até {diaBR(p.ultimoDia)}, 3 dias depois do fim da viagem. Depois disso ele para sozinho.</p>
+        ) : null}
         {p.paradas === 0 && <Aviso tom="atencao">Este roteiro só tem a hospedagem e deslocamentos, que não aparecem para quem recebe. Não há o que enviar.</Aviso>}
         {erro && <Aviso tom="erro">{erro}</Aviso>}
         <div className="flex flex-col gap-2 mt-1">
@@ -148,7 +158,7 @@ export default function AppEnviarRoteiro() {
           )}
           <div className="grid grid-cols-2 gap-2">
             <button type="button" className={btnSecundario} onClick={() => navegar(voltar)}>Cancelar</button>
-            <button type="button" data-gerar-link className={btnPrimario} disabled={ocupado || p.paradas === 0} onClick={() => void pedir("/api/app/v2/roteiro/link-privado", { itineraryId: id })}>{ocupado ? "Gerando..." : "Gerar link"}</button>
+            <button type="button" data-gerar-link className={btnPrimario} disabled={ocupado || p.paradas === 0 || !!p.viagemAcabou} onClick={() => void pedir("/api/app/v2/roteiro/link-privado", { itineraryId: id })}>{ocupado ? "Gerando..." : "Gerar link"}</button>
           </div>
         </div>
         <p className="m-0 text-[13px] leading-snug text-sol-texto2">Publicar para qualquer pessoa é só para criadores aprovados. <Link to={`/app/v2?tela=so-criador&id=${encodeURIComponent(id ?? "")}&voltar=${encodeURIComponent(`/app/v2/enviar/${id ?? ""}`)}`} className="inline-flex items-center min-h-[44px] font-bold text-sol-mar underline">Saiba mais</Link></p>

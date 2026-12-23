@@ -1,19 +1,18 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { Check, Copy, CreditCard, RefreshCw } from "lucide-react";
+import { Check, Copy, RefreshCw } from "lucide-react";
 import { useClientAuth, API_URL } from "@/contexts/ClientAuthContext";
 import { useViagens } from "@/contexts/ViagensContext";
 import { Aviso, Carregando, TopBar, btnPrimario, btnSecundario, cartao } from "@/components/app/ui";
-import { urlSegura } from "@/lib/utils";
 import { copiarTexto } from "@/lib/copiar";
 import { semCompraNoApp } from "@/lib/loja";
 
 // Pagamento dentro do app: Pix na tela (QR Code + copia e cola), sem formulário.
 // A tela consulta o servidor a cada poucos segundos e libera sozinha quando o Pix cai.
-// Cartão abre a página segura da AbacatePay.
+// Só Pix: o cartão digitado não entra no lançamento (D-554, RA-PAG-07); Google Pay e Apple Pay ainda em aberto.
 interface Pagamento {
   ref: string; tipo: "roteiro" | "guia_dia" | "guia_mes"; dias: number; valorCentavos: number; status: "pendente" | "pago";
-  brCode: string | null; qr: string | null; expiraEm: string | null; cartaoUrl: string | null;
+  brCode: string | null; qr: string | null; expiraEm: string | null;
 }
 const reais = (c: number) => `R$ ${(c / 100).toFixed(2).replace(".", ",")}`;
 const descricao = (p: Pagamento) =>
@@ -55,7 +54,7 @@ export default function AppPagar() {
     if (p?.status === "pago" && !avisouPago.current) { avisouPago.current = true; refreshProfile(); recarregar(); }
   }, [p?.status]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  async function acao(nome: "pix" | "cartao") {
+  async function acao(nome: "pix") {
     setOcupado(true); setErro(null);
     try {
       const r = await fetch(`${API_URL}/api/app/pagamento/${ref}/${nome}`, { method: "POST", headers: cab });
@@ -63,7 +62,6 @@ export default function AppPagar() {
       if (!r.ok) { setErro(d.error ?? "Não consegui agora. Tente de novo."); return; }
       if (!d?.ref) { setErro("Não consegui agora. Tente de novo."); return; }
       setP(d);
-      if (nome === "cartao" && urlSegura(d.cartaoUrl)) window.open(d.cartaoUrl, "_blank", "noopener");
     } catch { setErro("Sem conexão. Tente de novo."); } finally { setOcupado(false); }
   }
   function copiar() {
@@ -126,8 +124,7 @@ export default function AppPagar() {
               )}
             </section>
 
-            <button type="button" disabled={ocupado} onClick={() => acao("cartao")} className={btnSecundario}><CreditCard size={18} /> Pagar com cartão</button>
-            <p className="m-0 text-xs text-sol-texto2 text-center">Pagamento processado pela AbacatePay. A Sol não guarda dados do seu cartão.</p>
+            <p className="m-0 text-xs text-sol-texto2 text-center">Pagamento processado pela AbacatePay.</p>
           </>
         )}
       </div>
