@@ -4,8 +4,9 @@ import { ehNativo } from "@/lib/nativo";
 
 // Plugin Central de Bugs (relatar bug, melhoria ou ajuste com prints).
 // Carregado da própria Central para receber atualizações automáticas.
-// Conecta para qualquer conta logada; quem decide a permissão é a Central
-// (via /api/central-bugs/access). Visitantes e modo demonstração não veem nada.
+// Quem decide a permissão é a Central (via /api/central-bugs/access). O código da Central só é
+// carregado na página DEPOIS que essa conferência diz que a conta tem permissão (D-567): para as
+// outras contas, nenhum código de fora roda no app. Visitantes e modo demonstração não veem nada.
 const CENTRAL_ORIGIN = "https://central-de-bugs.vercel.app";
 
 interface Instancia { destroy: () => void }
@@ -49,9 +50,18 @@ export default function CentralBugs() {
 
     // Se a conexão com a Central falhar (internet lenta, Central fora), tenta de novo:
     // antes o botão só voltava recarregando o app.
+    // Conta sem permissão (ou Central não configurada): para aqui, sem carregar nada de fora.
+    const temPermissao = async () => {
+      const r = await fetch("/api/central-bugs/access", { method: "POST", headers: { Authorization: `Bearer ${token}` }, signal: ciclo.signal });
+      if (r.status === 200) return true;
+      if (r.status >= 500) throw new Error("Central de Bugs indisponível");
+      return false;
+    };
     const conectar = (tentativa: number) => {
-      carregarScript()
-        .then(() => {
+      temPermissao()
+        .then((pode) => (pode ? carregarScript().then(() => true) : false))
+        .then((pode) => {
+          if (!pode) return null;
           if (ciclo.signal.aborted || !window.CentralBugs) return null;
           return window.CentralBugs.connect({
             accessEndpoint: "/api/central-bugs/access",
@@ -65,6 +75,7 @@ export default function CentralBugs() {
           else instancia = inst ?? null;
         })
         .catch((err) => {
+          if (ciclo.signal.aborted) return;
           console.warn("[Central de Bugs]", err?.message || err);
           if (!ciclo.signal.aborted && tentativa < 4) espera = window.setTimeout(() => conectar(tentativa + 1), 20000 * tentativa);
         });

@@ -1,0 +1,4 @@
+Contact: mailto:privacidade@institutoagilizar.com.br
+Expires: 2027-12-24T03:00:00.000Z
+Preferred-Languages: pt-BR, en
+Canonical: https://painel.tripsol.com.br/.well-known/security.txt

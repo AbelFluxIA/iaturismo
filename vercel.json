@@ -73,11 +73,15 @@
         },
         {
           "key": "Content-Security-Policy",
-          "value": "frame-ancestors 'self'"
+          "value": "default-src 'self'; script-src 'self' https://central-de-bugs.vercel.app; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' https://sol-api.2-24-73-122.sslip.io wss://sol-api.2-24-73-122.sslip.io https://*.supabase.co wss://*.supabase.co https://tiles.openfreemap.org https://nominatim.openstreetmap.org https://geocoding-api.open-meteo.com https://api.open-meteo.com https://router.project-osrm.org https://commons.wikimedia.org https://pt.wikipedia.org https://upload.wikimedia.org https://central-de-bugs.vercel.app https://*.vercel-storage.com; worker-src 'self' blob:; child-src 'self' blob:; frame-src 'self' https://www.youtube-nocookie.com https://www.youtube.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; upgrade-insecure-requests"
         },
         {
           "key": "Referrer-Policy",
           "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "geolocation=(self), microphone=(self), camera=(self), display-capture=(self), fullscreen=(self \"https://www.youtube-nocookie.com\"), payment=(), usb=(), bluetooth=(), serial=(), hid=(), midi=(), browsing-topics=()"
         }
       ]
     }
