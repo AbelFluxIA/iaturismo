@@ -12,6 +12,7 @@ import { CartaoDeLugar, useFotosLocaisLigadas } from "@/components/app/FotoParad
 import { DEMO_RESPOSTA_CHAT } from "@/lib/demo";
 import { copiarTexto } from "@/lib/copiar";
 import { situacaoDaGuia } from "@/lib/guia";
+import { prepararSomDaSol, tocarSomDaSol } from "@/lib/somDaSol";
 
 interface Message {
   role: "user" | "assistant";
@@ -512,6 +513,28 @@ export default function AppChat() {
   useEffect(() => {
     scrollToBottom();
   }, [messages, sending, continuacao, scrollToBottom]);
+
+  // Som da Sol (RA-SOL-14): toca uma vez quando aparece na conversa uma mensagem da Sol que não estava nela
+  // (resposta ao que a pessoa enviou ou mensagem trazida pela atualização automática). A conversa carregada ao
+  // abrir a tela só marca o ponto de partida; mensagem da própria pessoa e o "A Sol está respondendo" não contam.
+  const jaVistas = useRef<Map<string, number> | null>(null);
+  useEffect(() => {
+    if (loadingHistory) return;
+    prepararSomDaSol(profile?.somDaSol);
+    const agora = new Map<string, number>();
+    for (const m of messages) {
+      if (m.role !== "assistant" || m === BOAS_VINDAS) continue;
+      const comeco = (m.content ?? "").slice(0, 40); // o mesmo "começo" que já junta a resposta local com a salva
+      agora.set(comeco, (agora.get(comeco) ?? 0) + 1);
+    }
+    const antes = jaVistas.current;
+    jaVistas.current = agora;
+    // Nada da Sol antes e a pessoa ainda não enviou nada: é a conversa antiga chegando com atraso, não mensagem nova
+    if (!antes || (antes.size === 0 && !conversou)) return;
+    const chegou = [...agora].some(([comeco, vezes]) => vezes > (antes.get(comeco) ?? 0));
+    // Gravando áudio, fica em silêncio (o som entraria na gravação)
+    if (chegou && !gravador.current) tocarSomDaSol(profile?.somDaSol);
+  }, [messages, loadingHistory, conversou, profile?.somDaSol]);
 
   // Depois de enviar: a conversa salva no banco é a fonte (tem o texto do áudio,
   // a foto já salva e todas as mensagens da Sol). Sem ela, mostra a resposta.

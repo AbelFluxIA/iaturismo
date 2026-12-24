@@ -1,8 +1,11 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useClientAuth } from "@/contexts/ClientAuthContext";
 import { Aviso, TituloSecao, TopBar, cartao } from "@/components/app/ui";
 import AvisosNoCelular, { useEstadoDosAvisos } from "@/components/app/AvisosNoCelular";
 import { ehNativo } from "@/lib/nativo";
+import { Interruptor } from "@/pages/app/AppCriadorPecas";
+import { guardarSomDaSol, somDaSolLigado, tocarSomDaSol } from "@/lib/somDaSol";
 
 // Notificações: liga ou desliga os avisos no celular (com o app fechado) e explica o que chega.
 // Só aparece o que existe de verdade: não há chave por tipo de aviso nem horário de silêncio.
@@ -23,6 +26,13 @@ const O_QUE_CHEGA_NO_APP = [
 export default function AppNotificacoes() {
   const { profile } = useClientAuth();
   const [estado] = useEstadoDosAvisos();
+  // Som da Sol (RA-SOL-14, D-587): a escolha fica neste aparelho; ao ligar, toca uma vez para a pessoa ouvir
+  const [som, setSom] = useState(somDaSolLigado);
+  function mudarSom(ligado: boolean) {
+    guardarSomDaSol(ligado);
+    setSom(ligado);
+    if (ligado) tocarSomDaSol(profile?.somDaSol);
+  }
   return (
     <div className="flex flex-col">
       <TopBar title="Configurações e notificações" back="/app/perfil" />
@@ -41,6 +51,12 @@ export default function AppNotificacoes() {
           <Aviso>{ehNativo ? "Neste app, os avisos aparecem no Início enquanto ele está aberto. Avisos com o app fechado ainda não estão disponíveis aqui." : "Este navegador não recebe avisos com o app fechado. No celular, abra o app pelo Chrome (Android) ou adicione à tela inicial (iPhone)."}</Aviso>
         ) : (
           <AvisosNoCelular compacto />
+        )}
+        {/* Só aparece para a conta em que o servidor liga o som (por enquanto, a equipe) */}
+        {profile?.somDaSol && (
+          <section aria-label="Som da Sol" className={`${cartao} px-4 py-1.5`}>
+            <Interruptor data-som-da-sol={som ? "ligado" : "desligado"} ligado={som} aoMudar={mudarSom} titulo="Som da Sol" detalhe="Um som curto quando a Sol responde. Desligado, as mensagens continuam chegando, só sem o som." />
+          </section>
         )}
         <section aria-label="O que a Sol avisa" className={`${cartao} flex flex-col gap-2 px-4 py-3.5`}>
           <TituloSecao>O que a Sol avisa</TituloSecao>

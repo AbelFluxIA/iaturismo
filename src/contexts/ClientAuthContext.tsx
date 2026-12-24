@@ -53,6 +53,8 @@ export interface ClientProfile {
   v2?: boolean;
   // Conversa por voz (V2 · VOZ) ligada para esta conta; o tempo que sobra vem de GET /api/app/voz
   voz?: boolean;
+  // Som da Sol ao chegar mensagem na conversa (RA-SOL-14) ligado para esta conta; por enquanto, só a equipe
+  somDaSol?: boolean;
   hasPaid: boolean;
   hasCompanion: boolean;
   // Prazo da Guia comprada: ativa até quando, dias que faltam e, se acabou, quando acabou
