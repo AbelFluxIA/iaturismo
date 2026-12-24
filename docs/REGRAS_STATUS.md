@@ -94,7 +94,7 @@ Contagem feita por script sobre as linhas abaixo; as 141 regras do documento est
 
 | Regra | Status | Onde / o que falta |
 |---|---|---|
-| RA-NAV-01 Barra de 5 itens | ✅ | Início, Roteiros, Hoje/Criar, Guia Sol, Sol. |
+| RA-NAV-01 Barra de 5 itens | ✅ | Início, Roteiros, Hoje/Criar, Guia Sol, Sol. Fim de toda tela livre da barra e do botão do meio, em qualquer tamanho de aparelho; lista de destinos não fica atrás da barra nem do teclado (24/12). |
 | RA-NAV-02 Marcador ✓/× na Guia | ✅ | |
 | RA-NAV-03 Tradutor fora da barra | ✅ | Pelo Início e pela conversa da Guia. |
 | RA-NAV-04 Perfil pelo avatar | ✅ | |
@@ -119,8 +119,8 @@ Contagem feita por script sobre as linhas abaixo; as 141 regras do documento est
 | RA-ROT-11 Tipos de roteiro | ✅ | |
 | RA-ROT-12 Quem vai, crianças e pet | ✅ | |
 | RA-ROT-13 Hospedagem só com pernoite; fontes | 🟡 | Pernoite ✅. Falta a busca de hospedagens. |
-| RA-ROT-14 Busca de destino; sugestão até 150 km | 🟡 | "Para onde ir" até 150 km ✅. Busca de cidade ainda é campo livre. |
-| RA-ROT-15 Destino sem dados | ⬜ | |
+| RA-ROT-14 Busca de destino; sugestão até 150 km | ✅ | "Para onde ir" até 150 km. Busca com sugestões a partir de 2 letras, até 5 lugares, tolera erro de grafia e acha cidade de qualquer país (24/12). |
+| RA-ROT-15 Destino sem dados | ✅ | Destino que o mapa não conhece abre a tela "Ainda não temos dados suficientes", com um destino para usar no lugar; nada é descontado (24/12). |
 | RA-ROT-16 Distâncias por parada | 🟡 | Deslocamento escrito pela Sol em cada parada. |
 | RA-ROT-17 Previsão por parada e maré | ⬜ | Previsão por dia na aba Informações. |
 | RA-ROT-18 Passeios dependentes de maré | ⬜ | Depende da fonte de marés (TODO-24). |
@@ -197,7 +197,7 @@ Contagem feita por script sobre as linhas abaixo; as 141 regras do documento est
 | RA-FOT-02 30 dias grátis e prorrogação | 🔒 | Depende de pagamentos. |
 | RA-FOT-03 Limite do álbum | 🔒 | DEF-65. |
 | RA-FOT-04 Marca d'água; compra sem marca | 🟡 | Marca d'água ✅; compra não. |
-| RA-FOT-05 Link por viagem, 7 dias | ✅ | Link secreto por viagem, 7 dias, o dono desliga; link do mural inteiro extinto (15/11). |
+| RA-FOT-05 Link por viagem, 30 dias | ✅ | Link secreto por viagem, 30 dias (D-525, desde 24/12; antes 7), o dono desliga; link do mural inteiro extinto (15/11). |
 | RA-FOT-06 a RA-FOT-08 Votação por local | ⬜ | |
 | RA-FOT-09 Votação do mês fora do MVP | ✅ | |
 | RA-FOT-10 Viagens passadas com álbum | ✅ | |
@@ -1071,3 +1071,23 @@ A pessoa fala, a Sol responde falando e dá para interromper falando por cima. O
 **Onde vale:** o conserto do servidor vale para todo mundo na hora (site do app, apps das lojas e WhatsApp). A posição no áudio e a posição "de agora" dependem do app: já valem no site do app; nos apps das lojas, na próxima versão.
 
 **Testado:** as mensagens do relato repetidas numa conta de teste, com a IA e o Google Maps de verdade (ponto citado com o celular ainda na estrada, áudio com e sem posição, "cafeterias perto de mim", "qual a mais perto?", quem mudou de lugar, outra cidade, farmácia); a bateria de 18 cenários de conversa; e a tela da conversa no navegador (texto e áudio saem com a posição).
+
+## Pacote de 23/12 (feito em 24/12, versão 1.20 (23))
+
+| Regra ou decisão | Situação | O que foi feito |
+|---|---|---|
+| RA-PRI-09, D-304 Nome não vai para provedor de IA | ✅ | O servidor troca o nome por uma marca antes de chamar a IA e põe o nome de volta na resposta; o texto do aceite de IA diz isso. |
+| RA-ROT-14, RA-ROT-15 (bug 18) | ✅ | Ver as linhas acima. |
+| RA-NAV-01 (bug 19) | ✅ | Ver a linha acima. |
+| RA-ROT-29, D-575 Viagem a trabalho | ✅ | "Motivo da viagem" (Lazer ou Negócios) em Personalizar; horário de trabalho editável e dias sem trabalho; nos dias de trabalho o roteiro traz só o horário livre. Vale para pedidos feitos pela tela Criar roteiro. |
+| RA-SOL-14, D-587 Som da Sol | 🟡 | Som ao chegar mensagem na conversa aberta e liga/desliga em Configurações e notificações. Só a equipe, por enquanto: o áudio ainda é o rascunho (o final é o TODO-878). Som no aviso com o app fechado depende das chaves de push. |
+| RA-WID-21 Widget na tela de bloqueio do iPhone | 🟡 | Círculo, retângulo e linha de texto no widget "Sol · Tempo" (iOS 16 em diante). Falta conferir num iPhone de verdade. |
+| RA-WID-22 Tela "Adicionar widget" | ✅ | Em Perfil. Android: botão que abre a janela do celular; iPhone: passo a passo ilustrado. |
+| RA-WID-23 Próxima parada e contagem na tela de bloqueio | 🟡 | No retângulo e na linha de texto; liga/desliga em Configurar widget. Falta conferir num iPhone de verdade. |
+| RA-WID-24 Foto do lugar no fundo do widget | ⬜ | Fica para a próxima rodada. |
+| D-525 Link do álbum 30 dias | ✅ | Servidor e textos. |
+| D-558 Navegador sem "Adicionar à Tela de Início" | ✅ | O guia de instalação reconhece e orienta a atualizar ou usar o Safari; seguir pelo navegador continua valendo. |
+| D-564, D-565, D-570 Cabeçalhos de segurança | ✅ | CSP, Permissions-Policy e /.well-known/security.txt no site do app. |
+| D-567 Central de Bugs | ✅ | O código da Central só é carregado para a conta que tem a permissão confirmada. |
+| Aviso da Apple (alvo mínimo) | ✅ | Alvo mínimo do iPhone em iOS 15.0. O SDK do iOS 27 depende do Xcode 27 na máquina de compilação. |
+| RA-MSG (dicas semanais), RA-FOT-13/14, mapa do site | 🔒 | Aguardando as definições do dono do produto. |

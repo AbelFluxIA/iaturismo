@@ -7,6 +7,8 @@ import type { Album } from "@/components/app/Album";
 import type { ClientProfile } from "@/contexts/ClientAuthContext";
 
 // Widget da Sol na tela inicial do celular (V2 · WID, RA-WID-01 a 20). Existe nos apps de Android e de iPhone.
+// No iPhone (iOS 16 em diante) o widget "Tempo" também vai na tela de bloqueio (RA-WID-21 e 23): círculo,
+// retângulo e linha de texto, sem fotos. O retrato é o mesmo; o que muda é só o desenho, feito pelo iPhone.
 //
 // Como funciona: o app monta um "retrato" pequeno com o que ele já tem em mãos (tempo da cidade atual,
 // próxima viagem, paradas de hoje, eventos dos próximos 7 dias, alerta severo oficial, escolhas da pessoa)
@@ -28,6 +30,10 @@ interface SolWidgetPlugin {
   salvarFoto(o: { nome: string; base64: string }): Promise<{ ok: boolean }>;
   apagarFotos(): Promise<void>;
   temWidget(): Promise<{ tem: boolean; quantos: number }>;
+  /** Só no Android: a tela inicial deste celular aceita o pedido "adicionar widget" feito pelo app? */
+  podeAdicionar(): Promise<{ pode: boolean }>;
+  /** Só no Android: abre a janela do próprio celular que pergunta se a pessoa quer adicionar o widget */
+  adicionar(o: { tipo: TipoDeWidget }): Promise<{ pediu: boolean }>;
   addListener(evento: "toque", ouvir: (e: { caminho?: string; origem?: string }) => void): Promise<PluginListenerHandle>;
 }
 const nativo = () => registerPlugin<SolWidgetPlugin>("SolWidget");
@@ -54,8 +60,13 @@ export interface ConfigDoWidget {
   ocultarFotosNoBloqueio: boolean;
   /** Bloco Eventos próximos: até 2 eventos dos próximos 7 dias na cidade do widget (RA-WID-09) */
   eventos: boolean;
+  /**
+   * Tela de bloqueio do iPhone: mostrar a próxima parada do roteiro e a contagem para o próximo destino
+   * (RA-WID-23). Nasce LIGADO; a pessoa pode desligar, porque a tela de bloqueio fica à vista de quem pegar o celular.
+   */
+  paradaNoBloqueio: boolean;
 }
-export const CONFIG_PADRAO: ConfigDoWidget = { tempo: true, viagem: true, fotos: false, viagensDasFotos: [], ocultarFotosNoBloqueio: true, eventos: true };
+export const CONFIG_PADRAO: ConfigDoWidget = { tempo: true, viagem: true, fotos: false, viagensDasFotos: [], ocultarFotosNoBloqueio: true, eventos: true, paradaNoBloqueio: true };
 const CHAVE_CONFIG = "sol_widget_config";
 const CHAVE_ULTIMO = "sol_widget_ultimo";
 const CHAVE_FOTOS = "sol_widget_fotos";
@@ -71,6 +82,7 @@ export function lerConfigDoWidget(): ConfigDoWidget {
       viagensDasFotos: Array.isArray(g.viagensDasFotos) ? g.viagensDasFotos.filter((x: unknown): x is string => typeof x === "string").slice(0, 40) : [],
       ocultarFotosNoBloqueio: g.ocultarFotosNoBloqueio !== false,
       eventos: g.eventos !== false,
+      paradaNoBloqueio: g.paradaNoBloqueio !== false,
     };
   } catch { return { ...CONFIG_PADRAO }; }
 }
@@ -124,6 +136,8 @@ export interface ViagemDoWidget {
   caminho: string;
 }
 export interface ParadaDoWidget { dia: string; hora: string; nome: string }
+/** O próximo destino (cidade) depois da viagem em andamento: só o nome da cidade e o dia da chegada (AAAA-MM-DD) */
+export interface DestinoDoWidget { destino: string; chegada: string }
 export interface AlertaDoWidget {
   id: string;
   titulo: string;
@@ -166,6 +180,17 @@ export interface DadosDoWidget {
    * sozinho os que já passaram. Ausente ou vazio = o widget fica no modelo sem eventos, sem aviso.
    */
   eventos?: EventoDoWidget[];
+  /**
+   * Tela de bloqueio do iPhone (RA-WID-23): false = a pessoa desligou a próxima parada e a contagem ali.
+   * Ausente (retrato de versão antiga do app) = ligado.
+   */
+  paradaNoBloqueio?: boolean;
+  /**
+   * Só durante a viagem e só com a escolha acima ligada: a próxima cidade depois desta, para a contagem
+   * "faltam N dias" da tela de bloqueio. null = não há outra viagem marcada. Ausente = fora de viagem
+   * (aí a contagem é a da própria "viagem") ou o app não soube dizer.
+   */
+  proximoDestino?: DestinoDoWidget | null;
 }
 
 export interface EntradaDoWidget {
@@ -175,7 +200,8 @@ export interface EntradaDoWidget {
   /** undefined = não consultado; null = consultado e sem dado */
   tempo?: TempoDoWidget | null;
   /** carregou = a lista de viagens veio do servidor (sem isso o widget não afirma "sem viagem") */
-  viagens: { atual: Viagem | null; reais: ViagemReal[]; carregou: boolean };
+  /** roteiros = todos os roteiros da pessoa (é deles e das viagens marcadas que sai o próximo destino) */
+  viagens: { atual: Viagem | null; reais: ViagemReal[]; carregou: boolean; roteiros?: Viagem[] };
   /** Roteiro da viagem em andamento, já lido, e as atividades marcadas como feitas */
   roteiro?: { id: string; dias: Day[]; feitas: Record<string, boolean> } | null;
   alerta?: AlertaDoWidget | null;
@@ -232,6 +258,27 @@ export function viagemParaOWidget(atual: Viagem | null, reais: ViagemReal[], hoj
   return escolhida;
 }
 
+/**
+ * O próximo destino (cidade) depois da viagem em andamento: a viagem ou o roteiro que começa primeiro, de
+ * amanhã em diante. Outro roteiro da mesma viagem (mesma cidade, com datas que encostam nas de agora) não
+ * conta como "próximo destino". Função pura. null = não há.
+ */
+export function proximoDestinoParaOWidget(emAndamento: Pick<ViagemDoWidget, "destino" | "chegada" | "saida">, roteiros: Viagem[], reais: ViagemReal[], hoje: string = hojeISO()): DestinoDoWidget | null {
+  const aqui = chaveDaCidade(emAndamento.destino);
+  const fim = emAndamento.saida ?? emAndamento.chegada ?? hoje;
+  const candidatos: DestinoDoWidget[] = [];
+  const entra = (cidade: string | null | undefined, chegada: string | null | undefined) => {
+    const destino = cortar(nomeCurto(cidade), 40);
+    if (!destino || !ehISO(chegada) || chegada <= hoje) return;
+    if (chaveDaCidade(destino) === aqui && chegada <= fim) return;
+    candidatos.push({ destino, chegada });
+  };
+  for (const r of roteiros) entra(r.destination, r.arrivalDate);
+  for (const v of reais) if (!v.jaAconteceu) entra(v.destino, v.chegada);
+  candidatos.sort((a, b) => a.chegada.localeCompare(b.chegada));
+  return candidatos[0] ?? null;
+}
+
 /** Paradas que o widget pode mostrar: as de hoje ainda não feitas e as dos 2 dias seguintes. Função pura. */
 export function paradasParaOWidget(chegada: string | null, dias: Day[], feitas: Record<string, boolean>, hoje: string = hojeISO()): ParadaDoWidget[] {
   if (!ehISO(chegada)) return [];
@@ -275,7 +322,7 @@ export function montarDadosDoWidget(e: EntradaDoWidget): DadosDoWidget {
   const hoje = `${agora.getFullYear()}-${String(agora.getMonth() + 1).padStart(2, "0")}-${String(agora.getDate()).padStart(2, "0")}`;
   // Conta de menor não leva eventos: a Sol ainda não sabe a classificação etária de cada evento
   const blocos = { tempo: e.config.tempo, viagem: e.config.viagem && !e.menor, fotos: e.config.fotos && !e.menor, eventos: e.config.eventos && !e.menor };
-  const dados: DadosDoWidget = { v: 1, em: agora.getTime(), menor: e.menor, blocos, ocultarFotosNoBloqueio: e.config.ocultarFotosNoBloqueio };
+  const dados: DadosDoWidget = { v: 1, em: agora.getTime(), menor: e.menor, blocos, ocultarFotosNoBloqueio: e.config.ocultarFotosNoBloqueio, paradaNoBloqueio: e.config.paradaNoBloqueio };
 
   if (blocos.tempo) dados.tempo = e.tempo ?? null;
 
@@ -286,12 +333,17 @@ export function montarDadosDoWidget(e: EntradaDoWidget): DadosDoWidget {
     if (viagem && emAndamento && e.roteiro && e.viagens.atual?.id === e.roteiro.id) {
       dados.paradas = paradasParaOWidget(viagem.chegada, e.roteiro.dias, e.roteiro.feitas, hoje);
     }
+    // Tela de bloqueio (RA-WID-23): durante a viagem, a cidade seguinte. Com a escolha desligada, nem sai do app.
+    if (viagem && e.config.paradaNoBloqueio && ehISO(viagem.chegada) && viagem.chegada <= hoje) {
+      dados.proximoDestino = proximoDestinoParaOWidget(viagem, e.viagens.roteiros ?? [], e.viagens.reais, hoje);
+    }
   }
 
   // Sem resposta do servidor agora (sem internet): fica a viagem do último retrato, em vez de "sem dados"
   if (blocos.viagem && !e.viagens.carregou && e.anterior && "viagem" in e.anterior) {
     dados.viagem = e.anterior.viagem;
     if (e.anterior.paradas) dados.paradas = e.anterior.paradas;
+    if (e.config.paradaNoBloqueio && e.anterior.proximoDestino) dados.proximoDestino = e.anterior.proximoDestino;
   }
 
   // Alerta severo oficial vale para todo mundo, inclusive conta de menor (RA-WID-05 e 15); vencido não entra
@@ -477,6 +529,26 @@ export async function limparWidget(): Promise<void> {
 export async function temWidget(): Promise<{ tem: boolean; quantos: number }> {
   if (!widgetDisponivel) return { tem: false, quantos: 0 };
   try { const r = await nativo().temWidget(); return { tem: !!r.tem, quantos: Number(r.quantos) || 0 }; } catch { return { tem: false, quantos: 0 }; }
+}
+
+// ─── Adicionar o widget pelo app (RA-WID-22) ─────────────────────────────────────────────────────────
+// No Android o app pode pedir ao celular que mostre a janela "adicionar à tela inicial" de um widget; quem
+// confirma é sempre a pessoa, na janela do próprio celular. O iPhone não deixa um app abrir essa tela: lá a
+// Sol mostra o passo a passo (src/pages/app/AppWidgetAdicionar.tsx).
+
+/** Os três widgets da tela inicial */
+export type TipoDeWidget = "tempo" | "viagem" | "medio";
+
+/** A tela inicial deste Android aceita o pedido feito pelo app? No iPhone e no site, não. */
+export async function podePedirWidget(): Promise<boolean> {
+  if (!widgetDisponivel || plataforma !== "android") return false;
+  try { return (await nativo().podeAdicionar()).pode === true; } catch { return false; /* app antigo, sem este pedido */ }
+}
+
+/** Pede ao Android a janela "adicionar à tela inicial". true = o celular recebeu o pedido (a pessoa ainda confirma). */
+export async function pedirWidget(tipo: TipoDeWidget): Promise<boolean> {
+  if (!widgetDisponivel || plataforma !== "android") return false;
+  try { return (await nativo().adicionar({ tipo })).pediu === true; } catch { return false; }
 }
 
 /** Toque num widget: o celular diz qual tela abrir (sempre dentro de /app/). Devolve a função que desliga. */

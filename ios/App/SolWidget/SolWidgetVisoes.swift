@@ -18,6 +18,11 @@ import WidgetKit
 // Os toques abrem o app levando uma tela (só caminhos que começam com "/app/").
 // O widget nunca pede permissão de localização.
 //
+// Tela de bloqueio (iOS 16 em diante): o widget "Tempo" também vai lá, em círculo, retângulo ou linha
+// de texto. O conteúdo é reduzido e de uma cor só (SolDesenho.bloqueio e as visões "SolBloqueio...",
+// mais abaixo). Sem fotos, sem nome de pessoa e sem endereço: a tela de bloqueio fica à vista de quem
+// pegar o celular. O alerta severo continua na frente de tudo.
+//
 // Fotos do widget médio: trocam sozinhas a cada meia hora. Do iOS 17 em diante há as setas ‹ › sobre a
 // foto, que trocam na hora sem abrir o app; no iOS 15 e 16 o sistema não permite botão no widget.
 
@@ -464,6 +469,234 @@ enum SolDesenho {
     }
 }
 
+// ─── Tela de bloqueio: o que desenhar ────────────────────────────────────────────────────────
+// Círculo: símbolo do tempo e temperatura. Retângulo: o tempo e mais duas linhas. Linha: um texto só.
+// Ordem do que aparece (igual nos três formatos):
+//   1. sem retrato (ninguém entrou na conta)  → "Entre na Sol"
+//   2. alerta severo oficial em vigor          → o alerta no lugar do resto
+//   3. em viagem com roteiro: a próxima parada de hoje e quantos dias faltam para o próximo destino
+//      (só se a pessoa não desligou isso em Configurar widget)
+//   4. o próximo evento
+// Fora de viagem, com a mesma escolha ligada, entra depois do evento a contagem para a próxima viagem.
+// Conta de menor: só tempo e alerta severo.
+
+struct SolBloqueioLinha {
+    var simbolo = ""    // nome do símbolo do sistema
+    var destaque = ""   // a parte em negrito: "19:00", "HOJE 19h", "3 dias"
+    var texto = ""
+    var caminho = SolTelas.inicio
+}
+
+struct SolBloqueio {
+    /// Ninguém entrou na conta
+    var semConta = false
+    /// Alerta severo em vigor: toma o lugar do resto
+    var alerta = false
+    var tituloDoAlerta = ""
+    var fonteDoAlerta = ""
+    /// Bloco Tempo ligado
+    var comTempo = true
+    var simboloDoTempo = "sun.max.fill"
+    var temp = ""       // "27°"; vazio = sem dado
+    var condicao = ""
+    var chuva = ""      // "10%"; vazio = a fonte não informou
+    var haQuanto = ""   // "há 2 h" quando o dado é antigo; vazio = dado recente
+    /// O que vem depois do tempo, já na ordem em que deve aparecer
+    var linhas: [SolBloqueioLinha] = []
+    /// Tela que o toque no círculo abre (tempo, alerta, configurar ou o Início)
+    var caminho = SolTelas.tempo
+
+    /// Tela que o toque no retângulo e na linha abre: a do primeiro item; sem item, a do círculo
+    var caminhoPrincipal: String {
+        if semConta || alerta { return caminho }
+        return linhas.first?.caminho ?? caminho
+    }
+
+    // ─── Círculo ─────────────────────────────────────────────────────────────────────────────
+
+    var simboloDoCirculo: String {
+        return alerta ? "exclamationmark.triangle.fill" : simboloDoTempo
+    }
+
+    var textoDoCirculo: String {
+        if alerta { return "Alerta" }
+        if semConta || !comTempo { return "Sol" }
+        return temp.isEmpty ? "–" : temp
+    }
+
+    /// O que o leitor de tela fala no círculo
+    var leituraDoCirculo: String {
+        if semConta { return "Sol. Entre na Sol. Toque para abrir" }
+        if alerta { return "Alerta severo. \(tituloDoAlerta). Toque para ver o aviso" }
+        if !comTempo { return "Sol. Tempo desligado. Toque para configurar" }
+        if temp.isEmpty { return "Tempo: não há dados disponíveis" }
+        if haQuanto.isEmpty { return "Tempo: \(temp), \(condicao)" }
+        return "Tempo: \(temp), \(condicao), atualizado \(haQuanto)"
+    }
+
+    // ─── Retângulo ───────────────────────────────────────────────────────────────────────────
+
+    /// O que vem depois da temperatura na linha do tempo: a condição ou, com dado antigo, "· há 2 h"
+    var depoisDaTemperatura: String {
+        return haQuanto.isEmpty ? " \(condicao)" : " · \(haQuanto)"
+    }
+
+    /// Com a linha do tempo cabem mais duas; sem ela, três
+    var linhasDoRetangulo: [SolBloqueioLinha] {
+        return Array(linhas.prefix(comTempo ? 2 : 3))
+    }
+
+    // ─── Linha de texto ──────────────────────────────────────────────────────────────────────
+
+    var simboloDaLinha: String {
+        if alerta { return "exclamationmark.triangle.fill" }
+        if !temp.isEmpty { return simboloDoTempo }
+        return linhas.first?.simbolo ?? simboloDoTempo
+    }
+
+    var textoDaLinha: String {
+        if semConta { return "Entre na Sol" }
+        if alerta { return "Alerta severo · \(fonteDoAlerta)" }
+        var partes: [String] = []
+        if !temp.isEmpty { partes.append(temp) }
+        if let primeira = linhas.first {
+            partes.append(primeira.destaque.isEmpty ? primeira.texto : "\(primeira.destaque) \(primeira.texto)")
+        } else if !temp.isEmpty {
+            partes.append(condicao)
+            if !haQuanto.isEmpty {
+                partes.append(haQuanto)
+            } else if !chuva.isEmpty {
+                partes.append("chuva \(chuva)")
+            }
+        }
+        if partes.isEmpty { return comTempo ? "Não há dados disponíveis" : "Sol · tempo desligado" }
+        return partes.joined(separator: " · ")
+    }
+}
+
+extension SolDesenho {
+    static func bloqueio(_ entrada: SolEntrada) -> SolBloqueio {
+        var b = SolBloqueio()
+        guard let d = entrada.retrato else {
+            b.semConta = true
+            b.caminho = SolTelas.inicio
+            return b
+        }
+        let agora = entrada.date
+        let agoraMs = agora.timeIntervalSince1970 * 1000
+
+        // Alerta severo: a mesma conferência de validade dos widgets da tela inicial
+        if let a = d.alerta, a.ate > agoraMs, !a.titulo.isEmpty {
+            b.alerta = true
+            b.tituloDoAlerta = a.titulo
+            b.fonteDoAlerta = a.fonte.isEmpty ? "fonte oficial" : a.fonte
+            b.caminho = SolWidgetDados.caminhoValido(a.caminho) ? a.caminho : SolTelas.inicio
+            return b
+        }
+
+        // Tempo
+        let noite = ehNoite(agora)
+        b.comTempo = d.blocoTempo
+        b.simboloDoTempo = noite ? "moon.stars.fill" : "sun.max.fill"
+        b.caminho = d.blocoTempo ? SolTelas.tempo : SolTelas.configurar
+        if d.blocoTempo, let tempo = d.tempo, let temp = tempo.temp {
+            let tipoTempo = tipoDeTempo(tempo.codigo)
+            b.temp = "\(SolLeitura.inteiro(max(-999, min(999, temp)).rounded()))°"
+            b.condicao = condicao(tipoTempo, noite: noite)
+            b.simboloDoTempo = simboloDoTempo(tipoTempo, noite: noite)
+            if let chuva = tempo.chuva {
+                b.chuva = "\(chuva)%"
+            }
+            let minutos = tempo.em > 0 ? ((agoraMs - tempo.em) / 60000).rounded(.down) : -1
+            if minutos >= dadoAntigoMin {
+                b.haQuanto = haQuanto(minutos)
+            }
+        }
+
+        // Conta de menor: só tempo e alerta severo
+        if d.menor { return b }
+
+        let hoje = SolLeitura.dataISO(agora)
+        let diaHoje = dia(hoje)
+        var parada: SolBloqueioLinha?
+        var contagem: SolBloqueioLinha?
+        var emViagem = false
+
+        // Próxima parada e contagem: só com o bloco da viagem ligado e sem a pessoa ter desligado na tela de bloqueio
+        if d.blocoViagem, d.paradaNoBloqueio, diaHoje >= 0, let vg = d.viagem, !vg.destino.isEmpty {
+            let diaChegada = dia(vg.chegada)
+            var diaSaida = dia(vg.saida)
+            if diaSaida < diaChegada { diaSaida = diaChegada }
+            let caminhoDaViagem = SolWidgetDados.caminhoValido(vg.caminho) ? vg.caminho : SolTelas.roteiros
+
+            if diaChegada > diaHoje {
+                // Viagem que ainda vai começar
+                contagem = linhaDaContagem(vg.destino, faltam: diaChegada - diaHoje, caminho: caminhoDaViagem)
+            } else if diaChegada >= 0, diaSaida >= diaHoje {
+                // Viagem em andamento
+                emViagem = true
+                if vg.temRoteiro, let proxima = proximaParada(d, hoje: hoje, agora: agora) {
+                    var linha = SolBloqueioLinha()
+                    linha.simbolo = "mappin.and.ellipse"
+                    linha.destaque = proxima.hora
+                    linha.texto = proxima.nome
+                    linha.caminho = SolTelas.hoje
+                    parada = linha
+                }
+                if let destino = d.proximoDestino {
+                    let diaDoDestino = dia(destino.chegada)
+                    if diaDoDestino > diaHoje {
+                        contagem = linhaDaContagem(destino.destino, faltam: diaDoDestino - diaHoje, caminho: SolTelas.roteiros)
+                    }
+                }
+            }
+        }
+
+        // Eventos: os mesmos que o widget médio mostraria (a função já tira os vencidos e respeita o bloco)
+        var linhasDosEventos: [SolBloqueioLinha] = []
+        for e in eventos(d, agora: agora) {
+            var linha = SolBloqueioLinha()
+            linha.simbolo = "calendar"
+            linha.destaque = e.rotulo
+            linha.texto = e.titulo
+            linha.caminho = e.caminho
+            linhasDosEventos.append(linha)
+        }
+
+        if emViagem {
+            if let parada = parada { b.linhas.append(parada) }
+            if let contagem = contagem { b.linhas.append(contagem) }
+            b.linhas.append(contentsOf: linhasDosEventos)
+        } else {
+            if let primeiro = linhasDosEventos.first { b.linhas.append(primeiro) }
+            if let contagem = contagem { b.linhas.append(contagem) }
+            b.linhas.append(contentsOf: linhasDosEventos.dropFirst())
+        }
+        return b
+    }
+
+    // "3 dias até Bananeiras", "1 dia até Bananeiras"
+    private static func linhaDaContagem(_ destino: String, faltam: Int, caminho: String) -> SolBloqueioLinha {
+        var linha = SolBloqueioLinha()
+        linha.simbolo = "signpost.right.fill"
+        linha.destaque = faltam == 1 ? "1 dia" : "\(faltam) dias"
+        linha.texto = "até \(destino)"
+        linha.caminho = caminho
+        return linha
+    }
+
+    // Símbolo do sistema para o tempo (a mesma divisão de tipoDeTempo); de uma cor só
+    private static func simboloDoTempo(_ tipoTempo: Int, noite: Bool) -> String {
+        switch tipoTempo {
+        case 0: return noite ? "moon.stars.fill" : "sun.max.fill"
+        case 1: return noite ? "cloud.moon.fill" : "cloud.sun.fill"
+        case 2: return "cloud.fill"
+        case 4: return "cloud.bolt.rain.fill"
+        default: return "cloud.rain.fill"
+        }
+    }
+}
+
 // ─── Quando redesenhar ───────────────────────────────────────────────────────────────────────
 
 struct SolEntrada: TimelineEntry {
@@ -746,6 +979,203 @@ struct SolWidgetVisao: View {
                           ocultarFoto: m.ocultarFotosNoBloqueio && motivos.contains(.privacy))
                 .widgetURL(SolWidgetDados.endereco(m.caminhoEsquerda, origem: origem))
                 .solFundo(cores.fundo)
+        }
+    }
+}
+
+// ─── Tela de bloqueio (iOS 16 em diante) ─────────────────────────────────────────────────────
+// O widget "Tempo" escolhe o desenho pelo formato em que foi colocado: na tela inicial, o de sempre
+// (SolWidgetVisao, sem mudança nenhuma); na tela de bloqueio, o reduzido. No iOS 15 os formatos da
+// tela de bloqueio não existem, e o caminho é sempre o de sempre.
+
+struct SolWidgetTempoVisao: View {
+    let entrada: SolEntrada
+
+    @Environment(\.widgetFamily) private var formato
+
+    var body: some View {
+        if #available(iOS 16.0, *) {
+            switch formato {
+            case .accessoryCircular, .accessoryRectangular, .accessoryInline:
+                SolVisaoBloqueio(entrada: entrada, formato: formato)
+            default:
+                SolWidgetVisao(tipo: .tempo, entrada: entrada)
+            }
+        } else {
+            SolWidgetVisao(tipo: .tempo, entrada: entrada)
+        }
+    }
+}
+
+// Tudo aqui é de uma cor só: o iPhone pinta os widgets da tela de bloqueio com a cor do relógio.
+// Por isso só há texto e símbolos do sistema, sem as cores e as figuras da tela inicial, e sem fotos.
+@available(iOS 16.0, *)
+private struct SolVisaoBloqueio: View {
+    let entrada: SolEntrada
+    let formato: WidgetFamily
+
+    var body: some View {
+        let b = SolDesenho.bloqueio(entrada)
+        switch formato {
+        case .accessoryCircular:
+            SolBloqueioCirculo(b: b)
+                .widgetURL(SolWidgetDados.endereco(b.caminho, origem: "bloqueio"))
+                .solFundo(Color.clear)
+        case .accessoryRectangular:
+            SolBloqueioRetangulo(b: b)
+                .widgetURL(SolWidgetDados.endereco(b.caminhoPrincipal, origem: "bloqueio"))
+                .solFundo(Color.clear)
+        default:
+            SolBloqueioTexto(b: b)
+                .widgetURL(SolWidgetDados.endereco(b.caminhoPrincipal, origem: "bloqueio"))
+                .solFundo(Color.clear)
+        }
+    }
+}
+
+// Círculo: o símbolo do tempo e a temperatura. Com alerta severo, o triângulo e "Alerta".
+@available(iOS 16.0, *)
+private struct SolBloqueioCirculo: View {
+    let b: SolBloqueio
+
+    var body: some View {
+        ZStack {
+            AccessoryWidgetBackground()
+            VStack(alignment: .center, spacing: 0) {
+                Image(systemName: b.simboloDoCirculo)
+                    .font(Font.system(size: 17, weight: .semibold))
+                    .widgetAccentable()
+                Text(b.textoDoCirculo)
+                    .font(Font.system(size: 15, weight: .bold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+            }
+            .padding(5)
+            // Dado antigo do tempo: o número fica mais apagado (no círculo não cabe "há 2 h")
+            .opacity(b.haQuanto.isEmpty ? 1 : 0.6)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(b.leituraDoCirculo))
+    }
+}
+
+// Retângulo: até três linhas. A do tempo e mais duas (alerta, parada, contagem ou evento).
+@available(iOS 16.0, *)
+private struct SolBloqueioRetangulo: View {
+    let b: SolBloqueio
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 1) {
+            if b.semConta {
+                cabecalho(simbolo: "sun.max.fill", texto: "Sol")
+                frase("Entre na Sol")
+                frase("Toque para abrir")
+            } else if b.alerta {
+                cabecalho(simbolo: "exclamationmark.triangle.fill", texto: "ALERTA SEVERO · \(b.fonteDoAlerta.uppercased(with: Locale(identifier: "pt_BR")))")
+                Text(b.tituloDoAlerta)
+                    .font(Font.system(size: 13, weight: .semibold))
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.8)
+            } else {
+                if b.comTempo {
+                    linhaDoTempo
+                } else if b.linhas.isEmpty {
+                    cabecalho(simbolo: "sun.max.fill", texto: "Sol")
+                    frase("Tempo desligado")
+                    frase("Toque para configurar")
+                }
+                ForEach(0..<b.linhasDoRetangulo.count, id: \.self) { i in
+                    linha(b.linhasDoRetangulo[i])
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+    }
+
+    // "☀ 27° Sol" e, à direita, a chance de chuva
+    private var linhaDoTempo: some View {
+        HStack(alignment: .center, spacing: 4) {
+            Image(systemName: b.simboloDoTempo)
+                .font(Font.system(size: 13, weight: .semibold))
+                .frame(width: 17, alignment: .center)
+                .widgetAccentable()
+                .accessibilityHidden(true)
+            if b.temp.isEmpty {
+                Text("Não há dados disponíveis")
+                    .font(Font.system(size: 13, weight: .semibold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+            } else {
+                (Text(b.temp).fontWeight(.heavy) + Text(b.depoisDaTemperatura))
+                    .font(Font.system(size: 15, weight: .semibold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            }
+            Spacer(minLength: 2)
+            if !b.temp.isEmpty && b.haQuanto.isEmpty && !b.chuva.isEmpty {
+                HStack(alignment: .center, spacing: 1) {
+                    Image(systemName: "drop.fill")
+                        .font(Font.system(size: 9, weight: .semibold))
+                    Text(b.chuva)
+                        .font(Font.system(size: 12, weight: .semibold))
+                        .lineLimit(1)
+                }
+                .fixedSize()
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text("chance de chuva \(b.chuva)"))
+            }
+        }
+    }
+
+    // "19:00 Jantar no centro", "HOJE 19h Show na praça", "3 dias até Bananeiras"
+    private func linha(_ l: SolBloqueioLinha) -> some View {
+        let destaque: String = l.destaque.isEmpty ? "" : l.destaque + " "
+        return HStack(alignment: .center, spacing: 4) {
+            Image(systemName: l.simbolo)
+                .font(Font.system(size: 11, weight: .semibold))
+                .frame(width: 17, alignment: .center)
+                .accessibilityHidden(true)
+            (Text(destaque).fontWeight(.bold) + Text(l.texto))
+                .font(Font.system(size: 13))
+                .lineLimit(1)
+                .truncationMode(.tail)
+            Spacer(minLength: 0)
+        }
+    }
+
+    private func cabecalho(simbolo: String, texto: String) -> some View {
+        HStack(alignment: .center, spacing: 4) {
+            Image(systemName: simbolo)
+                .font(Font.system(size: 12, weight: .bold))
+                .accessibilityHidden(true)
+            Text(texto)
+                .font(Font.system(size: 12, weight: .bold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            Spacer(minLength: 0)
+        }
+        .widgetAccentable()
+    }
+
+    private func frase(_ texto: String) -> some View {
+        Text(texto)
+            .font(Font.system(size: 13))
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+    }
+}
+
+// Linha de texto ao lado da data: um símbolo e uma frase curta
+@available(iOS 16.0, *)
+private struct SolBloqueioTexto: View {
+    let b: SolBloqueio
+
+    var body: some View {
+        Label {
+            Text(b.textoDaLinha)
+        } icon: {
+            Image(systemName: b.simboloDaLinha)
         }
     }
 }

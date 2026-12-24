@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { Check } from "lucide-react";
+import { CalendarDays, Check, Droplet, MapPin, Signpost, Sun } from "lucide-react";
 import { API_URL, useClientAuth } from "@/contexts/ClientAuthContext";
 import { useFeitas, useRoteiro, useViagens } from "@/contexts/ViagensContext";
 import { useAlbum } from "@/components/app/Album";
@@ -20,6 +20,8 @@ import {
 //   /app/v2/widget                  "Widget da Sol": o que ele mostra, como colocar na tela inicial e os estados
 //   /app/v2/widget?tela=configurar  "Configurar widget": ligar e desligar os blocos e escolher as viagens das fotos
 // O widget existe nos apps de Android e de iPhone. No navegador a página diz isso com clareza.
+// A tela "Adicionar widget" (RA-WID-22) fica em AppWidgetAdicionar.tsx e reaproveita os desenhos daqui.
+// No iPhone (iOS 16 em diante) o widget "Tempo" também vai na tela de bloqueio (RA-WID-21 e 23).
 //
 // Este arquivo também traz o WidgetDaSol: peça sem tela, montada no layout do app, que mantém o widget
 // do celular em dia com o que o app já tem (tempo, próxima viagem, paradas de hoje, eventos próximos, alerta
@@ -27,7 +29,11 @@ import {
 
 const TELA_SOBRE = "/app/v2/widget";
 const TELA_CONFIGURAR = "/app/v2/widget?tela=configurar";
+const TELA_ADICIONAR = "/app/v2/widget/adicionar?de=widget";
 const NO_IPHONE = plataforma === "ios";
+// A tela de bloqueio só tem widget no iPhone (o Android não tem equivalente, RA-WID-21): no app para Android
+// essa parte nem aparece. No navegador ela aparece como as outras, só para a pessoa conhecer.
+const COM_BLOQUEIO = plataforma !== "android";
 // iPhone montado sem a extensão do widget: a tela diz que ele ainda vai chegar
 // Setas das fotos: no Android sempre; no iPhone, do iOS 17 em diante (antes disso o sistema não deixa botão no widget)
 const SETAS = NO_IPHONE
@@ -133,7 +139,7 @@ export function WidgetDaSol() {
       const alerta = avisos ? alertaSeveroDosAvisos(avisos) : anterior?.alerta ?? null;
       await atualizarWidget(montarDadosDoWidget({
         config, menor, tempo, alerta, anterior,
-        viagens: { atual, reais: viagensReais, carregou: !falhou || viagens.length > 0 },
+        viagens: { atual, reais: viagensReais, carregou: !falhou || viagens.length > 0, roteiros: viagens },
         roteiro: emViagem && roteiro && atual ? { id: atual.id, dias: parseItinerary(roteiro.texto), feitas } : null,
         fotos: fotos ?? anterior?.fotos ?? [],
         // Os da cidade de agora (mesmo que a lista guardada já tenha passado de 3 horas: o widget tira os vencidos)
@@ -155,7 +161,7 @@ const pequeno = "flex flex-col aspect-square min-w-0 px-3.5 py-3 rounded-[22px] 
 const medio = "flex w-full h-[154px] rounded-[22px] overflow-hidden shadow-[0_8px_20px_rgba(0,0,0,0.22)] text-left";
 
 // A figura da Sol num dia de sol (o mesmo desenho do widget)
-function FiguraSol({ tamanho = 36 }: { tamanho?: number }) {
+export function FiguraSol({ tamanho = 36 }: { tamanho?: number }) {
   return (
     <svg width={tamanho} height={tamanho} viewBox="0 0 48 48" aria-hidden className="flex-none">
       <path d="M24,4L24,9M24,39L24,44M4,24L9,24M39,24L44,24M9.9,9.9L13.4,13.4M34.6,34.6L38.1,38.1M9.9,38.1L13.4,34.6M34.6,13.4L38.1,9.9" stroke="#F5B40F" strokeWidth="3" strokeLinecap="round" fill="none" />
@@ -167,7 +173,7 @@ function FiguraSol({ tamanho = 36 }: { tamanho?: number }) {
   );
 }
 
-function Exemplo({ legenda, children }: { legenda: ReactNode; children: ReactNode }) {
+export function Exemplo({ legenda, children }: { legenda: ReactNode; children: ReactNode }) {
   return (
     <figure className="m-0 flex flex-col gap-2">
       <div aria-hidden className="p-3 rounded-[24px]" style={FUNDO_CELULAR}>{children}</div>
@@ -176,7 +182,7 @@ function Exemplo({ legenda, children }: { legenda: ReactNode; children: ReactNod
   );
 }
 
-function ExemploTempo({ rodape = "Cabedelo · 17:40" }: { rodape?: string }) {
+export function ExemploTempo({ rodape = "Cabedelo · 17:40" }: { rodape?: string }) {
   return (
     <div className={`${pequeno} text-sol-fundo`} style={{ background: "linear-gradient(160deg, #E8F6FB, #FFFFFF)" }}>
       <span className="flex items-center justify-between gap-1"><span className={`${TITULO} text-[32px] leading-[1.05]`}>27°</span><FiguraSol /></span>
@@ -187,7 +193,7 @@ function ExemploTempo({ rodape = "Cabedelo · 17:40" }: { rodape?: string }) {
   );
 }
 
-function ExemploViagem({ rotulo, numero, linha, rodape, grande = true }: { rotulo: string; numero: string; linha: string; rodape: string; grande?: boolean }) {
+export function ExemploViagem({ rotulo, numero, linha, rodape, grande = true }: { rotulo: string; numero: string; linha: string; rodape: string; grande?: boolean }) {
   return (
     <div className={`${pequeno} text-white`} style={{ background: "linear-gradient(160deg, #0B5F8A, #0E2F45)" }}>
       <span className="text-xs font-extrabold opacity-90">{rotulo}</span>
@@ -208,7 +214,7 @@ function ExemploMensagem({ titulo, texto }: { titulo: string; texto: string }) {
   );
 }
 
-function ExemploMedio() {
+export function ExemploMedio() {
   return (
     <div className={`${medio} bg-white text-sol-fundo`}>
       <div className="flex-1 min-w-0 flex flex-col pl-3 pr-2 pt-[9px] pb-2">
@@ -251,7 +257,44 @@ function ExemploAlerta() {
   );
 }
 
-function Passo({ n, children }: { n: number; children: ReactNode }) {
+// A tela de bloqueio do iPhone com os três formatos da Sol: a linha de texto ao lado da data, o círculo e o
+// retângulo. Tudo de uma cor só, como o iPhone desenha ali. "comParada": com a próxima parada e a contagem
+// (durante a viagem); sem ela, o próximo evento.
+export function ExemploBloqueio({ comParada = true }: { comParada?: boolean }) {
+  const linhas = comParada
+    ? [{ Icone: MapPin, forte: "19:00", texto: "Jantar no centro" }, { Icone: Signpost, forte: "3 dias", texto: "até Bananeiras" }]
+    : [{ Icone: CalendarDays, forte: "HOJE 19h", texto: "Show na praça" }];
+  return (
+    <div className="flex flex-col items-center px-4 pt-4 pb-5 rounded-[22px] text-white text-left" style={{ background: "linear-gradient(170deg, #2B4D66 0%, #13283A 100%)" }}>
+      <span className="flex items-center gap-1 max-w-full text-xs font-semibold opacity-90">
+        <Sun size={12} strokeWidth={2.6} className="flex-none" />
+        <span className="truncate">27° · {comParada ? "19:00 Jantar no centro" : "HOJE 19h Show na praça"}</span>
+      </span>
+      <span className={`${TITULO} text-[54px] leading-[1.05]`}>9:41</span>
+      <div className="flex items-center gap-3 w-full max-w-[270px] mt-2">
+        <span className="flex-none w-[60px] h-[60px] rounded-full bg-white/20 flex flex-col items-center justify-center gap-0.5">
+          <Sun size={17} strokeWidth={2.6} />
+          <span className="text-[15px] font-extrabold leading-none">27°</span>
+        </span>
+        <span className="flex-1 min-w-0 flex flex-col gap-px text-[13px] leading-[1.3]">
+          <span className="flex items-center gap-1">
+            <Sun size={13} strokeWidth={2.6} className="flex-none" />
+            <span className="flex-1 min-w-0 truncate text-[15px] font-semibold"><strong className="font-extrabold">27°</strong> Sol</span>
+            <span className="flex-none flex items-center gap-px text-xs font-semibold"><Droplet size={10} strokeWidth={2.6} />10%</span>
+          </span>
+          {linhas.map(({ Icone, forte, texto }) => (
+            <span key={forte} className="flex items-center gap-1">
+              <Icone size={12} strokeWidth={2.4} className="flex-none" />
+              <span className="flex-1 min-w-0 truncate"><strong>{forte}</strong> {texto}</span>
+            </span>
+          ))}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+export function Passo({ n, children }: { n: number; children: ReactNode }) {
   return (
     <li className="flex items-start gap-2.5 text-sm leading-[1.45]">
       <span aria-hidden className="flex-none w-6 h-6 rounded-full bg-sol-fundo text-white text-xs font-extrabold flex items-center justify-center">{n}</span>
@@ -322,6 +365,16 @@ function Sobre() {
           <ExemploAlerta />
         </Exemplo>
 
+        {COM_BLOQUEIO && (
+          <>
+            <TituloSecao>Na tela de bloqueio do iPhone</TituloSecao>
+            <figure className="m-0 flex flex-col gap-2" data-widget-bloqueio>
+              <div aria-hidden><ExemploBloqueio /></div>
+              <figcaption className="text-[13px] leading-[1.45] text-sol-texto2">No iPhone com iOS 16 ou mais novo, o widget <strong className="text-sol-fundo">Tempo</strong> também vai na tela de bloqueio: em círculo (tempo), em retângulo (tempo e mais duas linhas) ou numa linha ao lado da data. Durante a viagem, ele mostra a próxima parada de hoje e quantos dias faltam para o próximo destino; fora dela, o próximo evento. Alerta severo oficial vem sempre na frente. Ali não aparecem fotos, e você pode desligar a próxima parada em Configurar o widget.</figcaption>
+            </figure>
+          </>
+        )}
+
         {!(NO_IPHONE && !widgetDisponivel) && <TituloSecao>{NO_IPHONE ? "Como colocar no iPhone" : "Como colocar no Android"}</TituloSecao>}
         {NO_IPHONE && !widgetDisponivel ? null : NO_IPHONE ? (
           <ol data-passos-widget="ios" className={`${cartao} m-0 list-none flex flex-col gap-2.5 p-4`}>
@@ -341,6 +394,7 @@ function Sobre() {
           </ol>
         )}
         {!(NO_IPHONE && !widgetDisponivel) && <p className="m-0 text-xs leading-[1.45] text-sol-texto2">O caminho muda um pouco de um celular para outro. A Sol nunca coloca o widget sozinha: é você quem decide.</p>}
+        <Link to={TELA_ADICIONAR} data-widget-adicionar className={`${btnSecundario} no-underline`}>{NO_IPHONE ? "Ver o passo a passo com desenhos" : "Adicionar widget"}</Link>
 
         <TituloSecao>O que cada toque abre</TituloSecao>
         <div className={`${cartao} flex flex-col px-4 py-1.5`}>
@@ -459,6 +513,15 @@ function Configurar() {
             <Interruptor ligado={config.viagem} aoMudar={(v) => mudar({ viagem: v })} titulo="Próxima viagem" detalhe="Quantos dias faltam e, durante a viagem, a próxima parada de hoje" desabilitado={parado} data-widget-bloco="viagem" />
             <Interruptor ligado={config.fotos} aoMudar={mudarFotos} titulo="Fotos das últimas viagens" detalhe="Carrossel dentro do widget médio. Nasce desligado" desabilitado={parado} data-widget-bloco="fotos" />
             <Interruptor ligado={config.eventos} aoMudar={(v) => mudar({ eventos: v })} titulo="Eventos próximos" detalhe="Até 2 eventos dos próximos 7 dias na cidade do widget, no widget médio" desabilitado={parado} data-widget-bloco="eventos" />
+            {COM_BLOQUEIO && (
+              <Interruptor
+                ligado={config.paradaNoBloqueio} aoMudar={(v) => mudar({ paradaNoBloqueio: v })} titulo="Mostrar próxima parada na tela de bloqueio"
+                detalhe={`${NO_IPHONE ? "" : "Só no iPhone. "}${config.viagem
+                  ? "A próxima parada de hoje e quantos dias faltam para o próximo destino. A tela de bloqueio fica à vista de quem pegar o celular: desligado, ela mostra só o tempo, o próximo evento e o alerta severo"
+                  : "Para usar, ligue “Próxima viagem” acima. Sem ela, a tela de bloqueio mostra só o tempo, o próximo evento e o alerta severo"}`}
+                desabilitado={parado || !config.viagem} data-widget-bloco="parada-bloqueio"
+              />
+            )}
           </>
         )}
 

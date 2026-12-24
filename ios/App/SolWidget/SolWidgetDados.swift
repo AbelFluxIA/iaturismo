@@ -9,6 +9,8 @@ import WidgetKit
 // O retrato é montado pelo app (src/lib/widget.ts). A única coisa que o widget busca sozinho na
 // internet é o tempo da cidade do retrato (SolTempoRede, no fim deste arquivo), para o número não
 // ficar velho enquanto o app está fechado. Nessa busca vai só a posição aproximada da cidade.
+// O mesmo retrato serve aos widgets da tela de bloqueio (iOS 16 em diante): eles usam também
+// "paradaNoBloqueio" e "proximoDestino", que os widgets da tela inicial não leem.
 
 // ─── O retrato ───────────────────────────────────────────────────────────────────────────────
 
@@ -45,6 +47,13 @@ struct SolParada {
     var dia = ""
     var hora = ""
     var nome = ""
+}
+
+/// O próximo destino (cidade) depois da viagem em andamento: só o nome e o dia da chegada
+struct SolDestino {
+    var destino = ""
+    /// AAAA-MM-DD
+    var chegada = ""
 }
 
 struct SolAlerta {
@@ -88,6 +97,11 @@ struct SolRetrato {
     var fotos: [SolFoto] = []
     /// Eventos dos próximos dias na cidade, já na ordem em que o app mandou
     var eventos: [SolEvento] = []
+    /// Tela de bloqueio: a pessoa deixa aparecer ali a próxima parada e a contagem para o próximo
+    /// destino. Nasce ligado; retrato de versão antiga do app (sem o campo) também vale como ligado.
+    var paradaNoBloqueio = true
+    /// Só durante a viagem: a próxima cidade depois desta. nil = não há, ou o app não informou
+    var proximoDestino: SolDestino?
 
     init() {}
 
@@ -176,6 +190,17 @@ struct SolRetrato {
                 evento.hora = SolLeitura.casaInteiro(hora, "^([01][0-9]|2[0-3]):[0-5][0-9]$") ? hora : ""
                 evento.caminho = SolLeitura.texto(e, "caminho", 200)
                 eventos.append(evento)
+            }
+        }
+
+        paradaNoBloqueio = SolLeitura.logico(d, "paradaNoBloqueio", true)
+        // Destino sem nome ou sem dia válido não entra
+        if let p = d["proximoDestino"] as? [String: Any] {
+            var destino = SolDestino()
+            destino.destino = SolLeitura.texto(p, "destino", 40)
+            destino.chegada = SolLeitura.texto(p, "chegada", 10)
+            if !destino.destino.isEmpty && SolLeitura.casaInteiro(destino.chegada, "^[0-9]{4}-[0-9]{2}-[0-9]{2}$") {
+                proximoDestino = destino
             }
         }
     }

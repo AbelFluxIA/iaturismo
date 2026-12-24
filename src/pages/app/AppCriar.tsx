@@ -18,7 +18,8 @@ import { temV2 } from "@/lib/v2";
 // Criar roteiro pelo app: destino → dados → hospedagem → revisão → gerando.
 // O pedido vai para o bot (/api/app/roteiros/criar), que gera em segundo plano.
 
-type Etapa = "inicio" | "dados" | "hospedagem" | "revisao" | "gerando";
+type Etapa = "inicio" | "dados" | "trabalho" | "hospedagem" | "revisao" | "gerando";
+type Motivo = "lazer" | "negocios";
 type QuemVai = "sozinho" | "casal" | "família";
 type Custos = "econômico" | "melhor custo-benefício" | "conforto";
 
@@ -38,6 +39,11 @@ interface Rascunho {
   temHospedagem: "sim" | "nao" | null;
   hospedagem: string;
   transporte?: Transporte | null; // como volta; sem resposta, o roteiro não supõe nada
+  // Viagem a trabalho (RA-ROT-29). Opcionais: rascunho guardado antes desta versão não tem nenhum deles e vale como lazer.
+  motivo?: Motivo;
+  trabalhoInicio?: string; // HH:MM, o mesmo em todos os dias da viagem
+  trabalhoFim?: string;
+  diasLivres?: string[]; // AAAA-MM-DD: dias da viagem sem trabalho (ganham o roteiro completo)
 }
 
 // Tipos de roteiro (RA-ROT-11) e quem vai (RA-ROT-12)
@@ -46,6 +52,10 @@ const TIPOS = TIPOS_PASSEIO;
 type Transporte = "carro" | "aviao" | "onibus" | "local";
 const TRANSPORTES: [Transporte, string][] = [["carro", "De carro"], ["aviao", "De avião"], ["onibus", "De ônibus"], ["local", "Moro ou já estou na cidade"]];
 const QUEM: [QuemVai, string][] = [["sozinho", "Sozinho"], ["casal", "Casal"], ["família", "Família"]];
+// Motivo da viagem (RA-ROT-29): em Negócios, a pessoa diz o horário de trabalho e os dias sem trabalho
+const MOTIVOS: [Motivo, string][] = [["lazer", "Lazer"], ["negocios", "Negócios"]];
+const TRABALHO_INICIO = "09:00";
+const TRABALHO_FIM = "18:00";
 const PETS = ["Cachorro", "Gato", "Outro"];
 const PORTES = ["Pequeno", "Médio", "Grande"];
 const CHAVE_PREF = "sol_preferencias";
@@ -99,11 +109,36 @@ function padrao(destino: string, perfil?: string | null): Rascunho {
     temHospedagem: null,
     hospedagem: "",
     salvarPreferencia: false,
+    motivo: "lazer", // o roteiro rápido é sempre de lazer
   };
 }
 
 // Sair hoje e voltar amanhã é 1 dia (regra do fundador, 13/11): dias = volta − chegada, no mínimo 1
 const diasEntre = (a: string, b: string) => diasDaViagem(a, b);
+
+// "09:00" → "9h"; "13:30" → "13h30"
+const horaCurta = (h: string) => { const [hh, mm] = h.split(":"); return `${Number(hh)}h${mm && mm !== "00" ? mm : ""}`; };
+
+// Horário de trabalho do rascunho (padrão: 9h às 18h), todas as datas da viagem (chegada e volta contam)
+// e, dos dias marcados como sem trabalho, só os que ainda caem dentro da viagem (as datas podem ter mudado)
+function trabalhoDe(r: Rascunho) {
+  const datas: string[] = [];
+  const iso = /^\d{4}-\d{2}-\d{2}$/;
+  const primeira = Date.parse(`${r.chegada}T12:00:00Z`);
+  const ultima = Date.parse(`${r.saida}T12:00:00Z`);
+  if (iso.test(r.chegada) && iso.test(r.saida) && Number.isFinite(primeira) && Number.isFinite(ultima)) {
+    for (let dia = primeira; dia <= ultima && datas.length < 16; dia += 86400000) datas.push(new Date(dia).toISOString().slice(0, 10));
+  }
+  return { inicio: r.trabalhoInicio || TRABALHO_INICIO, fim: r.trabalhoFim || TRABALHO_FIM, datas, livres: (r.diasLivres ?? []).filter((d) => datas.includes(d)) };
+}
+
+function resumoDoTrabalho(r: Rascunho) {
+  const t = trabalhoDe(r);
+  const horas = `Trabalho das ${horaCurta(t.inicio)} às ${horaCurta(t.fim)}`;
+  if (!t.livres.length) return `${horas}, todos os dias`;
+  if (t.livres.length >= t.datas.length) return "Todos os dias sem trabalho";
+  return `${horas}, em ${t.datas.length - t.livres.length} de ${t.datas.length} dias`;
+}
 
 function textoQuemVai(r: Rascunho) {
   const base = r.quemVai === "família"
@@ -206,6 +241,10 @@ export default function AppCriar() {
         ? `Sem a Guia: ${regras?.roteirosGratisSemana ?? 2} roteiros por semana, 1 dia cada.`
         : `Sem a Guia: ${regras?.roteirosGratisSemana ?? 2} roteiros por semana, 1 dia cada. Cada dia além da cota custa R$ ${(regras?.diaRoteiroPreco ?? 4.9).toFixed(2).replace(".", ",")}.`;
 
+  // Viagem a trabalho (RA-ROT-29): vale quando o motivo é Negócios e sobra pelo menos um dia de trabalho
+  const trab = trabalhoDe(r);
+  const aTrabalho = r.motivo === "negocios" && trab.livres.length < trab.datas.length;
+
   // ─── Gerando ───
   const [gerando, setGerando] = useState<{ estado: "enviando" | "esperando" | "pronto" | "pagar" | "demorou" | "erro" | "sem_dados"; id?: string; texto?: string }>({ estado: "enviando" });
   const cancelado = useRef(false);
@@ -260,6 +299,9 @@ export default function AppCriar() {
       custos: r.custos,
       hospedagem: pernoite && r.temHospedagem === "sim" ? r.hospedagem : undefined,
       transporte: r.transporte ?? undefined,
+      // Viagem a trabalho (RA-ROT-29): só vai em Negócios com algum dia de trabalho. Em Lazer o pedido é o de sempre.
+      motivo: aTrabalho ? ("negocios" as const) : undefined,
+      trabalho: aTrabalho ? { inicio: trab.inicio, fim: trab.fim, diasLivres: trab.livres } : undefined,
       // Sem hospedagem, o primeiro deslocamento do dia sai de onde a pessoa está (se ela já liberou a localização)
       partida: undefined as { lat: number; lng: number } | undefined,
     };
@@ -383,6 +425,7 @@ export default function AppCriar() {
       r.chegada && r.chegada < new Date(Date.now() - 86400000).toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" }) ? "A data de chegada já passou. Escolha uma data a partir de hoje." : "",
       r.chegada && r.chegada === r.saida && r.horaChegada && r.horaVolta && r.horaVolta <= r.horaChegada ? "No mesmo dia, a hora da volta precisa ser depois da hora da chegada." : "",
       r.tipos.length === 0 ? "Marque pelo menos um tipo de roteiro." : "",
+      aTrabalho && trab.fim <= trab.inicio ? "No horário de trabalho, a hora de terminar precisa ser depois da hora de começar." : "",
       dias > maxDias ? `O roteiro pode ter até ${maxDias} dias${comGuia ? "" : " sem a Guia"} (você escolheu ${dias}). Encurte as datas.` : "",
     ].filter(Boolean);
     return (
@@ -441,6 +484,29 @@ export default function AppCriar() {
               <Link to="/app/guia" className="self-start font-bold text-sol-mar">Com a Guia, até 7 dias sem pagar por dia</Link>
             </div>
           )}
+          {/* Motivo da viagem (RA-ROT-29): em Negócios, os dias de trabalho ganham só sugestões para o horário livre */}
+          <fieldset className="flex flex-col gap-2 border-0 p-0 m-0" data-motivo-da-viagem><legend className={`${rotuloCampo} mb-2`}>Motivo da viagem</legend>
+            <div role="radiogroup" aria-label="Motivo da viagem" className="grid grid-cols-2 gap-2">
+              {MOTIVOS.map(([v, l]) => {
+                const ativo = (r.motivo ?? "lazer") === v;
+                return (
+                  <button key={v} type="button" role="radio" aria-checked={ativo} data-motivo={v} onClick={() => set({ motivo: v })}
+                    className={`min-h-[48px] px-2 rounded-xl text-[15px] ${ativo ? "border-2 border-sol-mar bg-sol-claro text-sol-claro-texto font-extrabold" : "border-[1.5px] border-sol-borda bg-white text-sol-fundo font-semibold"}`}>
+                    {l}
+                  </button>
+                );
+              })}
+            </div>
+            {r.motivo === "negocios" && (
+              <button type="button" data-horario-de-trabalho onClick={() => setEtapa("trabalho")} className="flex items-center justify-between gap-2.5 min-h-[48px] px-3.5 py-2 rounded-xl bg-[#F1F3F6] text-sol-fundo text-left">
+                <span className="flex flex-col min-w-0">
+                  <span className="text-sm font-extrabold">{resumoDoTrabalho(r)}</span>
+                  <span className="text-xs text-sol-texto2">Nos dias de trabalho, a Sol sugere só o horário livre</span>
+                </span>
+                <span className="flex-none text-sm font-extrabold text-sol-mar">Ajustar</span>
+              </button>
+            )}
+          </fieldset>
           <fieldset className="flex flex-col gap-2 border-0 p-0 m-0"><legend className={`${rotuloCampo} mb-2`}>Como você volta (opcional)</legend>
             <div className="flex flex-wrap gap-2">{TRANSPORTES.map(([v, l]) => <Chip key={v} ativo={r.transporte === v} onClick={() => set({ transporte: r.transporte === v ? null : v })}>{l}</Chip>)}</div>
             <span className="text-xs text-sol-texto2">{r.transporte === "aviao" ? "A Sol reserva o tempo de ir ao aeroporto antes do voo." : r.transporte === "onibus" ? "A Sol reserva o tempo de ir à rodoviária." : "A hora de volta é quando o seu passeio termina no último dia."}</span>
@@ -498,6 +564,10 @@ export default function AppCriar() {
     );
   }
 
+  if (etapa === "trabalho") {
+    return <HorarioDeTrabalho r={r} salvar={(p) => { set(p); setEtapa("dados"); }} voltar={() => setEtapa("dados")} />;
+  }
+
   if (etapa === "hospedagem") {
     return (
       <div className="flex flex-col">
@@ -529,6 +599,7 @@ export default function AppCriar() {
     ["Destino", r.destino || "Escolha o destino", "inicio"],
     ["Chegada", `${formatarData(r.chegada, { weekday: "short", day: "2-digit", month: "2-digit" })}, ${r.horaChegada}`, "dados"],
     ["Volta", `${formatarData(r.saida, { weekday: "short", day: "2-digit", month: "2-digit" })}, ${r.horaVolta}${r.transporte ? ` · ${TRANSPORTES.find(([v]) => v === r.transporte)?.[1].toLowerCase()}` : ""}`, "dados"],
+    ["Motivo", r.motivo === "negocios" ? `Negócios · ${resumoDoTrabalho(r).replace(/^T/, "t")}` : "Lazer", "dados"],
     ["Quem vai", textoQuemVai(r), "dados"],
     ["Tipos", r.tipos.join(", "), "dados"],
     ["Custos", CUSTOS.find(([v]) => v === r.custos)?.[1] ?? r.custos, "dados"],
@@ -559,6 +630,62 @@ export default function AppCriar() {
           <Sparkles size={18} /> {diasPagos > 0 ? `Pagar ${valorTexto} e gerar` : "Gerar roteiro"}
         </button>
         <button type="button" onClick={() => setEtapa("inicio")} className={btnSecundario}>Outro destino</button>
+      </div>
+    </div>
+  );
+}
+
+// Horário de trabalho da viagem a negócios (RA-ROT-29, D-575): um horário para todos os dias e a lista dos dias da
+// viagem, para desligar os que são sem trabalho (chegar ou sair com folga). Só grava ao tocar em "Salvar horário".
+function HorarioDeTrabalho({ r, salvar, voltar }: { r: Rascunho; salvar: (p: Partial<Rascunho>) => void; voltar: () => void }) {
+  const t = trabalhoDe(r);
+  const [inicio, setInicio] = useState(t.inicio);
+  const [fim, setFim] = useState(t.fim);
+  const [livres, setLivres] = useState<string[]>(t.livres);
+  const [tentou, setTentou] = useState(false);
+  const horaOk = !!inicio && !!fim && fim > inicio;
+  // "Dom 04/10 · chegada", "Seg 05/10 · volta às 23:10"
+  const rotuloDoDia = (d: string, i: number) => {
+    const semana = new Date(`${d}T12:00:00Z`).toLocaleDateString("pt-BR", { weekday: "short", timeZone: "UTC" }).replace(".", "");
+    const ponta = t.datas.length === 1 ? ` · chegada e volta às ${r.horaVolta}` : i === 0 ? " · chegada" : i === t.datas.length - 1 ? ` · volta às ${r.horaVolta}` : "";
+    return `${semana.charAt(0).toUpperCase()}${semana.slice(1)} ${formatarData(d)}${ponta}`;
+  };
+  return (
+    <div className="flex flex-col" data-tela-horario-de-trabalho>
+      <TopBar title="Horário de trabalho" step="Criar roteiro" aoVoltar={voltar} />
+      <div className="flex flex-col gap-3 px-5">
+        <p className="m-0 text-[15px] leading-[1.45] text-sol-texto2">Vale para todos os dias da viagem. Nos dias de trabalho, a Sol sugere só o horário livre, em geral à noite e perto da hospedagem. Nos dias sem trabalho, monta o roteiro completo.</p>
+        <div className="grid grid-cols-2 gap-2">
+          <label className="flex flex-col gap-1.5 min-w-0"><span className={rotuloCampo}>Começa às</span>
+            <input type="time" className={campoData} value={inicio} onChange={(e) => setInicio(e.target.value)} />
+          </label>
+          <label className="flex flex-col gap-1.5 min-w-0"><span className={rotuloCampo}>Termina às</span>
+            <input type="time" className={campoData} value={fim} onChange={(e) => setFim(e.target.value)} />
+          </label>
+        </div>
+        {tentou && !horaOk && (
+          <p role="alert" className="m-0 text-sm font-bold text-sol-sos">{!inicio || !fim ? "Escolha a hora de começar e a de terminar." : "A hora de terminar precisa ser depois da hora de começar."}</p>
+        )}
+        <h2 className="m-0 mt-1 font-display font-extrabold text-xl">Dias da viagem</h2>
+        {t.datas.length === 0 && <p className="m-0 text-sm text-sol-texto2">Escolha as datas da viagem para marcar os dias sem trabalho.</p>}
+        {t.datas.map((d, i) => {
+          const trabalha = !livres.includes(d);
+          return (
+            <button key={d} type="button" role="switch" aria-checked={trabalha} data-dia={d} onClick={() => setLivres((l) => (l.includes(d) ? l.filter((x) => x !== d) : [...l, d]))}
+              className="flex items-center gap-3 min-h-[60px] px-3.5 py-2.5 rounded-[14px] border border-sol-linha bg-white text-sol-fundo text-left">
+              <span className="flex-1 min-w-0 flex flex-col gap-0.5">
+                <span className="text-[15px] font-extrabold">{rotuloDoDia(d, i)}</span>
+                <span className="text-[13px] text-sol-texto2">{trabalha ? `Trabalho${horaOk ? ` ${horaCurta(inicio)} às ${horaCurta(fim)}` : ""}: só o horário livre` : "Sem trabalho: roteiro completo"}</span>
+              </span>
+              <span aria-hidden className={`relative flex-none w-[52px] h-[30px] rounded-full transition-colors ${trabalha ? "bg-sol-mar" : "bg-[#B6BEC6]"}`}>
+                <span className={`absolute top-[3px] left-[3px] w-6 h-6 rounded-full bg-white transition-transform ${trabalha ? "translate-x-[22px]" : ""}`} />
+              </span>
+            </button>
+          );
+        })}
+        <p className="m-0 text-xs leading-[1.45] text-sol-texto2">Desligue os dias em que você não trabalha, como o de chegada ou o de volta com folga.</p>
+        {t.datas.length > 0 && livres.length >= t.datas.length && <Aviso>Com todos os dias sem trabalho, a Sol monta o roteiro completo em todos eles.</Aviso>}
+        <button type="button" onClick={() => { if (!horaOk) { setTentou(true); return; } salvar({ trabalhoInicio: inicio, trabalhoFim: fim, diasLivres: t.datas.filter((d) => livres.includes(d)) }); }} className={`${btnPrimario} ${horaOk ? "" : "opacity-60"}`}>Salvar horário</button>
       </div>
     </div>
   );

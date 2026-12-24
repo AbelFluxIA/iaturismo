@@ -1,6 +1,9 @@
 package br.com.tripsol.sol.widget;
 
+import android.appwidget.AppWidgetManager;
+import android.content.ComponentName;
 import android.content.Intent;
+import android.os.Build;
 import android.util.Base64;
 
 import com.getcapacitor.JSObject;
@@ -15,6 +18,9 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 //   salvarFoto  guarda uma miniatura do carrossel (só nome simples de arquivo, JPEG pequeno, poucas)
 //   apagarFotos apaga as miniaturas
 //   temWidget   diz se há algum widget da Sol colocado (e quantos)
+//   podeAdicionar  a tela inicial deste celular aceita o pedido "adicionar widget" feito pelo app? (RA-WID-22)
+//   adicionar      abre a janela do próprio celular que pergunta se a pessoa quer adicionar o widget
+//                  ("tempo", "viagem" ou "medio"); quem confirma é sempre a pessoa
 // Evento "toque": a pessoa tocou num widget; leva a tela do app a abrir ({ caminho, origem }).
 // O plugin não usa a internet e não pede permissão nenhuma. (Quem busca o tempo de agora, sozinho, é o
 // próprio widget na atualização periódica: WidgetTempo.)
@@ -71,6 +77,53 @@ public class SolWidgetPlugin extends Plugin {
         JSObject r = new JSObject();
         r.put("tem", quantos > 0);
         r.put("quantos", quantos);
+        call.resolve(r);
+    }
+
+    // ─── Adicionar o widget pelo app (RA-WID-22) ─────────────────────────────────────────────────
+    // Do Android 8 em diante o app pode pedir à tela inicial que ofereça um widget. O celular mostra a
+    // própria janela de confirmação: nada é colocado sem a pessoa aceitar. Não pede permissão nenhuma.
+    // Em celular mais antigo, ou com tela inicial que não aceita o pedido, o app mostra o passo a passo.
+
+    private AppWidgetManager gerenteQueAceitaPedido() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return null;
+        try {
+            AppWidgetManager m = AppWidgetManager.getInstance(getContext().getApplicationContext());
+            return m != null && m.isRequestPinAppWidgetSupported() ? m : null;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private static Class<?> classeDoTipo(String tipo) {
+        if ("tempo".equals(tipo)) return SolWidgetTempo.class;
+        if ("viagem".equals(tipo)) return SolWidgetViagem.class;
+        if ("medio".equals(tipo)) return SolWidgetMedio.class;
+        return null;
+    }
+
+    @PluginMethod
+    public void podeAdicionar(PluginCall call) {
+        JSObject r = new JSObject();
+        r.put("pode", gerenteQueAceitaPedido() != null);
+        call.resolve(r);
+    }
+
+    @PluginMethod
+    public void adicionar(PluginCall call) {
+        boolean pediu = false;
+        Class<?> classe = classeDoTipo(call.getString("tipo"));
+        AppWidgetManager m = classe == null ? null : gerenteQueAceitaPedido();
+        if (m != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            try {
+                // Sem dados extras e sem aviso de volta: o widget novo é desenhado pelo onUpdate dele
+                pediu = m.requestPinAppWidget(new ComponentName(getContext().getApplicationContext(), classe), null, null);
+            } catch (Exception e) {
+                pediu = false;
+            }
+        }
+        JSObject r = new JSObject();
+        r.put("pediu", pediu);
         call.resolve(r);
     }
 
