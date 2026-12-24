@@ -37,6 +37,19 @@ export function dentroDeOutroApp(): boolean {
 export const androidComInstalacaoDireta = () => aparelho() === "android" && !dentroDeOutroApp() && !/Firefox\//.test(ua());
 export const safariDoIphone = () => aparelho() === "iphone" && !dentroDeOutroApp() && !/CriOS|FxiOS|EdgiOS|OPiOS/.test(ua());
 
+// D-558: navegador que ainda não tem "Adicionar à Tela de Início". No iPhone, até o iOS 16.3 só o Safari tinha
+// essa opção; Chrome, Firefox, Edge e Opera ganharam no iOS 16.4. Devolve a versão do iOS (ex.: "16.3") ou null.
+export function iosDoUA(texto: string): [number, number] | null {
+  const m = /(?:iPhone|iPad|iPod)[^)]*? OS (\d+)[_.](\d+)/.exec(texto);
+  return m ? [Number(m[1]), Number(m[2])] : null;
+}
+export function navegadorSemAdicionar(texto: string = ua()): string | null {
+  if (!/CriOS|FxiOS|EdgiOS|OPiOS/.test(texto)) return null;
+  const v = iosDoUA(texto);
+  if (!v) return null;
+  return v[0] < 16 || (v[0] === 16 && v[1] < 4) ? `${v[0]}.${v[1]}` : null;
+}
+
 export function jaInstalado(): boolean {
   if (ehNativo) return true;
   try {

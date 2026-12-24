@@ -5,7 +5,7 @@ import { API_URL } from "@/contexts/ClientAuthContext";
 import { btnPrimario, btnSecundario, Carregando } from "@/components/app/ui";
 import { Reportar } from "@/components/app/Reportar";
 
-// Página pública de UMA viagem (RA-FOT-05): abre por link secreto, que vale 7 dias e
+// Página pública de UMA viagem (RA-FOT-05): abre por link secreto, que vale 30 dias e
 // o dono pode desligar. Mostra a imagem da viagem e as fotos dela, nunca o mural inteiro.
 
 interface Foto { url: string; legenda: string | null; data: string }
@@ -66,7 +66,7 @@ export default function ViagemCompartilhada() {
 
   if (estado !== "ok" || !viagem) {
     const msg = estado === "encerrado"
-      ? { titulo: "Este link não está mais ativo", texto: "O link de uma viagem vale 7 dias e pode ser desligado por quem compartilhou. Peça um link novo para a pessoa." }
+      ? { titulo: "Este link não está mais ativo", texto: "O link de uma viagem vale 30 dias e pode ser desligado por quem compartilhou. Peça um link novo para a pessoa." }
       : estado === "nao_achou"
         ? { titulo: "Viagem não encontrada", texto: "Confira se o link está completo." }
         : { titulo: "Não consegui abrir agora", texto: "Confira a internet e tente de novo." };

@@ -42,7 +42,7 @@ export default function DiarioPublicar({ d, notas, ocultas, ocupado, aviso, avis
     <div className="flex flex-col">
       <TopBar title="Publicar diário" step={d.destino ? `Diário · ${d.destino}` : "Diário"} aoVoltar={voltar} />
       <div className="flex flex-col gap-2.5 px-5 pt-1 pb-4" data-diario-tela="publicar" data-diario-estado={d.estado}>
-        <p className="m-0 text-sm leading-[1.45] text-sol-texto2">Confira o que aparece no link do diário. É um link diferente do link de fotos de 7 dias.</p>
+        <p className="m-0 text-sm leading-[1.45] text-sol-texto2">Confira o que aparece no link do diário. É um link diferente do link de fotos de 30 dias.</p>
 
         <ul className={`${cartao} m-0 list-none flex flex-col gap-1 px-4 py-3.5`} aria-label="O que aparece e o que fica de fora">
           <Linha aparece>Destino, dias e as paradas com foto ou nota</Linha>

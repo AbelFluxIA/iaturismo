@@ -18,7 +18,7 @@ function periodo(g: GrupoAlbum) {
   return `${ini} a ${fim}`;
 }
 
-// Compartilhar UMA viagem (RA-FOT-05): o link é secreto, vale 7 dias e pode ser desligado.
+// Compartilhar UMA viagem (RA-FOT-05): o link é secreto, vale 30 dias e pode ser desligado.
 // Nunca existe link do álbum inteiro: quem recebe vê só as fotos daquela viagem.
 function CompartilharViagem({ grupo }: { grupo: GrupoAlbum }) {
   const { token, isDemo } = useClientAuth();
@@ -134,7 +134,7 @@ export default function AppMural() {
         </Link>
 
         <Aviso tom="neutro">
-          Só você vê o álbum inteiro. O link de cada viagem mostra só as fotos daquela viagem, vale 7 dias e pode ser desligado. Com a Sol Guia ativa, cada foto ganha um comentário da Sol.
+          Só você vê o álbum inteiro. O link de cada viagem mostra só as fotos daquela viagem, vale 30 dias e pode ser desligado. Com a Sol Guia ativa, cada foto ganha um comentário da Sol.
         </Aviso>
 </div>
 </div>

@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Download, MoreVertical, PlusSquare, Share, X } from "lucide-react";
-import { androidComInstalacaoDireta, aparelho, dentroDeOutroApp, instalarComUmToque, safariDoIphone, useInstalacao } from "@/lib/instalar";
+import { androidComInstalacaoDireta, aparelho, dentroDeOutroApp, instalarComUmToque, navegadorSemAdicionar, safariDoIphone, useInstalacao } from "@/lib/instalar";
 
 // Botão "Instalar o app": no Android instala com um toque (o celular só pede a confirmação);
 // onde o navegador não deixa (iPhone, navegador de dentro de outro app), abre o passo a passo
@@ -24,6 +24,7 @@ export function ComoInstalar({ fechar, rotuloFechar = "Entendi" }: { fechar: () 
   const ap = aparelho();
   const outroApp = dentroDeOutroApp();
   const navegador = ap === "iphone" ? "Safari" : "Chrome";
+  const semAdicionar = navegadorSemAdicionar();
 
   async function copiar() {
     try { await navigator.clipboard.writeText(`https://${ENDERECO}`); setCopiado(true); setTimeout(() => setCopiado(false), 2500); } catch { /* a pessoa copia o endereço escrito */ }
@@ -47,6 +48,17 @@ export function ComoInstalar({ fechar, rotuloFechar = "Entendi" }: { fechar: () 
               <Passo n={3}>Lá, toque em <strong>Instalar o app</strong> de novo.</Passo>
             </ol>
             <button type="button" onClick={copiar} className="flex items-center justify-center min-h-[48px] px-4 rounded-[14px] bg-sol-mar text-white text-[15px] font-bold">{copiado ? "Endereço copiado" : `Copiar ${ENDERECO}`}</button>
+          </>
+        ) : semAdicionar ? (
+          <>
+            {/* D-558: navegador sem "Adicionar à Tela de Início" (versão antiga). Nada bloqueia: dá para seguir pelo navegador */}
+            <p className="m-0 text-[15px] leading-snug text-sol-texto2" data-sem-adicionar>Este navegador, no iOS {semAdicionar}, ainda não tem a opção <strong>Adicionar à Tela de Início</strong>. Você tem duas saídas:</p>
+            <ol className="m-0 p-0 list-none flex flex-col gap-3">
+              <Passo n={1}>Atualize o iPhone em <strong>Ajustes</strong>, <strong>Geral</strong>, <strong>Atualização de Software</strong> (iOS 16.4 ou mais novo) e volte aqui.</Passo>
+              <Passo n={2}>Ou copie o endereço abaixo, abra o <strong>Safari</strong>, cole e toque em <strong>Instalar o app</strong> lá.</Passo>
+            </ol>
+            <button type="button" onClick={copiar} className="flex items-center justify-center min-h-[48px] px-4 rounded-[14px] bg-sol-mar text-white text-[15px] font-bold">{copiado ? "Endereço copiado" : `Copiar ${ENDERECO}`}</button>
+            <p className="m-0 text-[13px] leading-snug text-sol-texto2">Se preferir, continue usando a Sol aqui mesmo, pelo navegador. Funciona igual, só não fica com o ícone na tela.</p>
           </>
         ) : ap === "iphone" ? (
           <>
