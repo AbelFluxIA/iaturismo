@@ -4,12 +4,12 @@ import { VERSAO_DOS_TEXTOS, paginaSol } from "@/lib/paginas";
 import { btnPrimario, btnSecundario, cartao } from "@/components/app/ui";
 
 // Aceite de IA de terceiros (tela ConsentimentoIA do protótipo de 26/11).
-// Diferença do protótipo, de propósito: lá diz que a Sol não envia o nome; hoje o servidor envia o nome à IA
-// (bloco "Nome do cliente" do prompt), então o texto diz a verdade. Se o nome deixar de ir, voltar ao texto do protótipo. Sem o aceite, a conversa e os
+// Texto do protótipo: a Sol não envia o nome (RA-PRI-09, D-304). O servidor troca o nome por uma marca antes de
+// chamar a IA e põe o nome de volta na resposta (24/12). Sem o aceite, a conversa e os
 // comentários de foto ficam desligados; o resto do app continua. Dá para mudar em Perfil.
 const BLOCOS: [string, string][] = [
   ["O que é enviado", "As mensagens que você escreve, os áudios e as fotos que você manda para a Sol, o destino e as preferências da viagem e, quando você usa os recursos de perto, sua localização."],
-  ["Para quem", "OpenAI (Estados Unidos) e Google (Gemini). Elas processam o conteúdo só para responder a você. O seu nome vai junto, para a Sol tratar você pelo nome. A Sol não envia seu número de WhatsApp nem a data de nascimento."],
+  ["Para quem", "OpenAI (Estados Unidos) e Google (Gemini). Elas processam o conteúdo só para responder a você. A Sol não envia seu nome, seu número de WhatsApp nem a data de nascimento. O que você mesmo disser em um áudio ou mostrar em uma foto vai como está."],
   ["Você decide", "Sem o aceite, a conversa e os comentários de foto ficam desligados. O resto do app continua. Você muda de ideia quando quiser em Perfil, IA de terceiros."],
 ];
 

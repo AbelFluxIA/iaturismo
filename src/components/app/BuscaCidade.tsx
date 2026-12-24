@@ -7,8 +7,8 @@ import { UFS } from "@/lib/fotoLugar";
 // Sem datalist nativo: no iPhone ele brigava com a lista. A pessoa também pode seguir com o
 // texto livre (país, bairro, lugar), como antes.
 
-// A lista (lib/geo) só responde a partir de 3 letras; com menos, não há o que mostrar
-const MIN_LETRAS = 3;
+// A lista (lib/geo) responde a partir de 2 letras (RA-ROT-14); com menos, não há o que mostrar
+const MIN_LETRAS = 2;
 
 // Linha de apoio de cada sugestão, só com o que a lista entrega: o estado (lugar do Brasil) ou o país (fora dele)
 function apoio(c: CidadeAchada): string | null {
@@ -29,6 +29,7 @@ export function BuscaCidade({ value, onChange, placeholder, className, autoFocus
   const [semResultado, setSemResultado] = useState(false);
   const escolhido = useRef<string | null>(null);
   const caixa = useRef<HTMLDivElement>(null);
+  const lista = useRef<HTMLDivElement>(null);
   const idLista = useId();
 
   useEffect(() => {
@@ -42,6 +43,31 @@ export function BuscaCidade({ value, onChange, placeholder, className, autoFocus
 
   const comLista = aberto && sugestoes.length > 0;
   const vazio = aberto && semResultado && sugestoes.length === 0 && value.trim().length >= MIN_LETRAS;
+
+  // A lista nunca fica atrás da barra de abas nem do teclado (RA-NAV-01; relato de 23/12, em tela pequena com o
+  // teclado aberto). Primeiro a página sobe o que der, sem tirar o campo da tela; se ainda não couber, a lista
+  // ganha altura máxima e rola por dentro.
+  useEffect(() => {
+    if (!comLista && !vazio) return;
+    const ajustar = () => {
+      const cx = caixa.current, el = lista.current;
+      if (!cx || !el) return;
+      el.style.maxHeight = "";
+      const vv = window.visualViewport;
+      const nav = document.querySelector('nav[aria-label="Navegação principal"]')?.getBoundingClientRect();
+      // 22 px: o botão do meio da barra sobe acima da faixa
+      const fim = Math.min(nav && nav.height > 0 ? nav.top - 22 : window.innerHeight, vv ? vv.offsetTop + vv.height : window.innerHeight) - 8;
+      if (el.getBoundingClientRect().bottom <= fim) return;
+      const subir = Math.min(el.getBoundingClientRect().bottom - fim, Math.max(0, cx.getBoundingClientRect().top - 8 - (vv?.offsetTop ?? 0)));
+      // "instant": com rolagem suave a medida seguinte sairia antes de a página chegar ao lugar
+      if (subir > 0) window.scrollBy({ top: subir, behavior: "instant" });
+      const r = el.getBoundingClientRect();
+      if (r.bottom > fim) el.style.maxHeight = `${Math.max(104, Math.floor(fim - r.top))}px`;
+    };
+    const quadro = requestAnimationFrame(ajustar);
+    window.visualViewport?.addEventListener("resize", ajustar);
+    return () => { cancelAnimationFrame(quadro); window.visualViewport?.removeEventListener("resize", ajustar); };
+  }, [comLista, vazio, sugestoes.length]);
 
   return (
     <div ref={caixa} className="relative">
@@ -61,7 +87,7 @@ export function BuscaCidade({ value, onChange, placeholder, className, autoFocus
         onChange={(e) => { escolhido.current = null; onChange(e.target.value); }}
       />
       {(comLista || vazio) && (
-        <div className="absolute left-0 right-0 top-full z-20 mt-1 p-1 flex flex-col rounded-[14px] bg-white border border-sol-linha shadow-[0_10px_24px_rgba(14,47,69,0.16)]">
+        <div ref={lista} className="absolute left-0 right-0 top-full z-20 mt-1 p-1 flex flex-col rounded-[14px] bg-white border border-sol-linha shadow-[0_10px_24px_rgba(14,47,69,0.16)] overflow-y-auto overscroll-contain">
           {comLista ? (
             <ul id={idLista} role="listbox" aria-label="Lugares encontrados" className="m-0 p-0 list-none flex flex-col">
               {sugestoes.map((c) => {
@@ -88,7 +114,7 @@ export function BuscaCidade({ value, onChange, placeholder, className, autoFocus
               })}
             </ul>
           ) : (
-            <p role="status" className="m-0 px-2.5 py-3 text-sm leading-snug text-sol-texto2">Nenhum lugar com esse nome na lista. Confira a grafia ou tente o nome do estado. Se preferir, siga com o nome como está.</p>
+            <p role="status" className="m-0 px-2.5 py-3 text-sm leading-snug text-sol-texto2">Não achei esse nome na lista. Confira a grafia ou escreva a cidade e o país (ex.: "Aspen, Estados Unidos"). Se preferir, siga com o nome como está: a Sol confere antes de montar.</p>
           )}
         </div>
       )}

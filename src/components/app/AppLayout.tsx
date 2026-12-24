@@ -225,7 +225,10 @@ export default function AppLayout() {
     navigator.serviceWorker.addEventListener("message", ouvir);
     return () => navigator.serviceWorker.removeEventListener("message", ouvir);
   }, [navigate]);
-  const variaveis = { "--sol-topo": `${medidas.topo}px`, "--sol-nav": `${medidas.nav}px` } as CSSProperties;
+  // Espaço no fim de toda tela que rola (RA-NAV-01): a altura REAL da barra neste aparelho (já com a área segura
+  // de baixo) + o quanto o botão do meio sobe acima da faixa (22 px) + uma folga. Antes eram só 16 px além da
+  // faixa, e o último botão do meio da tela ficava encostado/atrás do círculo (relato de 23/12).
+  const variaveis = { "--sol-topo": `${medidas.topo}px`, "--sol-nav": `${medidas.nav}px`, "--sol-rodape": `${medidas.nav + 38}px` } as CSSProperties;
 
   // Cadastro em etapas ainda não concluído (o perfil do bot novo traz "cadastro")
   // (Segurança/SOS fica liberada mesmo sem concluir: é o que a conta restrita de menor pode usar)
@@ -253,7 +256,7 @@ export default function AppLayout() {
             </button>
           </div>
         )}
-        <main className={telaCheia ? "flex-1" : "flex-1 pb-[calc(var(--sol-nav)+16px)]"}>
+        <main className={telaCheia ? "flex-1" : "flex-1 pb-[var(--sol-rodape)]"}>
           <SemLigacao />
           <Outlet />
         </main>

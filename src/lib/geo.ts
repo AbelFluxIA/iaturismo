@@ -108,7 +108,7 @@ function carregarCidades(): Promise<Cidade[]> {
 
 const ESTADOS = Object.entries(UFS).map(([uf, nome]) => ({ uf, n: semAcento(nome) }));
 const UF_POR_NOME: Record<string, string> = Object.fromEntries(Object.entries(UFS).map(([uf, nome]) => [nome.toLowerCase(), uf]));
-const MAX_CIDADES = 6;
+const MAX_CIDADES = 5; // RA-ROT-14: até 5 itens
 
 // Ordem da lista: 1 cidade com exatamente o nome digitado; 2 cidades do estado digitado; 3 cidades que começam com
 // o texto; 4 as que têm uma palavra começando com ele; 5 as que o contêm. Cidade de outro país entra logo depois
@@ -121,7 +121,7 @@ function procurarNoBrasil(cidades: Cidade[], texto: string): Achado[] {
   let soUf: string | null = null;
   const fim = q.match(/^(.{3,}) ([a-z]{2})$/);
   if (fim && UFS[fim[2].toUpperCase()]) { q = fim[1]; soUf = fim[2].toUpperCase(); }
-  if (q.length < 3) return [];
+  if (q.length < 2) return []; // RA-ROT-14: a partir de 2 letras
   const base = soUf ? cidades.filter((c) => c.uf === soUf) : cidades;
 
   const achadas: Achado[] = [];
@@ -157,7 +157,34 @@ function procurarNoBrasil(cidades: Cidade[], texto: string): Achado[] {
     [5, q.length >= 4 ? base.filter((c) => c.n.includes(q)) : []],
   ];
   for (const [nivel, g] of grupos) for (const c of g) { if (achadas.length >= MAX_CIDADES + 2) break; por(c, nivel); }
+  // Nada bateu: nome escrito com um errinho ("Curitba", "Florianopolis" sem uma letra). Vale a cidade de nome
+  // mais parecido, com até 1 letra de diferença (2 em nome comprido); a lista já vem da maior para a menor.
+  if (achadas.length === 0 && q.length >= 4) {
+    const teto = q.length >= 8 ? 2 : 1;
+    const perto = base.map((c) => ({ c, d: Math.abs(c.n.length - q.length) > teto ? 9 : distanciaDeGrafia(c.n, q, teto) })).filter((x) => x.d <= teto).sort((a, b) => a.d - b.d);
+    for (const { c } of perto.slice(0, 3)) por(c, 6);
+  }
   return achadas;
+}
+
+// Quantas letras de diferença entre dois nomes (trocar, pôr, tirar ou inverter duas vizinhas). Para em `teto`.
+function distanciaDeGrafia(a: string, b: string, teto: number): number {
+  const n = a.length, m = b.length;
+  let ant2: number[] = [], ant = Array.from({ length: m + 1 }, (_, j) => j);
+  for (let i = 1; i <= n; i++) {
+    const linha = [i];
+    let menor = i;
+    for (let j = 1; j <= m; j++) {
+      const custo = a[i - 1] === b[j - 1] ? 0 : 1;
+      let v = Math.min(ant[j] + 1, linha[j - 1] + 1, ant[j - 1] + custo);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) v = Math.min(v, ant2[j - 2] + 1);
+      linha.push(v);
+      if (v < menor) menor = v;
+    }
+    if (menor > teto) return teto + 1;
+    ant2 = ant; ant = linha;
+  }
+  return ant[m];
 }
 
 // Fora da lista do Brasil, pelo serviço de mapas (Open-Meteo): cidade de porte de outro país ("Lisboa, Portugal")
@@ -181,7 +208,10 @@ async function procurarNoMapa(texto: string, comBrasil: boolean): Promise<Achado
       if (!n.startsWith(q)) continue;
       if (pais && !semAcento(c.country ?? "").startsWith(pais)) continue;
       const noBrasil = c.country_code === "BR";
-      if (noBrasil ? !comBrasil : (c.population ?? 0) < 100_000 && c.feature_code !== "PPLC") continue;
+      // Fora do Brasil: cidade de porte pelo começo do nome; cidade pequena só pelo nome inteiro ("Aspen" tem 7 mil
+      // moradores e é destino de verdade: em 23/12 a lista respondia "nenhum lugar com esse nome")
+      const dePorte = (c.population ?? 0) >= 100_000 || c.feature_code === "PPLC";
+      if (noBrasil ? !comBrasil : !dePorte && !(n === q && (c.population ?? 0) >= 1_000)) continue;
       const uf = noBrasil && c.admin1 ? UF_POR_NOME[c.admin1.toLowerCase()] ?? null : null;
       const rotulo = noBrasil ? (uf ? `${c.name} - ${uf}` : c.name) : c.country ? `${c.name}, ${c.country}` : c.name;
       if (vistos.has(rotulo)) continue;
@@ -201,7 +231,7 @@ const cidadesCache = new Map<string, Promise<CidadeAchada[]>>();
 
 export function buscarCidades(texto: string): Promise<CidadeAchada[]> {
   const q = texto.trim();
-  if (q.length < 3) return Promise.resolve([]);
+  if (q.length < 2) return Promise.resolve([]);
   const chave = q.toLowerCase();
   if (!cidadesCache.has(chave)) {
     cidadesCache.set(chave, (async () => {
@@ -217,6 +247,15 @@ export function buscarCidades(texto: string): Promise<CidadeAchada[]> {
     })());
   }
   return cidadesCache.get(chave)!;
+}
+
+// Cidade do Brasil de nome mais parecido com o que foi escrito (para a tela de "destino sem dados", RA-ROT-15)
+export async function cidadeParecida(texto: string): Promise<CidadeAchada | null> {
+  try {
+    const achadas = procurarNoBrasil(await carregarCidades(), texto.split(/\s*[-,]\s*/)[0] ?? texto);
+    const a = achadas[0];
+    return a ? { nome: a.nome, uf: a.uf, rotulo: a.rotulo } : null;
+  } catch { return null; }
 }
 
 export function queryDoMapa(mapUrl: string) {

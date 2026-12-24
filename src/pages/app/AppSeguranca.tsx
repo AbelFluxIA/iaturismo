@@ -31,7 +31,7 @@ function gravar(chave: string, valor: unknown) {
 const h2Tela = "m-0 font-display font-bold text-[20px] leading-tight";
 const campo = "h-12 px-3.5 rounded-xl border-[1.5px] border-sol-borda bg-white text-base focus:outline-none focus:border-sol-mar";
 const numero = "flex-none w-7 h-7 rounded-full bg-sol-fundo text-white flex items-center justify-center text-sm font-extrabold";
-const fundoSos = "flex flex-col min-h-screen -mb-[calc(var(--sol-nav)+16px)] pb-[calc(var(--sol-nav)+40px)] bg-sol-sos-claro min-[1024px]:bg-transparent";
+const fundoSos = "flex flex-col min-h-screen -mb-[var(--sol-rodape)] pb-[calc(var(--sol-rodape)+16px)] bg-sol-sos-claro min-[1024px]:bg-transparent";
 const ligarEmergencia = "flex items-center justify-center gap-2 min-h-[56px] px-2 rounded-[14px] bg-sol-fundo text-white font-extrabold no-underline";
 const soDigitos = (t: string) => t.replace(/\D/g, "");
 // Número no formato internacional para WhatsApp/SMS (assume Brasil sem DDI)

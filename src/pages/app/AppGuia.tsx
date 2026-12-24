@@ -168,7 +168,7 @@ function TelaDaGuia() {
   }
   return (
     // Fundo cinza até a barra de abas (no celular); no computador a tela fica no fundo branco das outras
-    <div data-tela="guia" className="flex flex-col min-h-screen -mb-[calc(var(--sol-nav)+16px)] pb-[calc(var(--sol-nav)+40px)] bg-sol-painel min-[1024px]:bg-transparent">
+    <div data-tela="guia" className="flex flex-col min-h-screen -mb-[var(--sol-rodape)] pb-[calc(var(--sol-rodape)+16px)] bg-sol-painel min-[1024px]:bg-transparent">
       <header className="px-5 pt-6 pb-3.5 bg-white border-b border-sol-linha">
         <div className="flex items-center justify-between gap-2">
           <div className="flex-1 min-w-0 flex items-center gap-2.5">

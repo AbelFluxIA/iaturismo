@@ -2,7 +2,7 @@ import { useMemo, useEffect, useRef, useState } from "react";
 import AvisosNoCelular from "@/components/app/AvisosNoCelular";
 import { buscarPadroes, padroesGuardados } from "@/lib/padroes";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { Check, ChevronRight, Minus, Pencil, Plus, Sparkles } from "lucide-react";
+import { Check, ChevronRight, Info, Minus, Pencil, Plus, Sparkles } from "lucide-react";
 import { useClientAuth, API_URL } from "@/contexts/ClientAuthContext";
 import { semCompraNoApp, textoSemCobranca } from "@/lib/loja";
 import { useViagens } from "@/contexts/ViagensContext";
@@ -10,7 +10,7 @@ import { Aviso, TopBar, btnPrimario, btnSecundario, cartao, formatarData } from 
 import { urlSegura } from "@/lib/utils";
 import { useSugestoes } from "@/lib/sugestoes";
 import { BuscaCidade } from "@/components/app/BuscaCidade";
-import { posicaoSePermitida } from "@/lib/geo";
+import { cidadeParecida, posicaoSePermitida } from "@/lib/geo";
 import { diasDaViagem, hojeISO, TIPOS_PASSEIO } from "@/lib/roteiro";
 import { esquecerDestinoDoSite } from "@/lib/destinoDoSite";
 import { temV2 } from "@/lib/v2";
@@ -207,7 +207,7 @@ export default function AppCriar() {
         : `Sem a Guia: ${regras?.roteirosGratisSemana ?? 2} roteiros por semana, 1 dia cada. Cada dia além da cota custa R$ ${(regras?.diaRoteiroPreco ?? 4.9).toFixed(2).replace(".", ",")}.`;
 
   // ─── Gerando ───
-  const [gerando, setGerando] = useState<{ estado: "enviando" | "esperando" | "pronto" | "pagar" | "demorou" | "erro"; id?: string; texto?: string }>({ estado: "enviando" });
+  const [gerando, setGerando] = useState<{ estado: "enviando" | "esperando" | "pronto" | "pagar" | "demorou" | "erro" | "sem_dados"; id?: string; texto?: string }>({ estado: "enviando" });
   const cancelado = useRef(false);
   const [tentou, setTentou] = useState(false);
   useEffect(() => () => { cancelado.current = true; }, []);
@@ -286,6 +286,8 @@ export default function AppCriar() {
         navigate(`/app/pagar/${d.ref}`);
         return;
       }
+      // RA-ROT-15: destino que a Sol não acha no mapa abre a tela própria, com um destino para usar no lugar
+      if (res.status === 400 && data.motivo === "destino_sem_dados") { setGerando({ estado: "sem_dados" }); return; }
       if (!res.ok) { setGerando({ estado: "erro", texto: data.error }); return; }
       const reply: string = data.reply ?? "";
       const link = reply.match(/https?:\/\/\S+/)?.[0];
@@ -310,6 +312,9 @@ export default function AppCriar() {
   }
 
   // ─── Telas ───
+  if (etapa === "gerando" && gerando.estado === "sem_dados") {
+    return <DestinoSemDados destino={r.destino} outro={() => { set({ destino: "" }); setEtapa("inicio"); }} usar={(destino) => { set({ destino }); setEtapa("revisao"); }} />;
+  }
   if (etapa === "gerando") {
     return (
       <div className="flex flex-col">
@@ -559,6 +564,47 @@ export default function AppCriar() {
   );
 }
 
+// RA-ROT-15: destino que a Sol não acha no mapa. Mostra um destino para usar no lugar: a cidade de nome mais
+// parecido (erro de grafia) ou, sem isso, o destino com dados mais perto de onde a pessoa está. Nada é descontado.
+function DestinoSemDados({ destino, outro, usar }: { destino: string; outro: () => void; usar: (destino: string) => void }) {
+  const { lista } = useSugestoes();
+  const [parecida, setParecida] = useState<{ rotulo: string } | null | undefined>(undefined);
+  useEffect(() => { let vivo = true; cidadeParecida(destino).then((c) => { if (vivo) setParecida(c); }); return () => { vivo = false; }; }, [destino]);
+  const perto = [...(lista ?? [])].sort((a, b) => (a.km ?? 9e9) - (b.km ?? 9e9))[0] ?? null;
+  const sugestao = parecida
+    ? { rotulo: parecida.rotulo, linha: "Nome parecido com o que você escreveu" }
+    : parecida === null && perto
+      ? { rotulo: `${perto.nome} - ${perto.uf}`, linha: perto.km != null ? `${Math.round(perto.km)} km de você · destino com dados da Sol` : "Destino com dados da Sol" }
+      : null;
+  return (
+    <div className="flex flex-col" data-destino-sem-dados>
+      <TopBar title="Dados desta viagem" step="Criar roteiro" aoVoltar={outro} />
+      <div className="flex flex-col gap-2.5 px-5 pt-1">
+        <span className="text-[15px] font-bold">Destino</span>
+        <div className="flex items-center min-h-[48px] px-3.5 rounded-[14px] border-[1.5px] border-sol-borda bg-white text-base [overflow-wrap:anywhere]">{destino}</div>
+        <div role="status" className="flex items-start gap-2.5 px-3.5 py-3 rounded-[14px] bg-[#FFF1D6] border border-[#D99A1E] text-[#3D2C05] text-sm leading-[1.45]">
+          <Info size={20} className="flex-none mt-px" aria-hidden />
+          <span>
+            Ainda não temos dados suficientes para <b className="[overflow-wrap:anywhere]">{destino}</b>.{" "}
+            {sugestao ? (parecida ? "Você quis dizer esta cidade? Quer usar essa?" : "O destino com dados mais perto de você é este. Quer usar esse?") : "Confira a grafia ou escreva a cidade e o país."}
+          </span>
+        </div>
+        {sugestao && (
+          <div className={`${cartao} flex flex-col gap-1.5 px-4 py-3.5`}>
+            <span className="text-base font-extrabold [overflow-wrap:anywhere]">{sugestao.rotulo}</span>
+            <span className="text-[13px] text-sol-texto2">{sugestao.linha}</span>
+          </div>
+        )}
+        <p className="m-0 text-[13px] leading-[1.45] text-sol-texto2">Nada foi cobrado nem descontado dos seus roteiros da semana.</p>
+        <div className={`grid gap-2 mt-2 ${sugestao ? "grid-cols-2" : "grid-cols-1"}`}>
+          <button type="button" onClick={outro} className={btnSecundario}>Outro destino</button>
+          {sugestao && <button type="button" onClick={() => usar(sugestao.rotulo)} className={btnPrimario}>Usar {sugestao.rotulo.split(" - ")[0]}</button>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function Inicio({ r, set, cota, irPara, rapido, importar }: {
   r: Rascunho;
   set: (p: Partial<Rascunho>) => void;
@@ -600,8 +646,8 @@ function Inicio({ r, set, cota, irPara, rapido, importar }: {
         {temDestino && (
           <p className="m-0 -mt-1 flex items-center gap-1.5 text-sm font-bold text-sol-mar"><Check size={16} /> Destino: {r.destino}. Agora escolha abaixo como montar.</p>
         )}
-        {perto.length > 0 && (
-          <div className="flex flex-wrap items-center gap-2">
+        {perto.length > 0 && (!temDestino || perto.some((d) => r.destino === `${d.nome} - ${d.uf}`)) && (
+          <div className="flex flex-wrap items-center gap-2" data-perto-de-voce>
             <span className="text-xs font-bold text-sol-texto2">{recomendado ? "Perto de você:" : "Destinos na Paraíba:"}</span>
             {perto.map((d) => (
               <Chip key={d.slug} ativo={r.destino === `${d.nome} - ${d.uf}`} onClick={() => escolher(`${d.nome} - ${d.uf}`)}>{d.nome}{d.uf !== "PB" || recomendado ? ` - ${d.uf}` : ""}</Chip>

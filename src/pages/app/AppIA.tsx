@@ -25,7 +25,7 @@ export default function AppIA() {
         <div className="flex flex-col gap-3 px-5">
           <Aviso tom="ok">Aceita em {new Date(aceite.em).toLocaleDateString("pt-BR")}. A conversa com a Sol e os comentários de foto estão ligados.</Aviso>
           <p className="m-0 text-sm leading-snug text-sol-texto2">
-            A Sol envia à OpenAI (Estados Unidos) e ao Google (Gemini) as mensagens, os áudios e as fotos que você manda, o destino e as preferências da viagem e, nos recursos de perto, a sua localização. Elas processam o conteúdo só para responder a você. O seu nome vai junto, para a Sol tratar você pelo nome. A Sol não envia seu número de WhatsApp nem a data de nascimento.
+            A Sol envia à OpenAI (Estados Unidos) e ao Google (Gemini) as mensagens, os áudios e as fotos que você manda, o destino e as preferências da viagem e, nos recursos de perto, a sua localização. Elas processam o conteúdo só para responder a você. A Sol não envia seu nome, seu número de WhatsApp nem a data de nascimento. O que você mesmo disser em um áudio ou mostrar em uma foto vai como está.
           </p>
           <button type="button" disabled={ocupado} onClick={desligar} className={btnSecundario}>{ocupado ? "Desligando..." : "Desligar a IA de terceiros"}</button>
         </div>

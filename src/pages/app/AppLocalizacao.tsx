@@ -91,7 +91,7 @@ export default function AppLocalizacao() {
             {motivo === "negada" && ehNativo && <button type="button" onClick={abrirAjustesLocalizacao} className="self-start min-h-[44px] px-3 rounded-xl bg-sol-fundo text-white font-bold">Abrir os ajustes do app</button>}
           </div>
         )}
-        <div className={primeira ? "sticky bottom-[calc(var(--sol-nav)+8px)] z-10 -mx-5 px-5 py-3 bg-sol-areia/95 backdrop-blur flex flex-col gap-2" : "flex flex-col gap-2"}>
+        <div className={primeira ? "sticky bottom-[calc(var(--sol-rodape)-8px)] z-10 -mx-5 px-5 py-3 bg-sol-areia/95 backdrop-blur flex flex-col gap-2" : "flex flex-col gap-2"}>
         {ligada ? (
           <>
             {ehNativo && <button type="button" onClick={abrirAjustesLocalizacao} className={btnSecundario}>{plataforma === "ios" ? 'Abrir ajustes do iPhone ("Sempre")' : 'Abrir ajustes do celular ("o tempo todo")'}</button>}
