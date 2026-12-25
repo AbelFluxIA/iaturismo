@@ -9,6 +9,11 @@ import { useClientAuth, API_URL } from "@/contexts/ClientAuthContext";
 import { Aviso, btnPrimario, btnSecundario } from "@/components/app/ui";
 import { guardarDestinoDoSite, lerDestinoDoSite } from "@/lib/destinoDoSite";
 import { FONTE_INMET, FONTE_TELEFONES } from "@/lib/fontesOficiais";
+import { ehNativo } from "@/lib/nativo";
+
+// O app nas lojas (os mesmos endereços do site oficial)
+const APP_STORE_URL = "https://apps.apple.com/br/app/sol-sua-viagem-inteligente/id6842696589";
+const GOOGLE_PLAY_URL = "https://play.google.com/store/apps/details?id=br.com.tripsol.sol";
 
 type Step = "inicio" | "whatsapp" | "phone" | "otp";
 
@@ -230,9 +235,12 @@ export default function Entrar() {
                   )}
                 </Instalar>
               )}
-              {veioDoSite && !instalado && (
-                <p className="m-0 text-center text-xs leading-snug text-sol-texto2">
-                  Os aplicativos das lojas (Android e iPhone) estão em fase de testes. Por enquanto, use a Sol aqui mesmo no navegador ou instale pelo botão acima.
+              {/* Só no navegador: dentro do app de loja não entra link para a outra loja. */}
+              {veioDoSite && !instalado && !ehNativo && (
+                <p className="m-0 text-center text-xs leading-snug text-sol-texto2" data-lojas-da-entrada>
+                  A Sol também está na{" "}
+                  <a href={APP_STORE_URL} target="_blank" rel="noopener noreferrer" className="font-bold text-sol-mar underline">App Store</a>, para iPhone, e no{" "}
+                  <a href={GOOGLE_PLAY_URL} target="_blank" rel="noopener noreferrer" className="font-bold text-sol-mar underline">Google Play</a>, para Android.
                 </p>
               )}
               {instalacaoAberta && <ComoInstalar fechar={() => setInstalacaoAberta(false)} rotuloFechar="Usar no navegador agora" />}
