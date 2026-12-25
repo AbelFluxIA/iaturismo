@@ -99,7 +99,7 @@ export function Reportar({ alvo, referencia, fechar, rotuloVoltar = "Voltar" }: 
                 className="px-3 py-2.5 rounded-xl border-[1.5px] border-sol-borda bg-white text-[15px] font-normal text-sol-fundo" />
             </label>
             <p className="m-0 text-[13px] leading-snug text-sol-texto2">
-              A equipe Sol analisa em até 2 dias úteis{publico ? "" : " e responde pelo WhatsApp se precisar"}. {pagina ? "Esta denúncia" : "Este reporte"} não é um canal de emergência: em perigo, ligue 190, 192 ou 193.
+              A equipe Sol analisa em até 2 dias úteis{publico ? "" : " e responde pelo WhatsApp se precisar"}. {pagina ? "Esta denúncia" : "Este reporte"} não é um canal de emergência: em perigo, ligue para o número de emergência do país onde você está.
             </p>
             {erro && <p role="alert" className="m-0 text-sm font-bold text-sol-sos">{erro}</p>}
             <button type="submit" disabled={enviando} className={`${btnPrimario} mt-auto disabled:opacity-60`}>{enviando ? "Enviando..." : pagina ? "Enviar denúncia" : "Enviar reporte"}</button>

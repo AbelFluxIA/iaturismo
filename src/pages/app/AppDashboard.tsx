@@ -1,24 +1,24 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
-import { AlertTriangle, Camera, ChevronRight, Landmark, ClipboardCheck, Compass, Gift, UserPlus, Languages, Lock, MapPin, Navigation, Plus, Route, X } from "lucide-react";
+import { Link, useSearchParams } from "react-router-dom";
+import { AlertTriangle, Camera, ChevronRight, ClipboardCheck, Compass, UserPlus, MapPin, Navigation, Plus, Route, Shield, X } from "lucide-react";
 import { useClientAuth } from "@/contexts/ClientAuthContext";
 import { useFeitas, useRoteiro, useViagens } from "@/contexts/ViagensContext";
-import { BotaoSOS, Carregando, btnSecundario, cartao, formatarData, Aviso, FotoOuInicial } from "@/components/app/ui";
+import { Carregando, btnSecundario, cartao, formatarData, Aviso, FotoOuInicial } from "@/components/app/ui";
 import { IconeTempo } from "@/components/app/IconeTempo";
-import { useAlbum } from "@/components/app/Album";
 import { VooNoInicio } from "@/components/app/VoosDaViagem";
 import { useCidade } from "@/lib/cidade";
 import { explicarSemPosicao } from "@/lib/gps";
 import AvisosDaSol from "@/components/app/AvisosDaSol";
 import { reaisBR, semCompraNoApp, textoSemCobranca } from "@/lib/loja";
-import AvisoAppPrivado from "@/components/app/AvisoAppPrivado";
 import PrazoDaGuia from "@/components/app/PrazoDaGuia";
 import PertoDeVoce from "@/components/app/PertoDeVoce";
 import AvisosNoCelular, { SinoDosAvisos } from "@/components/app/AvisosNoCelular";
 import PropagandaDoParceiro from "@/components/app/PropagandaDoParceiro";
 import { useLocalizacaoEmUso } from "@/lib/localizacao";
 import { geocode, previsao, tempoAgora, type PrevisaoDia, type TempoAgora } from "@/lib/geo";
-import { useSugestoes } from "@/lib/sugestoes";
+import { useSugestoes, type SugestaoComDistancia } from "@/lib/sugestoes";
+import MuralDoInicio from "@/components/app/MuralDoInicio";
+import AppAtalhos, { BarraDeAtalhos } from "@/pages/app/AppAtalhos";
 import { ImagemLugar } from "@/components/app/ImagemLugar";
 import {
   itensChecklist, chaveAtividade, diaDaViagem, horaInicio, hojeISO, indiceDoDia, lerChecklist, nomeCurto, parseItinerary, situacao, type Viagem,
@@ -135,38 +135,140 @@ function CartaoViagem({ viagem }: { viagem: Viagem }) {
   );
 }
 
+// Última lista de "Para onde ir" mostrada neste aparelho (PP-68 · PROT-78): aparece na hora ao abrir o Início,
+// enquanto a lista nova é buscada. A chave começa com "sol_", então sai junto com o resto no "Sair".
+const CHAVE_DESTINOS = "sol_para_onde_ir_v1";
+interface DestinosMostrados { base: string | null; recomendado: boolean; lista: SugestaoComDistancia[] }
+
+function lerDestinosSalvos(): DestinosMostrados | null {
+  try {
+    const g = JSON.parse(localStorage.getItem(CHAVE_DESTINOS) || "null");
+    const texto = (v: unknown): v is string => typeof v === "string" && v.trim() !== "";
+    const lista = (Array.isArray(g?.lista) ? (g.lista as Partial<SugestaoComDistancia>[]) : [])
+      .filter((d) => d && texto(d.nome) && texto(d.slug) && typeof d.uf === "string" && typeof d.tipo === "string")
+      .map((d) => ({ nome: d.nome!, uf: d.uf!, tipo: d.tipo!, slug: d.slug!, motivo: typeof d.motivo === "string" ? d.motivo : "", destaques: [], km: typeof d.km === "number" ? d.km : null, coord: null }));
+    return lista.length ? { base: texto(g.base) ? g.base : null, recomendado: g.recomendado === true, lista } : null;
+  } catch { return null; }
+}
+
+// "Para onde ir" nunca mostra cartão vazio (item 10):
+//  - com lista salva no aparelho, ela aparece na hora, com "Atualizando os destinos…";
+//  - a lista nova troca a salva no mesmo lugar (cartões e linha de baixo têm altura fixa: a tela não se mexe);
+//  - se a busca falhar, a lista salva continua, sem mensagem de erro;
+//  - sem lista salva, o bloco só aparece quando os destinos chegam.
 function ParaOndeIr() {
-  const { base, lista, recomendado } = useSugestoes();
+  const novo = useSugestoes();
+  const [salvos] = useState(lerDestinosSalvos);
+  const chegou = !!novo.lista?.length;
+  // Busca sem recomendação (falhou, ou o servidor não tinha o que sugerir): quem tem lista salva continua com ela
+  const usarNovo = chegou && (novo.recomendado || !salvos);
+  const mostrado: DestinosMostrados | null = usarNovo ? { base: novo.base, recomendado: novo.recomendado, lista: novo.lista! } : salvos;
+  const atualizando = novo.lista === null && !!salvos;
+
+  useEffect(() => {
+    if (!usarNovo || !novo.lista) return;
+    try {
+      localStorage.setItem(CHAVE_DESTINOS, JSON.stringify({
+        base: novo.base, recomendado: novo.recomendado,
+        lista: novo.lista.map((d) => ({ nome: d.nome, uf: d.uf, tipo: d.tipo, slug: d.slug, motivo: d.motivo, km: d.km })),
+      }));
+    } catch { /* sem armazenamento: só não guarda */ }
+  }, [usarNovo, novo.base, novo.recomendado, novo.lista]);
+
+  if (!mostrado) return null;
   return (
-    <section aria-label="Para onde ir" className="flex flex-col gap-2.5">
+    <section aria-label="Para onde ir" data-para-onde-ir={usarNovo ? "novo" : "salvo"} className="flex flex-col gap-2.5">
       <div className="flex items-baseline justify-between">
         <h2 className="m-0 font-display font-bold text-[20px]">Para onde ir</h2>
         <Link to="/app/destinos" className="inline-flex items-center min-h-[44px] text-sm font-bold text-sol-mar underline">Ver todos</Link>
       </div>
       <div className="flex gap-2.5 overflow-x-auto no-scrollbar -mx-5 px-5 pb-1">
-        {lista === null
-          ? [0, 1, 2].map((i) => <span key={i} className={`${cartao} flex-none w-[132px] h-[132px] animate-pulse`} />)
-          : lista.map((d) => (
-              <Link key={d.slug} to={`/app/destinos/${d.slug}`} className={`${cartao} flex-none w-[132px] px-1.5 pt-1.5 pb-2 flex flex-col gap-1 text-sol-fundo no-underline`}>
-                <ImagemLugar nome={d.nome} uf={d.uf} tipo={d.tipo} className="h-[64px] rounded-[10px]" />
-                <span className="px-0.5 text-sm font-extrabold leading-tight truncate">{d.nome}</span>
-                <span className="px-1 text-xs text-sol-texto2">{d.km === null ? d.tipo : d.km < 2 ? `aqui · ${d.tipo.toLowerCase()}` : `${d.km} km · ${d.tipo.toLowerCase()}`}</span>
-                {d.motivo && <span className="self-start mx-1 mb-1 text-xs font-extrabold px-2 py-0.5 rounded-full bg-sol-claro text-sol-claro-texto">Pra você</span>}
-              </Link>
-            ))}
+        {mostrado.lista.map((d) => (
+          <Link key={d.slug} to={`/app/destinos/${d.slug}`} state={{ destino: d }} className={`${cartao} flex-none w-[132px] min-h-[150px] px-1.5 pt-1.5 pb-2 flex flex-col gap-1 text-sol-fundo no-underline`}>
+            <ImagemLugar nome={d.nome} uf={d.uf} tipo={d.tipo} className="h-[64px] rounded-[10px]" />
+            <span className="px-0.5 text-sm font-extrabold leading-tight truncate">{d.nome}</span>
+            <span className="px-1 text-xs text-sol-texto2">{d.km === null ? d.tipo : d.km < 2 ? `aqui · ${d.tipo.toLowerCase()}` : `${d.km} km · ${d.tipo.toLowerCase()}`}</span>
+            {d.motivo && <span className="self-start mx-1 mb-1 text-xs font-extrabold px-2 py-0.5 rounded-full bg-sol-claro text-sol-claro-texto">Pra você</span>}
+          </Link>
+        ))}
       </div>
-      {lista !== null && (
-        <p className="m-0 text-xs text-sol-texto2">
-          {recomendado ? `Escolhidos pela Sol para você, perto de ${base}.` : "Sugestões gerais da Paraíba."}
-        </p>
-      )}
+      {/* Uma linha só, no mesmo lugar: o aviso de atualização dá lugar à explicação da lista */}
+      {atualizando
+        ? <p role="status" data-destinos-atualizando className="m-0 min-h-[16px] text-xs text-sol-texto2">Atualizando os destinos…</p>
+        : (
+          <p className="m-0 min-h-[16px] text-xs text-sol-texto2">
+            {mostrado.recomendado ? `Escolhidos pela Sol para você${mostrado.base ? `, perto de ${mostrado.base}` : ""}.` : "Sugestões gerais da Paraíba."}
+          </p>
+        )}
     </section>
   );
 }
 
+// "12/09", "12 e 13/09", "12 a 15/09" ou "30/09 a 02/10"; com o ano quando a viagem não foi neste ano
+function periodoCurto(chegada: string | null, saida: string | null): string {
+  const iso = /^\d{4}-\d{2}-\d{2}/;
+  const a = chegada && iso.test(chegada) ? chegada.slice(0, 10) : null;
+  const b = saida && iso.test(saida) ? saida.slice(0, 10) : null;
+  const ini = a ?? b;
+  const fim = b ?? a;
+  if (!ini || !fim) return "";
+  const diaMes = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
+  const ano = fim.slice(0, 4) !== hojeISO().slice(0, 4) ? `/${fim.slice(0, 4)}` : "";
+  if (ini >= fim) return `${diaMes(fim)}${ano}`;
+  if (ini.slice(0, 7) !== fim.slice(0, 7)) return `${diaMes(ini)} a ${diaMes(fim)}${ano}`;
+  const seguidos = Number(fim.slice(8, 10)) - Number(ini.slice(8, 10)) === 1;
+  return `${ini.slice(8, 10)} ${seguidos ? "e" : "a"} ${diaMes(fim)}${ano}`;
+}
+
+// A última viagem que já acabou: um roteiro passado ou uma viagem guardada sem roteiro (só o álbum)
+interface UltimaViagem { nome: string; chegada: string | null; saida: string | null; roteiroId: string | null }
+
+// Botão amarelo dos cartões escuros "Para onde vamos?" (protótipo I_SemViagem e I_Novo)
+const btnCriarNoEscuro = "flex items-center justify-center gap-1.5 min-h-[48px] px-4 rounded-[14px] bg-sol-sun text-sol-fundo text-[15px] font-extrabold no-underline active:scale-[.98] transition-transform";
+
+// Sem viagem em andamento nem marcada, para quem já viajou com a Sol (item 3 · PP-66 · RA-NAV-05):
+// o próximo passo ("Criar roteiro") e, no mesmo cartão, a última viagem. Substitui o cartão "Última viagem".
+function ParaOndeVamos({ ultima }: { ultima: UltimaViagem }) {
+  const datas = periodoCurto(ultima.chegada, ultima.saida);
+  const acao = "flex items-center justify-center min-h-[44px] px-2 rounded-xl text-sm font-extrabold text-center no-underline";
+  return (
+    <section aria-label="Sem viagem marcada" data-para-onde-vamos className="flex flex-col gap-2 p-3.5 rounded-2xl bg-sol-fundo text-white">
+      <h2 className="m-0 font-display font-extrabold text-[20px] leading-tight">Para onde vamos agora?</h2>
+      <Link to="/app/criar" data-criar-roteiro className={btnCriarNoEscuro}><Plus size={18} strokeWidth={2.4} aria-hidden /> Criar roteiro</Link>
+      <div data-ultima-viagem className="flex flex-col gap-2 px-3 py-2.5 rounded-xl bg-sol-fundo-2">
+        <span className="flex flex-col">
+          <span className="text-xs font-extrabold tracking-[0.04em] uppercase text-sol-azul-suave">Sua última viagem</span>
+          <span className="text-base font-extrabold leading-snug [overflow-wrap:anywhere]">{ultima.nome}{datas ? ` · ${datas}` : ""}</span>
+        </span>
+        <div className={ultima.roteiroId ? "grid grid-cols-2 gap-2" : "grid gap-2"}>
+          {ultima.roteiroId && <Link to={`/app/roteiro?id=${encodeURIComponent(ultima.roteiroId)}`} className={`${acao} bg-white text-sol-fundo`}>Rever roteiro</Link>}
+          <Link to="/app/mural" className={`${acao} border-[1.5px] border-sol-azul-suave text-white`}>Ver fotos</Link>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// SOS do cabeçalho do Início (item 11 · PROT-90 · D-653): só o contorno do escudo, em vermelho, sem a bola atrás.
+// Escudo de 26 px, área de toque de 44 px; mesmo nome para o leitor de tela e mesma tela de antes.
+function SosDoInicio() {
+  return (
+    <Link to="/app/seguranca" aria-label="SOS: pedir ajuda e segurança" data-sos-do-inicio className="flex-none flex items-center justify-center w-11 h-11 text-sol-sos dark:text-[#FF8A80] no-underline">
+      <Shield size={26} strokeWidth={2.4} aria-hidden />
+    </Link>
+  );
+}
+
 export default function AppDashboard() {
+  const [params] = useSearchParams();
+  // "O que você quer fazer?" (item 15) abre no endereço do próprio Início (/app?atalhos=1): não pede rota nova
+  if (params.get("atalhos") === "1") return <AppAtalhos />;
+  return <Inicio />;
+}
+
+function Inicio() {
   const { profile, profileLoading, name } = useClientAuth();
-  const { viagens, atual, viagensReais } = useViagens();
+  const { viagens, atual, viagensReais, falhou } = useViagens();
   const localizacaoEmUso = useLocalizacaoEmUso();
   const [temAvisoDeClima, setTemAvisoDeClima] = useState(false);
   // Entrar durante a espera cancela o pedido de exclusão: avisa uma vez
@@ -182,19 +284,28 @@ export default function AppDashboard() {
   const regras = profile?.regras;
   // Sem a palavra "grátis" dentro do app (D-326): o preço que vai valer aparece com "desconto" (RA-CLU-18)
   const semCobranca = textoSemCobranca(semCompraNoApp(profile), `Guia por ${reaisBR(regras?.guiaPrecoDia ?? 9.9)}/dia`);
-  const passada = !atual ? (viagens ?? []).find((v) => situacao(v) === "passada") ?? null : null;
   // Viagem marcada sem roteiro (RA-VIA-01): aparece no Início enquanto não houver roteiro em andamento
   const semRoteiro = !atual
     ? [...viagensReais].filter((v) => !v.roteiros.length && !v.jaAconteceu && v.saida >= hojeISO()).sort((a, b) => a.chegada.localeCompare(b.chegada))[0] ?? null
     : null;
+  // Quem já viajou com a Sol: a viagem mais recente que acabou (roteiro passado ou viagem guardada sem roteiro)
+  const ultima: UltimaViagem | null = !atual && !semRoteiro
+    ? [
+        ...(viagens ?? []).filter((v) => situacao(v) === "passada").map((v): UltimaViagem => ({ nome: nomeCurto(v.destination) || "Sua viagem", chegada: v.arrivalDate, saida: v.departureDate, roteiroId: v.id })),
+        ...viagensReais.filter((v) => !v.roteiros.length && (v.jaAconteceu || v.saida < hojeISO())).map((v): UltimaViagem => ({ nome: nomeCurto(v.destino) || "Sua viagem", chegada: v.chegada, saida: v.saida, roteiroId: null })),
+      ].sort((a, b) => (b.saida ?? b.chegada ?? "").localeCompare(a.saida ?? a.chegada ?? ""))[0] ?? null
+    : null;
+  // Em viagem (hoje dentro das datas do roteiro): "Perto de você agora" sobe para logo depois do cartão da viagem (item 16)
+  const emViagem = !!atual && situacao(atual) === "agora";
 
   return (
     <div className="flex flex-col gap-3 px-5 pt-7">
       <header className="flex flex-col gap-1.5">
         <div className="flex items-center gap-0.5">
           <h1 className="flex-1 min-w-0 m-0 font-display font-extrabold text-[18px] leading-[1.15] tracking-[-0.01em] truncate">Olá, {primeiroNome}</h1>
+          {/* Ordem dos ícones (PROT-90): SOS, convidar, sino e perfil. O nome comprido é cortado com "…", sem empurrar o SOS. */}
+          <SosDoInicio />
           <Link to="/app/creditos" aria-label="Convidar amigos" className="flex-none flex items-center justify-center w-11 h-11 text-sol-fundo no-underline"><UserPlus size={20} strokeWidth={2} aria-hidden /></Link>
-          <BotaoSOS />
           <SinoDosAvisos />
           <Link to="/app/perfil" aria-label="Perfil e configurações" className="flex-none flex items-center justify-center w-11 h-11 -mr-1.5 no-underline">
             <span className="w-8 h-8 rounded-full bg-sol-sun flex items-center justify-center font-display font-extrabold text-sm text-sol-fundo"><FotoOuInicial foto={profile?.cadastro?.fotoUrl} nome={primeiroNome} className="w-8 h-8" /></span>
@@ -207,6 +318,9 @@ export default function AppDashboard() {
           </Link>
         )}
       </header>
+
+      {/* "O que você quer fazer?": todas as funções do app a 2 toques (item 15). Aparece em todas as situações. */}
+      <BarraDeAtalhos />
 
       {/* Computador (1200 px ou mais): duas colunas, RA-NAV-08e. No celular estas divisões não existem (display: contents). */}
       <div className="sol-duas">
@@ -221,25 +335,6 @@ export default function AppDashboard() {
       <AvisosNoCelular />
       {/* Propaganda do parceiro que deu a Guia por código (V2 · COD): marcada "Patrocinado", com "×" para fechar */}
       <PropagandaDoParceiro />
-      {/* App privado, com as fontes oficiais a um toque, já no alto do Início (RA-PRI-13a; recusa do Google de 17/12) */}
-      <Link to="/app/fontes" data-inicio-app-privado className="flex items-center gap-2 min-h-[44px] px-3 rounded-xl bg-white border border-sol-linha text-[13px] leading-tight text-sol-fundo no-underline">
-        <Landmark size={16} className="flex-none text-sol-mar" aria-hidden />
-        <span className="flex-1 min-w-0">App privado, <strong>não é órgão do governo</strong>. <span className="font-bold text-sol-mar underline">Ver fontes oficiais</span></span>
-      </Link>
-
-      <nav aria-label="Atalhos" className="grid grid-cols-3 gap-2">
-        {[
-          { to: "/app/tradutor", label: "Tradutor", Icon: Languages, cadeado: !guiaAtiva },
-          { to: "/app/mural", label: "Álbum", Icon: Camera, cadeado: false },
-          { to: "/app/creditos", label: "Convide e ganhe", Icon: Gift, cadeado: false },
-        ].map(({ to, label, Icon, cadeado }) => (
-          <Link key={to} to={to} className={`${cartao} relative flex flex-col items-center justify-center gap-1 min-h-[64px] p-2 text-sol-fundo no-underline text-center`}>
-            {cadeado && <span className="absolute top-1.5 right-1.5 w-[22px] h-[22px] rounded-full bg-sol-sun flex items-center justify-center" aria-label="Só com a Guia"><Lock size={12} strokeWidth={2.6} /></span>}
-            <Icon size={22} />
-            <span className="text-xs font-extrabold leading-tight">{label}</span>
-          </Link>
-        ))}
-      </nav>
 
       {atual ? (
         <CartaoViagem viagem={atual} />
@@ -253,21 +348,18 @@ export default function AppDashboard() {
             <Link to="/app/mural" className={`${btnSecundario} !min-h-[44px] !text-sm no-underline`}>Ver fotos</Link>
           </div>
         </section>
-      ) : passada ? (
-        <section className={`${cartao} flex flex-col gap-2.5 p-[18px]`}>
-          <span className="text-xs font-bold tracking-[0.08em] uppercase text-sol-texto2">Última viagem</span>
-          <span className="font-display font-extrabold text-[22px] leading-tight">{nomeCurto(passada.destination) || "Sua viagem"}</span>
-          <div className="grid grid-cols-2 gap-2">
-            <Link to={`/app/roteiro?id=${encodeURIComponent(passada.id)}`} className={`${btnSecundario} !min-h-[44px] !text-sm no-underline`}>Rever roteiro</Link>
-            <Link to="/app/mural" className={`${btnSecundario} !min-h-[44px] !text-sm no-underline`}>Ver fotos</Link>
-          </div>
-        </section>
+      ) : ultima ? (
+        <ParaOndeVamos ultima={ultima} />
       ) : (
-        <section className={`${cartao} flex flex-col gap-2 p-[18px]`}>
-          <span className="font-display font-extrabold text-[22px] leading-tight">Para onde vamos?</span>
-          <p className="m-0 text-sm leading-snug text-sol-texto2">Você ainda não tem viagem marcada. Monte um roteiro em menos de 1 minuto.</p>
+        // Quem nunca viajou com a Sol (protótipo I_Novo). Se a lista de roteiros não carregou, o botão não diz "primeiro".
+        <section aria-label="Primeira viagem" data-primeira-viagem className="flex flex-col gap-2 p-3.5 rounded-2xl bg-sol-fundo text-white">
+          <h2 className="m-0 font-display font-extrabold text-[20px] leading-tight">Para onde vamos?</h2>
+          <Link to="/app/criar" data-criar-roteiro className={btnCriarNoEscuro}><Plus size={18} strokeWidth={2.4} aria-hidden /> {falhou ? "Criar roteiro" : "Criar meu primeiro roteiro"}</Link>
         </section>
       )}
+
+      {/* Durante a viagem, os lugares abertos por perto vêm logo depois do cartão da viagem (item 16) */}
+      {emViagem && <PertoDeVoce />}
 
       {/* Roteiros e Guia (protótipo 18/12): com a Guia ativa, cartão verde com o uso da semana e "Roteiro";
           sem ela, a cota em uma linha, a barra e "Contratar Guia" numa linha só */}
@@ -321,14 +413,13 @@ export default function AppDashboard() {
       </div>
       <div className="sol-col">
 
-      <MuralDeViagens />
+      {/* Mural em uma fileira que rola para o lado (item 12); sem foto, não aparece */}
+      <MuralDoInicio />
 
       <ParaOndeIr />
 
-      {/* Lugares perto de onde a pessoa está: no fim do Início (pedido de quem testou) */}
-      <PertoDeVoce />
-
-      <AvisoAppPrivado curto />
+      {/* Fora da viagem, os lugares perto de onde a pessoa está ficam depois de "Para onde ir" */}
+      {!emViagem && <PertoDeVoce />}
       </div>
       </div>
     </div>
@@ -378,24 +469,5 @@ function CidadeETempo() {
     </div>
     {aviso && <p role="status" className="m-0 text-[12px] text-sol-sos">{aviso}</p>}
     </div>
-  );
-}
-
-// Faixa com as últimas fotos do álbum
-function MuralDeViagens() {
-  const { album } = useAlbum();
-  const fotos = (album?.grupos ?? []).flatMap((g) => g.fotos).slice(-3).reverse();
-  if (!fotos.length) return null;
-  return (
-    <section aria-label="Mural de viagens" className="flex flex-col gap-2.5">
-      <div className="flex items-baseline justify-between">
-        <h2 className="m-0 font-display font-bold text-[20px]">Mural de viagens</h2>
-        <Link to="/app/mural" className="inline-flex items-center min-h-[44px] text-sm font-bold text-sol-mar underline">Ver mural</Link>
-      </div>
-      <Link to="/app/mural" className="grid grid-cols-3 gap-1.5 no-underline">
-        {fotos.map((f) => <img key={f.url} src={f.url} alt="" className="w-full aspect-square object-cover rounded-xl bg-sol-claro" />)}
-      </Link>
-      <span className="text-[13px] text-sol-texto2">{album?.total} {album?.total === 1 ? "foto" : "fotos"} das suas viagens</span>
-    </section>
   );
 }

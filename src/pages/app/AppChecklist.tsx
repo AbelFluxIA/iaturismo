@@ -12,7 +12,10 @@ export default function AppChecklist() {
   const { viagens } = useViagens();
   const viagem = viagens?.find((v) => v.id === id) ?? null;
   const [marcados, setMarcados] = useState<boolean[]>(() => lerChecklist(id));
-  const { tipo, itens: ITENS_CHECKLIST } = itensChecklist(viagem);
+  // O roteiro pode não estar na lista (aberto por link, lista ainda carregando): o destino vem também no endereço.
+  // Antes, sem achar a viagem, a lista caía sempre na de viagem nacional (roteiro de Praga com lista nacional).
+  const destinoDoEndereco = params.get("destino");
+  const { tipo, itens: ITENS_CHECKLIST, internacional } = itensChecklist(viagem ?? (destinoDoEndereco ? { destination: destinoDoEndereco, groupType: params.get("grupo") } : null));
 
   const alternar = (i: number) => {
     const novo = ITENS_CHECKLIST.map((_, j) => (j === i ? !marcados[j] : !!marcados[j]));
@@ -26,7 +29,7 @@ export default function AppChecklist() {
     <div className="flex flex-col">
       <TopBar
         title="Checklist da viagem"
-        step={viagem ? `${viagem.destination ?? "Viagem"}${periodo ? ` · ${periodo}` : ""}` : undefined}
+        step={viagem ? `${viagem.destination ?? "Viagem"}${periodo ? ` · ${periodo}` : ""}` : destinoDoEndereco ?? undefined}
         back={id ? `/app/roteiro?id=${encodeURIComponent(id)}` : "/app/roteiro"}
       />
       <div className="flex flex-col gap-3 px-5">
@@ -55,6 +58,7 @@ export default function AppChecklist() {
             </li>
           ))}
         </ul>
+        {internacional && <p className="m-0 text-[13px] leading-snug text-sol-texto2" data-checklist-internacional>As regras de entrada mudam: confirme no consulado do país antes de comprar a passagem.</p>}
         <p className="m-0 text-xs text-sol-texto2">Lista para viagem {tipo}. As marcações ficam guardadas neste celular; cada viagem tem a sua.</p>
       </div>
     </div>

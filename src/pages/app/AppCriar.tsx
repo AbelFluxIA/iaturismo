@@ -233,10 +233,13 @@ export default function AppCriar() {
   const diasPagos = gratis || comGuia ? 0 : Math.max(0, diasViagem - (gratisNaSemana ? 1 : 0));
   const reais = (v: number) => `R$ ${v.toFixed(2).replace(".", ",")}`;
   const valorTexto = reais(diasPagos * precoDia);
-  const cota = gratis
-    ? "" // em fase de teste não aparece frase nenhuma (pedido do fundador em 14/11)
-    : comGuia
-      ? `Com a Guia: até ${regras?.guiaRoteirosSemana ?? 30} roteiros por semana, sem cobrança por dia.`
+  const restamNaGuia = profile?.cota ? Math.max(0, profile.cota.limite - profile.cota.usados) : null;
+  const cota = comGuia
+    ? restamNaGuia !== null
+      ? `Com a Guia: ${restamNaGuia} de ${profile!.cota!.limite} roteiros disponíveis nesta semana, de até ${maxDias} dias cada.`
+      : `Com a Guia: até ${regras?.guiaRoteirosSemana ?? 30} roteiros por semana, de até ${maxDias} dias cada.`
+    : gratis
+      ? "" // em fase de teste não aparece frase nenhuma (pedido do fundador em 14/11)
       : semCompra
         ? `Sem a Guia: ${regras?.roteirosGratisSemana ?? 2} roteiros por semana, 1 dia cada.`
         : `Sem a Guia: ${regras?.roteirosGratisSemana ?? 2} roteiros por semana, 1 dia cada. Cada dia além da cota custa R$ ${(regras?.diaRoteiroPreco ?? 4.9).toFixed(2).replace(".", ",")}.`;
@@ -452,9 +455,11 @@ export default function AppCriar() {
             </label>
           </div>
 
-          {gratis ? (
+          {comGuia ? (
+            <p className="m-0 -mt-2 text-xs text-sol-texto2" data-cota-da-guia>Com a Guia, o roteiro tem até {maxDias} dias. Esta viagem: {diasViagem} {diasViagem === 1 ? "dia" : "dias"}.</p>
+          ) : gratis ? (
             <p className="m-0 -mt-2 text-xs text-sol-texto2">{textoSemCobranca(semCompra, `${reais(precoDia)} por dia além da cota`)}. Roteiro de até {maxDias} dias. Esta viagem: {diasViagem} {diasViagem === 1 ? "dia" : "dias"}.</p>
-          ) : comGuia ? null : semCompra ? (
+          ) : semCompra ? (
             diasPagos === 0 ? (
               <p className="m-0 -mt-2 text-xs text-sol-texto2">Roteiro de 1 dia (voltar no mesmo dia ou no dia seguinte conta 1 dia).</p>
             ) : (
@@ -754,7 +759,16 @@ function Inicio({ r, set, cota, irPara, rapido, importar }: {
   };
   const temDestino = r.destino.trim().length >= 2;
   // Sem destino, o toque nos modos de montar leva de volta ao campo, com o aviso
-  const comDestino = (acao: () => void) => { if (!temDestino) { setTentou(true); topo.current?.scrollIntoView({ behavior: "smooth", block: "start" }); return; } acao(); };
+  const comDestino = (acao: () => void) => {
+    if (!temDestino) {
+      setTentou(true);
+      topo.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      window.setTimeout(() => topo.current?.querySelector("input")?.focus({ preventScroll: true }), 350);
+      return;
+    }
+    acao();
+  };
+  const apagado = temDestino ? "" : " opacity-50";
 
   return (
     <div className="flex flex-col">
@@ -769,7 +783,7 @@ function Inicio({ r, set, cota, irPara, rapido, importar }: {
             Primeiro escreva o destino aqui em cima (ou toque em uma sugestão). Depois escolha como montar.
           </div>
         )}
-        {!temDestino && !tentou && <span className="-mt-1 text-xs text-sol-texto2">Digite a cidade ou toque em uma sugestão.</span>}
+        {!temDestino && !tentou && <span className="-mt-1 text-xs text-sol-texto2">Digite a cidade ou toque em uma sugestão. Os modos de montar abrem depois que você escolher o destino.</span>}
         {temDestino && (
           <p className="m-0 -mt-1 flex items-center gap-1.5 text-sm font-bold text-sol-mar"><Check size={16} /> Destino: {r.destino}. Agora escolha abaixo como montar.</p>
         )}
@@ -796,7 +810,7 @@ function Inicio({ r, set, cota, irPara, rapido, importar }: {
         </section>
 
         <h2 ref={montar} className="m-0 mt-0.5 text-xs font-extrabold tracking-[0.04em] uppercase text-sol-texto2 scroll-mt-4">Como você quer montar?</h2>
-        <button type="button" data-roteiro-rapido onClick={() => comDestino(rapido)} className="flex items-center gap-3 min-h-[64px] px-3.5 py-2 rounded-2xl bg-sol-mar text-white text-left active:scale-[.99] transition-transform">
+        <button type="button" data-roteiro-rapido aria-disabled={!temDestino} onClick={() => comDestino(rapido)} className={`flex items-center gap-3 min-h-[64px] px-3.5 py-2 rounded-2xl bg-sol-mar text-white text-left active:scale-[.99] transition-transform${apagado}`}>
           <span className="flex-1 flex flex-col gap-0.5">
             <span className="text-base font-extrabold">Roteiro rápido</span>
             <span className="text-xs leading-[1.35] text-[#CDE6F0]">Começa em 1 hora e vai até as 22h (à noite, fica para amanhã às 9h), com as preferências acima. Você revisa antes de gerar.</span>
@@ -804,7 +818,7 @@ function Inicio({ r, set, cota, irPara, rapido, importar }: {
           <ChevronRight size={20} className="flex-none" aria-hidden />
         </button>
         <div className="grid grid-cols-2 gap-2">
-          <button type="button" data-personalizar onClick={() => comDestino(() => irPara("dados"))} className="flex flex-col justify-center gap-1 min-h-[84px] px-3 py-2.5 rounded-2xl bg-white border-[1.5px] border-sol-borda text-left text-sol-fundo">
+          <button type="button" data-personalizar aria-disabled={!temDestino} onClick={() => comDestino(() => irPara("dados"))} className={`flex flex-col justify-center gap-1 min-h-[84px] px-3 py-2.5 rounded-2xl bg-white border-[1.5px] border-sol-borda text-left text-sol-fundo${apagado}`}>
             <span className="text-[15px] font-extrabold">Personalizar</span>
             <span className="text-xs leading-[1.35] text-sol-texto2">Datas, quem vai, tipos e custos</span>
           </button>

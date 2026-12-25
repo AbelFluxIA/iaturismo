@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useLocation, useParams } from "react-router-dom";
 import { ChevronRight, CloudSun, MapPin, MessageCircle, Plus, Star } from "lucide-react";
 import { Carregando, TopBar, Vazio, btnPrimario, btnSecundario, cartao, formatarData } from "@/components/app/ui";
-import { descreverTempo, previsao, type PrevisaoDia } from "@/lib/geo";
-import { useSugestoes } from "@/lib/sugestoes";
+import { descreverTempo, geocode, previsao, type Coord, type PrevisaoDia } from "@/lib/geo";
+import { useSugestoes, type SugestaoComDistancia } from "@/lib/sugestoes";
 import { ImagemLugar } from "@/components/app/ImagemLugar";
 
 // Lista "Destinos sugeridos" (o "Ver todos" de "Para onde ir", no Início): destinos recomendados pela Sol para a pessoa
@@ -34,7 +34,7 @@ export function AppDestinos() {
               </div>
             )}
             {lista.filter((d) => filtro === "Todos" || d.tipo === filtro).map((d) => (
-              <Link key={d.slug} to={`/app/destinos/${d.slug}`} className={`${cartao} flex items-center gap-2.5 min-h-[72px] py-2 pl-2 pr-1.5 text-sol-fundo no-underline`}>
+              <Link key={d.slug} to={`/app/destinos/${d.slug}`} state={{ destino: d }} className={`${cartao} flex items-center gap-2.5 min-h-[72px] py-2 pl-2 pr-1.5 text-sol-fundo no-underline`}>
                 <ImagemLugar nome={d.nome} uf={d.uf} tipo={d.tipo} className="flex-none w-14 h-14 rounded-[10px]" />
                 <span className="flex-1 min-w-0 flex flex-col gap-0.5">
                   <span className="text-[15px] font-extrabold leading-tight [overflow-wrap:anywhere]">{d.nome}{d.uf ? ` · ${d.uf}` : ""}</span>
@@ -56,21 +56,36 @@ export function AppDestinos() {
   );
 }
 
+function destinoGuardado(slug: string | undefined): SugestaoComDistancia | null {
+  if (!slug) return null;
+  try { const g = JSON.parse(sessionStorage.getItem(`sol_destino_${slug}`) || "null"); return g && g.slug === slug && typeof g.nome === "string" ? (g as SugestaoComDistancia) : null; } catch { return null; }
+}
+
 // Detalhe de um destino sugerido
 export function AppDestino() {
   const { slug } = useParams();
   const { base, lista } = useSugestoes();
-  const d = lista?.find((x) => x.slug === slug) ?? null;
+  // O cartão tocado manda o destino junto. A lista desta tela pode não ser a mesma do cartão (as sugestões mudam
+  // a cada dia e o Início mostra a última lista guardada): sem isso, o cartão abria "Destino não encontrado".
+  const passado = (useLocation().state as { destino?: SugestaoComDistancia } | null)?.destino;
+  const d = lista?.find((x) => x.slug === slug) ?? (passado && passado.slug === slug ? passado : null) ?? destinoGuardado(slug);
+  useEffect(() => { if (d && slug) { try { sessionStorage.setItem(`sol_destino_${slug}`, JSON.stringify(d)); } catch { /* ok */ } } }, [d, slug]);
   const [tempo, setTempo] = useState<PrevisaoDia[] | null>(null);
-  const coord = d?.coord ?? null;
+  // Destino vindo do cartão guardado não traz o ponto no mapa: procura aqui, para a previsão do tempo
+  const [coordAchada, setCoordAchada] = useState<Coord | null>(null);
+  const semPonto = d && !d.coord ? `${d.nome}${d.uf ? ` - ${d.uf}` : ""}` : null;
+  useEffect(() => { setCoordAchada(null); if (semPonto) geocode(semPonto).then(setCoordAchada); }, [semPonto]);
+  const coord = d?.coord ?? coordAchada;
   useEffect(() => { if (coord) previsao(coord, 3).then(setTempo); }, [coord?.lat, coord?.lng]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (lista === null) return <Carregando />;
+  if (!d && lista === null) return <Carregando />;
   if (!d) {
     return (
       <div className="flex flex-col">
         <TopBar title="Destino" back="/app/destinos" />
-        <div className="px-5"><Vazio icone={<MapPin size={32} />} titulo="Destino não encontrado" texto="As sugestões mudam a cada dia. Volte para a lista." /></div>
+        <div className="px-5"><Vazio icone={<MapPin size={32} />} titulo="Este destino saiu das sugestões" texto="As sugestões mudam a cada dia." />
+          <Link to="/app/destinos" className={`${btnPrimario} no-underline mt-3`}>Ver os destinos de hoje</Link>
+        </div>
       </div>
     );
   }
@@ -89,7 +104,7 @@ export function AppDestino() {
         )}
 
         <dl className={`${cartao} m-0 flex flex-col gap-2.5 p-4 text-[15px]`}>
-          {d.km !== null && (
+          {d.km != null && (
             <div className="flex gap-3"><dt className="flex-none w-24 font-extrabold">Distância</dt><dd className="m-0">{d.km} km de {base ?? "você"}, em linha reta</dd></div>
           )}
           <div className="flex gap-3">
@@ -98,16 +113,16 @@ export function AppDestino() {
               {!coord ? <span className="text-sol-texto2">Não há dados disponíveis.</span> : tempo === null ? <span className="text-sol-texto2">Buscando...</span> : tempo.map((p) => (
                 <span key={p.data} className="flex items-center gap-1.5"><CloudSun size={16} className="text-sol-mar" />{formatarData(p.data, { weekday: "short", day: "2-digit" })}: {descreverTempo(p)}</span>
               ))}
-              {coord && <span className="text-xs text-sol-texto2">Fonte: Open-Meteo</span>}
+              {coord && <span className="text-xs text-sol-texto2">Fonte: <a href="https://open-meteo.com" target="_blank" rel="noopener noreferrer" className="font-bold underline text-inherit">Open-Meteo (open-meteo.com)</a></span>}
             </dd>
           </div>
         </dl>
 
-        {d.destaques.length > 0 && (
+        {(d.destaques ?? []).length > 0 && (
           <>
             <h2 className="m-0 text-base font-extrabold">Destaques</h2>
             <ul className={`${cartao} m-0 p-0 list-none flex flex-col overflow-hidden`}>
-              {d.destaques.map((x) => (
+              {(d.destaques ?? []).map((x) => (
                 <li key={x} className="flex items-center gap-3 min-h-[48px] px-4 py-2 border-b border-[#EEF1F4] last:border-b-0 text-[15px]">
                   <Star size={16} className="flex-none text-sol-sun" fill="currentColor" />{x}
                 </li>

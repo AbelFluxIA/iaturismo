@@ -8,7 +8,7 @@ import { useClientAuth, API_URL } from "@/contexts/ClientAuthContext";
 import { useViagens } from "@/contexts/ViagensContext";
 import { LinhaMenu, Selo, TopBar, mascararTelefone, FotoOuInicial } from "@/components/app/ui";
 import { Instalar } from "@/components/Instalar";
-import AvisoAppPrivado from "@/components/app/AvisoAppPrivado";
+import { LinhaAppPrivado } from "@/components/app/AvisoAppPrivado";
 import { paginaSol } from "@/lib/paginas";
 import { lerPreferencias } from "@/pages/app/AppCriar";
 import { temV2 } from "@/lib/v2";
@@ -133,10 +133,10 @@ export default function AppPerfil() {
             )}
           </div>
         </div>
+        {/* App privado, não é órgão do governo (RA-PRI-13, D-645): logo abaixo do nome, à vista sem rolar e sem como fechar.
+            O toque abre o painel com os links das fontes oficiais. Vale igual no navegador e nos apps das lojas. */}
+        <LinhaAppPrivado className="-my-1.5" />
         {erroFoto && <p role="alert" className="m-0 text-[13px] font-bold text-sol-sos">{erroFoto}</p>}
-
-        {/* Sobre a Sol: app privado, com os links das fontes oficiais (RA-PRI-13a). No primeiro nível, sem abrir submenu. */}
-        <AvisoAppPrivado />
 
         {prefs.length > 0 && (
           <section className="flex flex-col gap-2 p-4 rounded-[18px] bg-sol-claro">

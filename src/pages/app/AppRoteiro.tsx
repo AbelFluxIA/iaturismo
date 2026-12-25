@@ -1,7 +1,7 @@
 import { useEffect, useState, lazy, Suspense } from "react";
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { Users,
-  BookOpen, Camera, Check, ChevronLeft, ChevronRight, ClipboardCheck, Download, LocateFixed, Lock, Map as MapIcon, MessageCircle, Pencil, Phone, Plus, Route, Share2, CloudSun, Star, Trash2, X,
+  BookOpen, Camera, Check, ChevronLeft, ChevronRight, ClipboardCheck, Download, LocateFixed, Lock, Map as MapIcon, MessageCircle, Pencil, Plus, Route, Share2, CloudSun, Star, Trash2, X,
 } from "lucide-react";
 import { EstimativaDaViagem, EstimativaDoDia, type Estimativa } from "@/components/app/EstimativaGastos";
 import { API_URL, useClientAuth } from "@/contexts/ClientAuthContext";
@@ -13,7 +13,7 @@ import AlbumPorLugar from "@/components/app/AlbumPorLugar";
 import { AbrirRota } from "@/components/app/AbrirRota";
 import { MiniFotoParada, localDaParada, useFotosLocaisLigadas } from "@/components/app/FotoParada";
 import type { PontoMapa, TrechoMapa } from "@/components/app/MapaRoteiro";
-import { descreverTempo, distanciaKm, geocode, previsao, queryDoMapa, rotaPorTrechos, type Coord, type PrevisaoDia } from "@/lib/geo";
+import { descreverTempo, distanciaKm, ehDeFora, ehDoBrasil, geocode, previsao, queryDoMapa, rotaPorTrechos, type Coord, type PrevisaoDia } from "@/lib/geo";
 import { urlSegura } from "@/lib/utils";
 import { useLarguraMinima } from "@/lib/tela";
 import {
@@ -25,7 +25,8 @@ import { copiarTexto } from "@/lib/copiar";
 import { temV2 } from "@/lib/v2";
 import VoosDaViagem from "@/components/app/VoosDaViagem";
 import { reaisBR, semCompraNoApp, textoSemCobranca } from "@/lib/loja";
-import { FONTE_TELEFONES } from "@/lib/fontesOficiais";
+import { FONTE_PREVISAO } from "@/lib/fontesOficiais";
+import TelefonesUteis from "@/components/app/TelefonesUteis";
 
 const MapaRoteiro = lazy(() => import("@/components/app/MapaRoteiro"));
 
@@ -456,7 +457,7 @@ function RoteiroDetalhe() {
             <div className={`grid gap-1.5 ${urlSegura(dados?.pdfUrl) ? "grid-cols-3" : "grid-cols-5"}`}>
               {[
                 ...(urlSegura(dados?.pdfUrl) ? [{ label: "PDF", Icon: Download, href: urlSegura(dados?.pdfUrl)! }] : []),
-                { label: "Checklist", Icon: ClipboardCheck, to: `/app/roteiro/checklist?id=${encodeURIComponent(chave ?? "")}` },
+                { label: "Checklist", Icon: ClipboardCheck, to: `/app/roteiro/checklist?id=${encodeURIComponent(chave ?? "")}${destino ? `&destino=${encodeURIComponent(destino)}` : ""}` },
                 { label: "Rota", Icon: Route, onClick: () => trocarAba("mapa") },
                 { label: "Foto", Icon: Camera, onClick: () => trocarAba("album") },
                 { label: "Enviar", Icon: Share2, onClick: () => compartilharDia(destino, rotuloDia(chegada, di, dia.label), dia.activities.map((a) => `${horaInicio(a)} ${a.name}`), dados?.pdfUrl) },
@@ -571,13 +572,18 @@ function AbaMapa({ destino, atividades, estado, chaveDia }: {
     setBuscando(true);
     setPontos([]);
     setTrechos([]);
-    if (destino) geocode(destino).then((c) => { if (!cancelado && c) setCentro(c); });
     (async () => {
+      // Primeiro o centro do destino: fora do Brasil, as paradas são procuradas só na região dele
+      // (antes a busca era sempre no Brasil: em Praga o mapa abria em João Pessoa e não achava nada).
+      const c = destino ? await geocode(destino) : null;
+      if (cancelado) return;
+      if (c) setCentro(c);
+      const noBrasil = ehDoBrasil(destino) || (!ehDeFora(destino) && (!c || (c.lat > -34 && c.lat < 5.5 && c.lng > -74 && c.lng < -34)));
       const pts: GeoPoint[] = [];
       for (const [ai, act] of atividades.entries()) {
         const q = act.mapUrl ? queryDoMapa(act.mapUrl) : null;
         if (!q) continue;
-        const pt = await geocode(q);
+        const pt = await geocode(q, noBrasil ? { brasil: true } : { brasil: false, perto: c });
         if (cancelado) return;
         if (pt) { pts.push({ ...pt, name: act.name, actIndex: ai }); setPontos([...pts]); }
       }
@@ -726,10 +732,6 @@ function AbaAlbum({ chegada, saida, roteiroId }: { chegada: string | null; saida
 
 // ─── Informações ──────────────────────────────────────────────────────────────
 
-const TELEFONES = [
-  ["190", "Polícia"], ["192", "SAMU"], ["193", "Bombeiros"], ["199", "Defesa Civil"],
-] as const;
-
 // Confirmação de "Excluir este roteiro": diz o que sai e o que fica antes de a pessoa decidir
 function ExcluirRoteiro({ id, destino, outros, aoFechar }: { id: string; destino: string | null; outros: number; aoFechar: () => void }) {
   const { excluirRoteiro } = useViagens();
@@ -782,10 +784,20 @@ function AbaInfo({ destino, chegada, saida, pdfUrl, chave, roteiroId, estimativa
   const viagemReal = roteiroId ? viagensReais.find((v) => v.roteiros.includes(roteiroId)) : undefined;
   const podeSerPrincipal = !!viagemReal && viagemReal.roteiros.length > 1 && viagemReal.principal !== roteiroId;
   const [tempo, setTempo] = useState<PrevisaoDia[] | null>(null);
+  const [semTempo, setSemTempo] = useState(false);
   const [checklist] = useState(() => lerChecklist(chave).filter(Boolean).length);
   useEffect(() => {
     if (!destino) return;
-    geocode(destino).then(async (c) => { if (c) setTempo(await previsao(c, 7)); });
+    let cancelado = false;
+    setTempo(null);
+    setSemTempo(false);
+    // Sem achar o lugar ou sem resposta do serviço: a tela diz que não há dados (antes ficava em "Buscando..." para sempre)
+    geocode(destino).then(async (c) => {
+      const p = c ? await previsao(c, 7) : null;
+      if (cancelado) return;
+      if (p) setTempo(p); else { setTempo([]); setSemTempo(true); }
+    });
+    return () => { cancelado = true; };
   }, [destino]);
   const naViagem = (tempo ?? []).filter((d) => (!chegada || d.data >= chegada) && (!saida || d.data <= saida));
   const mostrar = naViagem.length ? naViagem : (tempo ?? []).slice(0, 3);
@@ -797,6 +809,8 @@ function AbaInfo({ destino, chegada, saida, pdfUrl, chave, roteiroId, estimativa
       <div className={`${cartao} flex flex-col divide-y divide-[#EEF1F4]`}>
         {tempo === null ? (
           <span className="p-3.5 text-sm text-sol-texto2">Buscando a previsão...</span>
+        ) : semTempo ? (
+          <span className="p-3.5 text-sm text-sol-texto2" data-previsao-sem-dados>Não há dados disponíveis.</span>
         ) : mostrar.length === 0 ? (
           <span className="p-3.5 text-sm text-sol-texto2">Previsão disponível até 7 dias antes da viagem.</span>
         ) : (
@@ -809,30 +823,19 @@ function AbaInfo({ destino, chegada, saida, pdfUrl, chave, roteiroId, estimativa
           ))
         )}
       </div>
-      <span className="text-xs text-sol-texto2 -mt-1">Fonte: Open-Meteo · {destino}</span>
+      <span className="text-xs text-sol-texto2 -mt-1">Fonte: <a href={FONTE_PREVISAO.url} target="_blank" rel="noopener noreferrer" className="font-bold underline text-inherit">{FONTE_PREVISAO.nome} ({FONTE_PREVISAO.endereco})</a> · {destino}</span>
 
-      <TituloSecao>Telefones úteis</TituloSecao>
-      <div className="grid grid-cols-2 gap-2">
-        {TELEFONES.map(([n, nome]) => (
-          <a key={n} href={`tel:${n}`} className={`${cartao} flex items-center gap-2.5 min-h-[56px] px-3.5 text-sol-fundo no-underline`}>
-            <Phone size={18} className="text-sol-sos" />
-            <span className="flex flex-col"><span className="font-display font-extrabold text-lg leading-none">{n}</span><span className="text-xs text-sol-texto2">{nome}</span></span>
-          </a>
-        ))}
-      </div>
-      <p className="m-0 text-[13px] leading-snug text-sol-texto2">
-        Números nacionais de emergência. Fonte:{" "}
-        <a href={FONTE_TELEFONES.url} target="_blank" rel="noopener noreferrer" className="font-bold text-sol-mar underline">Anatel ({FONTE_TELEFONES.endereco})</a>. A Sol é um aplicativo privado, não é órgão do governo.
-      </p>
+      {/* Telefones de emergência do país do DESTINO (RA-SEG-05): fora do Brasil, os números de lá, nunca 190/192/193 */}
+      <TelefonesUteis destino={destino} />
 
       {/* Voos da viagem (V2 · VOO): os voos guardados e, quando a viagem ainda não tem voo, as opções de passagem */}
       {viagemReal && <VoosDaViagem viagemId={viagemReal.id} destino={viagemReal.destino} chegada={viagemReal.chegada} saida={viagemReal.saida} />}
 
       <TituloSecao>Este roteiro</TituloSecao>
       <div className={`${cartao} flex flex-col overflow-hidden`}>
-        <Link to={`/app/roteiro/checklist?id=${encodeURIComponent(chave ?? "")}`} className="flex items-center gap-3 min-h-[52px] px-4 border-b border-[#EEF1F4] text-sol-fundo no-underline">
+        <Link to={`/app/roteiro/checklist?id=${encodeURIComponent(chave ?? "")}${destino ? `&destino=${encodeURIComponent(destino)}` : ""}`} className="flex items-center gap-3 min-h-[52px] px-4 border-b border-[#EEF1F4] text-sol-fundo no-underline">
           <ClipboardCheck size={20} /><span className="flex-1 text-[15px] font-semibold">Checklist da viagem</span>
-          <span className="text-sm text-sol-texto2">{checklist}/{itensChecklist(viagens?.find((v) => v.id === chave)).itens.length}</span><ChevronRight size={18} className="text-sol-texto2" />
+          <span className="text-sm text-sol-texto2">{checklist}/{itensChecklist(viagens?.find((v) => v.id === chave) ?? { destination: destino }).itens.length}</span><ChevronRight size={18} className="text-sol-texto2" />
         </Link>
         {temV2(profile) && chave && (
           <Link to={`/app/v2/diario/${encodeURIComponent(chave)}`} className="flex items-center gap-3 min-h-[52px] px-4 border-b border-[#EEF1F4] text-sol-fundo no-underline">

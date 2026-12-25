@@ -734,7 +734,7 @@ export default function AppChat() {
     } catch {
       setMessages((prev) => [
         ...prev,
-        { role: "assistant", content: "Sem conexão agora. Confira sua internet e tente de novo. Em emergência, use o SOS ou ligue 190.", local: true },
+        { role: "assistant", content: "Sem conexão agora. Confira sua internet e tente de novo. Em emergência, use o SOS ou ligue para o número de emergência do país onde você está.", local: true },
       ]);
     } finally {
       setSending(false);

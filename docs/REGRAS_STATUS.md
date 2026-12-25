@@ -1091,3 +1091,20 @@ A pessoa fala, a Sol responde falando e dá para interromper falando por cima. O
 | D-567 Central de Bugs | ✅ | O código da Central só é carregado para a conta que tem a permissão confirmada. |
 | Aviso da Apple (alvo mínimo) | ✅ | Alvo mínimo do iPhone em iOS 15.0. O SDK do iOS 27 depende do Xcode 27 na máquina de compilação. |
 | RA-MSG (dicas semanais), RA-FOT-13/14, mapa do site | 🔒 | Aguardando as definições do dono do produto. |
+
+## Pacote de 25/12 (primeira leva, versão 1.21 (24))
+
+| Regra ou decisão | Situação | O que foi feito |
+|---|---|---|
+| RA-PRI-16, D-603 PDF do roteiro sem identificar quem gerou | ✅ | No servidor: sem nome no texto, no nome do arquivo, no endereço e nas propriedades; endereço com código aleatório e prazo; o dono abre o próprio PDF pela conta. |
+| D-613 Link privado sem quem enviou | ✅ | A página do link privado não mostra mais o apelido. |
+| RA-SEG-05 Telefones de emergência por país | ✅ | Tabela de 239 países dentro do app (funciona sem internet). Segurança e SOS usam o país onde a pessoa está; "Telefones úteis" do roteiro usa o país do destino. Países "Conferir" trazem o aviso. Fora do Brasil aparece "Apoio a brasileiros" (plantão do Itamaraty, conferido na página oficial em 25/12/2026). Os números do Brasil não aparecem fora do Brasil. |
+| RA-SEG-02 Texto do aceite do SOS | 🟡 | Saiu a frase que dizia que o SOS só usava números do Brasil; os números aparecem antes do aceite. O texto completo da D-669 espera as funções que ele promete. |
+| Previsão do tempo e mapa fora do Brasil (PP-04) | ✅ | A busca de lugares deixou de olhar só o Brasil; a previsão usa o horário do lugar; sem dados, a tela diz "Não há dados disponíveis". |
+| Checklist internacional (PP-03) | ✅ | Lista pelo país do destino, mesmo quando o roteiro foi aberto por link. |
+| Destino sugerido (PP-01) | ✅ | O cartão abre o destino mesmo quando a lista do dia mudou. |
+| Criar roteiro com a Guia (PP-06) e Personalizar sem destino (PP-07) | ✅ | Com a Guia ativa aparece a cota da Guia; sem destino, os modos de montar ficam desativados e o toque leva ao campo. |
+| "Dica da Sol" entre colchetes | ✅ | No servidor (roteiros novos e PDF) e no app (roteiros antigos). |
+| Alterações do Início: itens 1, 3, 10, 11, 12, 15, 16 | ✅ | Sai a fileira de atalhos; "Para onde vamos agora?"; "Para onde ir" com a última lista guardada; SOS em escudo vermelho; Mural em fileira; barra "O que você quer fazer?"; "Perto de você agora" depois do cartão da viagem. |
+| Alterações do Início: itens 6, 7, 8 | ✅ | Fonte com link no detalhe de cada alerta; linha "App privado, não é órgão do governo" no detalhe do alerta e no Perfil, com o painel das 4 fontes; saem os avisos antigos do Início e do topo do Perfil, na mesma versão. |
+| Alterações do Início: itens 2, 4, 5, 9, 13, 24 | ⬜ | Próxima leva (carrossel de destinos, comparar destinos, contador do sino, destino parceiro, cota 7 e 30, primeiros passos). |

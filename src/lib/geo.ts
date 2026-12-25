@@ -10,31 +10,70 @@ import { anotarMotivo, ligarLocalizacaoDoCelular, localizacaoDoCelularLigada, mo
 export type Coord = { lat: number; lng: number };
 
 // O Nominatim aceita no máximo 1 consulta por segundo: fila única + memória no aparelho.
-const GEO_CHAVE = "sol_geo_v1";
+// v2: a v1 guardava "não achei" para todo lugar fora do Brasil (a busca só olhava o Brasil).
+const GEO_CHAVE = "sol_geo_v2";
 const geoCache: Record<string, Coord | null> = (() => {
-  try { return JSON.parse(localStorage.getItem(GEO_CHAVE) || "{}"); } catch { return {}; }
+  try { localStorage.removeItem("sol_geo_v1"); return JSON.parse(localStorage.getItem(GEO_CHAVE) || "{}"); } catch { return {}; }
 })();
 let filaGeo: Promise<unknown> = Promise.resolve();
 
-export function geocode(query: string): Promise<Coord | null> {
-  if (query in geoCache) return Promise.resolve(geoCache[query]);
+/** O texto é de um lugar no Brasil? "João Pessoa - PB", "Gramado, RS", "Recife, Brasil". Fora disso, não dá para afirmar. */
+export function ehDoBrasil(texto: string | null | undefined): boolean {
+  const t = (texto ?? "").trim();
+  if (!t) return false;
+  if (/(?:,|-|–)\s*bra[sz]il\s*$/i.test(t)) return true;
+  const fim = t.match(/(?:\s[-–]\s*|,\s*|\/\s*)([A-Za-z]{2})\s*$/);
+  return !!fim && !!UFS[fim[1].toUpperCase()];
+}
+/** O texto diz que o lugar é de outro país? "Praga, República Tcheca", "Lisboa - Portugal" */
+export function ehDeFora(texto: string | null | undefined): boolean {
+  const t = (texto ?? "").trim();
+  return !!t && !ehDoBrasil(t) && /(?:,|\s[-–]\s)\s*\p{L}[\p{L} .'-]{2,}$/u.test(t);
+}
+
+async function buscarNoMapa(query: string, filtro: string): Promise<Coord | null | undefined> {
+  const res = await fetch(
+    `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(query)}&format=json&limit=1${filtro}`,
+    { headers: { "Accept-Language": "pt-BR" } }
+  );
+  if (!res.ok) return undefined; // erro do serviço: não memoriza, tenta de novo depois
+  const data = await res.json();
+  return data[0] ? { lat: parseFloat(data[0].lat), lng: parseFloat(data[0].lon) } : null;
+}
+
+/**
+ * Onde fica um lugar (cidade ou parada do roteiro).
+ *  - `brasil: true`  → procura só no Brasil (roteiro em cidade brasileira);
+ *  - `brasil: false` → procura no mundo; com `perto` (o centro do destino), só na região dele, para não cair num
+ *    lugar de mesmo nome em outro país;
+ *  - sem dizer: "Cidade - UF" procura no Brasil, "Cidade, País" no mundo, e nome solto tenta o Brasil e depois o mundo.
+ * Antes a busca era sempre só no Brasil: viagem para fora ficava sem previsão do tempo e sem mapa.
+ */
+export function geocode(query: string, opts: { brasil?: boolean; perto?: Coord | null } = {}): Promise<Coord | null> {
+  const brasil = opts.brasil ?? (ehDoBrasil(query) ? true : ehDeFora(query) ? false : undefined);
+  const caixa = brasil === false && opts.perto
+    ? `&viewbox=${(opts.perto.lng - 1.5).toFixed(3)},${(opts.perto.lat + 1.5).toFixed(3)},${(opts.perto.lng + 1.5).toFixed(3)},${(opts.perto.lat - 1.5).toFixed(3)}&bounded=1`
+    : "";
+  const chave = brasil === true ? query : `${query}|${brasil === false ? "mundo" : "auto"}${caixa ? `|${opts.perto!.lat.toFixed(1)},${opts.perto!.lng.toFixed(1)}` : ""}`;
+  if (chave in geoCache) return Promise.resolve(geoCache[chave]);
+  const espera = () => new Promise((r) => setTimeout(r, 1100));
   const tarefa = filaGeo.then(async () => {
-    if (query in geoCache) return geoCache[query];
-    let pt: Coord | null = null;
+    if (chave in geoCache) return geoCache[chave];
+    let pt: Coord | null | undefined;
     try {
-      const res = await fetch(
-        `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(query)}&format=json&limit=1&countrycodes=br`,
-        { headers: { "Accept-Language": "pt-BR" } }
-      );
-      if (res.ok) {
-        const data = await res.json();
-        if (data[0]) pt = { lat: parseFloat(data[0].lat), lng: parseFloat(data[0].lon) };
-        geoCache[query] = pt; // só memoriza respostas válidas (erro de rede tenta de novo depois)
+      if (brasil === true) pt = await buscarNoMapa(query, "&countrycodes=br");
+      else if (brasil === false) pt = await buscarNoMapa(query, caixa);
+      else {
+        pt = await buscarNoMapa(query, "&countrycodes=br");
+        if (pt === null) { await espera(); pt = await buscarNoMapa(query, ""); }
+      }
+      if (pt !== undefined) {
+        geoCache[chave] = pt; // só memoriza respostas válidas (erro de rede tenta de novo depois)
         try { localStorage.setItem(GEO_CHAVE, JSON.stringify(geoCache)); } catch { /* sem armazenamento */ }
       }
     } catch { /* tenta de novo numa próxima abertura */ }
-    await new Promise((r) => setTimeout(r, 1100));
-    return pt;
+    await espera();
+    return pt ?? null;
   });
   filaGeo = tarefa.catch(() => null);
   return tarefa;
@@ -443,7 +482,7 @@ export function previsao(c: Coord, dias = 7): Promise<PrevisaoDia[] | null> {
           `https://api.open-meteo.com/v1/forecast?latitude=${c.lat}&longitude=${c.lng}` +
           `&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weathercode` +
           `&current=temperature_2m&hourly=temperature_2m,precipitation_probability,weathercode&forecast_hours=24` +
-          `&timezone=America%2FSao_Paulo&forecast_days=${dias}`
+          `&timezone=auto&forecast_days=${dias}`
         );
         if (!r.ok) return null;
         const d = await r.json();
@@ -495,7 +534,7 @@ export function tempoAgora(c: Coord): Promise<TempoAgora | null> {
       try {
         const r = await fetch(
           `https://api.open-meteo.com/v1/forecast?latitude=${c.lat}&longitude=${c.lng}` +
-          `&current=temperature_2m,weathercode&hourly=temperature_2m,precipitation_probability,weathercode&forecast_hours=12&timezone=America%2FSao_Paulo`
+          `&current=temperature_2m,weathercode&hourly=temperature_2m,precipitation_probability,weathercode&forecast_hours=12&timezone=auto`
         );
         if (!r.ok) return null;
         const d = await r.json();

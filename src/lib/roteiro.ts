@@ -89,7 +89,7 @@ export function parseItinerary(text: string): Day[] {
     if (inIntro) continue;
     // Linhas com marca própria dentro de uma parada (o rótulo "Horário:", "Custo:" etc. sai)
     if (currentActivity) {
-      const semRotulo = (t: string) => t.replace(/^[^\p{L}\d(]+/u, "").replace(/^(Hor[aá]rio|Custo|Se chover|Curiosidade|Evento|Conferido no Google Maps)\s*:\s*/i, "").trim();
+      const semRotulo = (t: string) => t.replace(/^[^\p{L}\d(]+/u, "").replace(/^(Hor[aá]rio|Custo|Se chover|Curiosidade|Evento|Conferido no Google Maps)\s*:\s*/i, "").trim().replace(/^\[?([^[\]]+)\]$/, "$1").trim();
       if (line.startsWith("🕒")) { currentActivity.hours = semRotulo(line); continue; }
       if (line.startsWith("💰")) { currentActivity.cost = semRotulo(line); continue; }
       if (line.startsWith("☔")) { currentActivity.rain = semRotulo(line); continue; }
@@ -121,7 +121,8 @@ export function parseItinerary(text: string): Day[] {
       continue;
     }
     if (line.startsWith("💬")) {
-      if (currentActivity) descBuffer.push(line.replace(/^💬\s*/, "").trim());
+      // Roteiros antigos trazem a dica entre colchetes ("💬 [texto]"): mostra só o texto
+      if (currentActivity) descBuffer.push(line.replace(/^💬\s*/, "").trim().replace(/^\[([^[\]]+)\]$/, "$1").trim());
       continue;
     }
     if (currentActivity && !currentActivity.name) currentActivity.name = s;
@@ -246,7 +247,7 @@ export const ITENS_CHECKLIST = [
 ];
 
 // Lista fixa por tipo de viagem (RA-ROT-22): nacional, internacional, com criança, com pet
-export function itensChecklist(v?: Pick<Viagem, "destination" | "groupType"> | null): { tipo: string; itens: string[] } {
+export function itensChecklist(v?: { destination?: string | null; groupType?: string | null } | null): { tipo: string; itens: string[]; internacional: boolean } {
   const destino = v?.destination ?? "";
   const nacional = !destino || /\s-\s[A-Z]{2}$/.test(destino) || /brasil/i.test(destino);
   const grupo = (v?.groupType ?? "").toLowerCase();
@@ -255,7 +256,9 @@ export function itensChecklist(v?: Pick<Viagem, "destination" | "groupType"> | n
   if (!nacional) itens.push("Passaporte válido", "Seguro viagem", "Internet no exterior (chip ou plano)");
   if (/crian/.test(grupo)) { tipos.push("com criança"); itens.push("Documento das crianças", "Remédios e itens das crianças"); }
   if (/\bpet\b/.test(grupo)) { tipos.push("com pet"); itens.push("Carteira de vacinação do pet", "Comida, água e caminha do pet"); }
-  return { tipo: tipos.join(", "), itens };
+  // Entram no fim para não trocar de lugar as marcações já feitas neste aparelho (elas são guardadas pela posição)
+  if (!nacional) itens.push("Visto ou autorização de entrada, se o país pedir", "Adaptador de tomada", "Moeda do país ou cartão internacional");
+  return { tipo: tipos.join(", "), itens, internacional: !nacional };
 }
 
 export const chaveChecklist = (id: string) => `sol_checklist_${id}`;

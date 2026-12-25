@@ -2,11 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { ChevronDown, ExternalLink, Megaphone, TriangleAlert, Ticket, X } from "lucide-react";
 import { useClientAuth, API_URL } from "@/contexts/ClientAuthContext";
-import { ehLinkOficial } from "@/lib/fontesOficiais";
+import { FONTE_PREVISAO, ehLinkOficial, fonteOficialDoLink } from "@/lib/fontesOficiais";
 import { informarAvisosAoWidget } from "@/lib/widget";
+import { LinhaAppPrivado } from "@/components/app/AvisoAppPrivado";
 
-// "https://avisos.inmet.gov.br/..." → "INMET (avisos.inmet.gov.br)"
-const nomeDaFonte = (link: string) => { try { const h = new URL(link).hostname.replace(/^www\./, ""); return /inmet\.gov\.br$/.test(h) ? `INMET (${h})` : h; } catch { return "abrir"; } };
+// "https://avisos.inmet.gov.br/..." → "INMET (avisos.inmet.gov.br)". O nome do órgão vem de lib/fontesOficiais.
+const nomeDaFonte = (link: string) => { try { const h = new URL(link).hostname.replace(/^www\./, ""); const f = fonteOficialDoLink(link); return f ? `${f.nome} (${h})` : h; } catch { return "abrir"; } };
 
 // Avisos no Início: comunicados da equipe (por cidade) e avisos automáticos da Guia
 // (alerta de tempo, evento hoje na cidade, parada do roteiro que consta fechada).
@@ -15,6 +16,12 @@ const nomeDaFonte = (link: string) => { try { const h = new URL(link).hostname.r
 // O servidor avalia as regras em segundo plano, então a tela pergunta de novo uma vez,
 // 25 segundos depois. A notificação do celular abre o Início com "?aviso=a12": esse aviso
 // vem primeiro e já aberto.
+//
+// O texto aberto é o DETALHE do alerta (não existe uma tela separada). Todo detalhe mostra (RA-ALE-09 e RA-PRI-13):
+//   "Fonte": quem emitiu AQUELE aviso, com o link do site dele quando existe (nunca uma lista geral);
+//   a linha "App privado, não é órgão do governo", junto da fonte.
+// Só o alerta de tempo com link de um órgão público (hoje, o INMET) é "fonte oficial". Comunicado é da
+// equipe da Sol: nunca recebe fonte de governo.
 
 interface Aviso { id: string; origem: "equipe" | "sol"; tipo: string; nivel: "info" | "atencao" | "urgente"; titulo: string; texto: string; link: string | null; em: string }
 const ESTILO: Record<Aviso["nivel"], string> = {
@@ -23,6 +30,16 @@ const ESTILO: Record<Aviso["nivel"], string> = {
   info: "bg-white border-sol-linha text-sol-fundo",
 };
 const FECHADOS = 3; // quantos títulos aparecem antes do "Ver mais"
+
+// De onde veio o aviso. url nula: a fonte não tem site para abrir (é a própria Sol).
+function fonteDoAviso(a: Aviso, oficial: boolean, externo: boolean): { rotulo: string; nome: string; url: string | null } {
+  if (oficial) return { rotulo: "Fonte oficial", nome: nomeDaFonte(a.link!), url: a.link };
+  if (a.origem === "equipe") return { rotulo: "Fonte", nome: "equipe da Sol", url: null };
+  if (a.tipo === "evento") return externo ? { rotulo: "Fonte", nome: nomeDaFonte(a.link!), url: a.link } : { rotulo: "Fonte", nome: "busca feita pela Sol", url: null };
+  // Tempo sem link de órgão público: é a previsão que a Sol consulta, não um alerta oficial (RA-INI-04)
+  if (a.tipo === "clima") return { rotulo: "Fonte", nome: `${FONTE_PREVISAO.nome} (${FONTE_PREVISAO.endereco})`, url: FONTE_PREVISAO.url };
+  return { rotulo: "Fonte", nome: "Sol (aviso do aplicativo)", url: null };
+}
 
 function cidadeDaSessao(): string {
   try { return String(JSON.parse(sessionStorage.getItem("sol_cidade_posicao") || "null")?.nome ?? ""); } catch { return ""; }
@@ -95,10 +112,21 @@ export default function AvisosDaSol({ aoCarregar }: { aoCarregar?: (temClima: bo
         const oficial = externo && a.tipo === "clima" && ehLinkOficial(a.link);
         const estaAberto = aberto === a.id;
         const rotulo = oficial ? "Alerta oficial repassado pela Sol"
-          : a.origem === "equipe" ? "Comunicado da equipe Sol"
+          : a.origem === "equipe" ? "Comunicado escrito pela equipe da Sol, não por órgão do governo"
           : a.tipo === "evento" ? "Evento achado pela Sol. Confirme na fonte antes de ir"
           : a.tipo === "clima" ? "Previsão do tempo (Open-Meteo). Não é alerta oficial"
           : "Aviso da Guia";
+        const fonte = fonteDoAviso(a, oficial, externo);
+        // Fonte de fora (órgão público ou site do evento) fica à vista mesmo com o aviso fechado; as outras, no detalhe
+        const fonteSempre = externo && (oficial || a.tipo === "evento");
+        const linhaFonte = (recuo: string) => fonte.url ? (
+          <a href={fonte.url} target="_blank" rel="noopener noreferrer" data-fonte-do-aviso className={`min-h-[44px] flex items-center gap-1.5 ${recuo} text-[13px] font-bold underline text-inherit`}>
+            <ExternalLink size={14} className="flex-none" aria-hidden />
+            <span className="min-w-0 break-all">{fonte.rotulo}: {fonte.nome}</span>
+          </a>
+        ) : (
+          <span data-fonte-do-aviso className={`${recuo} text-[13px] font-bold leading-snug`}>{fonte.rotulo}: {fonte.nome}</span>
+        );
         return (
           <article key={a.id} id={`aviso-${a.id}`} role={a.nivel === "info" ? "status" : "alert"} className={`relative rounded-2xl border ${ESTILO[a.nivel] ?? ESTILO.info}`}>
             <button
@@ -113,14 +141,12 @@ export default function AvisosDaSol({ aoCarregar }: { aoCarregar?: (temClima: bo
               <ChevronDown size={18} className={`flex-none transition-transform ${estaAberto ? "rotate-180" : ""}`} aria-hidden />
             </button>
             {/* A fonte fica sempre à vista, mesmo com o aviso fechado (RA-ALE-09): órgão e link que abre o site original */}
-            {externo && (oficial || a.tipo === "evento") && (
-              <a href={a.link!} target="_blank" rel="noopener noreferrer" data-fonte-do-aviso className="min-h-[44px] flex items-center gap-1.5 pl-[44px] pr-3.5 pb-1.5 text-[13px] font-bold underline text-inherit">
-                <ExternalLink size={14} className="flex-none" aria-hidden />
-                <span className="min-w-0 break-all">{oficial ? "Fonte oficial" : "Fonte"}: {nomeDaFonte(a.link!)}</span>
-              </a>
-            )}
+            {fonteSempre && linhaFonte("pl-[44px] pr-3.5 pb-1.5")}
             {estaAberto && (
-              <div id={`aviso-texto-${a.id}`} className="flex flex-col gap-1 pl-[44px] pr-3.5 pb-3">
+              <div id={`aviso-texto-${a.id}`} data-detalhe-do-aviso className="flex flex-col gap-1 pl-[44px] pr-3.5 pb-3">
+                {!fonteSempre && linhaFonte("")}
+                {/* Junto da fonte, em todo aviso: no navegador e nos apps das lojas (exigência da loja) */}
+                <LinhaAppPrivado herdarCor />
                 <span className="text-[13px] leading-snug break-words">{a.texto}</span>
                 <span className="flex flex-wrap items-center gap-x-3 text-xs">
                   <span className="opacity-80">{rotulo}</span>

@@ -6,6 +6,7 @@ import { WidgetDaSol } from "@/pages/app/AppWidget";
 import { ViagensProvider, useViagens } from "@/contexts/ViagensContext";
 import { RastreioViagem } from "@/lib/localizacao";
 import CentralBugs from "@/components/app/CentralBugs";
+import { aquecerPaisAtual } from "@/lib/paisAtual";
 import { Calendar, Check, Compass, Home, Map, Plus, X, type LucideIcon } from "lucide-react";
 
 // A pergunta de localização na entrada só aparece uma vez por aparelho
@@ -215,6 +216,9 @@ export default function AppLayout() {
     if (navRef.current) obs.observe(navRef.current);
     return () => obs.disconnect();
   }, [isDemo]);
+  // País onde a pessoa está, guardado no aparelho ao abrir o app (só se a localização já foi liberada; não abre pedido):
+  // assim o SOS mostra os números do país certo mesmo sem internet (RA-SEG-05)
+  useEffect(() => { if (!isDemo) void aquecerPaisAtual(); }, [isDemo]);
   // Toque numa notificação com o app já aberto: o service worker manda a tela a abrir (sempre dentro de /app)
   useEffect(() => {
     if (!("serviceWorker" in navigator)) return;

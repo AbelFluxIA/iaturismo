@@ -1,10 +1,12 @@
 import { ExternalLink, Landmark } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { Aviso, TituloSecao, TopBar, cartao } from "@/components/app/ui";
 import { AVISO_NAO_GOVERNO, FONTES_OFICIAIS } from "@/lib/fontesOficiais";
 
 // Fontes oficiais e aviso de que a Sol não é órgão do governo (RA-ALE-09 e RA-PRI-13).
 // A mesma tela abre dentro do app (/app/fontes) e sem login (/fontes-oficiais, a partir da tela de entrada).
+// Dentro do app chega-se a ela por Perfil, "Sobre a Sol e fontes oficiais", e pelo "Saber mais" do painel
+// da linha "App privado, não é órgão do governo" (AvisoAppPrivado). Nomes e links: só em lib/fontesOficiais.
 export function ConteudoFontes() {
   return (
     <div className="flex flex-col gap-3 px-5 pb-6">
@@ -28,9 +30,13 @@ export function ConteudoFontes() {
 }
 
 export default function AppFontes() {
+  // Aberta pelo "Saber mais" do painel do aviso, a tela volta para onde a pessoa estava (ex.: o Início, num alerta).
+  // Aberta pelo Perfil ou direto pelo endereço, volta para o Perfil.
+  const de = (useLocation().state as { de?: unknown } | null)?.de;
+  const voltar = typeof de === "string" && de.startsWith("/app") ? de : "/app/perfil";
   return (
     <div className="flex flex-col">
-      <TopBar title="Fontes oficiais" back="/app/perfil" />
+      <TopBar title="Fontes oficiais" back={voltar} />
       <ConteudoFontes />
     </div>
   );

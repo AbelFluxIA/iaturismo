@@ -1,23 +1,24 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { CloudRain, MapPin, Pencil, Phone, Trash2 } from "lucide-react";
 import { paginaSol } from "@/lib/paginas";
 import { FONTE_INMET, FONTE_TELEFONES } from "@/lib/fontesOficiais";
 import AvisoAppPrivado from "@/components/app/AvisoAppPrivado";
+import { ApoioBrasileiros, EscolherPais, NumerosDoPais } from "@/components/app/EmergenciaPais";
 import { useClientAuth, API_URL } from "@/contexts/ClientAuthContext";
 import { useViagens } from "@/contexts/ViagensContext";
 import { Aviso, TopBar, btnPrimario, btnSecundario, cartao } from "@/components/app/ui";
 import { geocode, posicaoAtual, previsao, type PrevisaoDia } from "@/lib/geo";
 import { hojeISO } from "@/lib/roteiro";
+import { TELEFONES_BRASIL, nomeDoPais } from "@/lib/emergencia";
+import { paisesDaViagem, usePaisAtual, type PaisAtual } from "@/lib/paisAtual";
 
 // Segurança: SOS (avisa contatos pelo WhatsApp ou SMS com a localização),
 // contatos de emergência, mensagem de socorro, alerta de chuva e telefones.
 // Contatos e mensagem ficam guardados neste aparelho.
+// Os telefones de emergência são os do país ONDE A PESSOA ESTÁ (RA-SEG-05): os do Brasil só aparecem no Brasil.
 
 interface Contato { nome: string; telefone: string; parentesco: string }
 
-const TELEFONES = [
-  ["190", "Polícia"], ["192", "SAMU"], ["193", "Bombeiros"], ["199", "Defesa Civil"],
-] as const;
 const CHAVE_CONTATOS = "sol_contatos_emergencia";
 const CHAVE_MENSAGEM = "sol_mensagem_socorro";
 
@@ -41,6 +42,11 @@ const mascarar = (t: string) => { const d = soDigitos(t); return d.length >= 10 
 export default function AppSeguranca() {
   const { profile, name, token, isDemo, refreshProfile } = useClientAuth();
   const { atual } = useViagens();
+  const pais = usePaisAtual(); // país onde a pessoa está: pela posição, pela escolha dela ou pela viagem de hoje
+  // País do destino da viagem, para os textos sobre o tempo: número e fonte do Brasil só valem para destino no Brasil
+  const paisesDoDestinoAtual = useMemo(() => paisesDaViagem(atual?.destination), [atual?.destination]);
+  const destinoNoBrasil = paisesDoDestinoAtual.length === 1 && paisesDoDestinoAtual[0] === "BR";
+  const destinoFora = paisesDoDestinoAtual.length > 0 && !paisesDoDestinoAtual.includes("BR");
   const nome = (name || profile?.name || "").trim().split(" ")[0] || "Uma pessoa"; // sem nome: "Uma pessoa precisa de ajuda" (antes saía "Uma precisa de ajuda")
   const padraoMsg = `${nome} precisa de ajuda. Localização: [link]. Ligue ou chame ajuda. Enviado pela Sol.`;
   const [contatos, setContatos] = useState<Contato[]>(() => ler(CHAVE_CONTATOS, []));
@@ -87,8 +93,8 @@ export default function AppSeguranca() {
     setErroNovo(null);
   }
 
-  if (pedindoAceite) return <AceiteSOS aceitar={aceitarSos} cancelar={() => setPedindoAceite(false)} />;
-  if (sos) return <TelaSOS contatos={contatos} mensagem={mensagem} fechar={() => setSos(false)} />;
+  if (pedindoAceite) return <AceiteSOS pais={pais} aceitar={aceitarSos} cancelar={() => setPedindoAceite(false)} />;
+  if (sos) return <TelaSOS pais={pais} contatos={contatos} mensagem={mensagem} fechar={() => setSos(false)} />;
 
   return (
     <div className="flex flex-col">
@@ -100,7 +106,7 @@ export default function AppSeguranca() {
           <span className="flex-none w-16 h-16 rounded-full border-[3px] border-white flex items-center justify-center font-display font-extrabold text-lg">SOS</span>
           <span className="flex flex-col gap-1">
             <span className="text-base font-extrabold">Pedir ajuda</span>
-            <span className="text-sm leading-[1.35]">Abre uma mensagem pronta com sua localização para você enviar aos seus contatos (até 3). Mostra polícia (190) e bombeiros (193). Não substitui os serviços de emergência.</span>
+            <span className="text-sm leading-[1.35]">Abre uma mensagem pronta com sua localização para você enviar aos seus contatos (até 3). {pais.iso === "BR" ? "Mostra polícia (190) e bombeiros (193)." : "Mostra os números de emergência do país onde você está."} Não substitui os serviços de emergência.</span>
           </span>
         </button>
 
@@ -178,29 +184,37 @@ export default function AppSeguranca() {
         {chuva ? (
           <div className="flex items-start gap-2.5 p-3.5 rounded-2xl bg-sol-atencao border-[1.5px] border-sol-atencao-borda text-sol-atencao-texto text-sm leading-snug">
             <CloudRain size={20} className="flex-none" />
-            <span><strong>Chuva</strong> · {chuva.chuva}% de chance {chuva.data === hojeISO() ? "hoje" : "nos próximos dias"} em {atual?.destination}. Em emergência, ligue 193 ou 199.<span className="block text-xs">Previsão do tempo, não é alerta oficial. Fonte: <a href="https://open-meteo.com" target="_blank" rel="noopener noreferrer" className="font-bold underline text-inherit">Open-Meteo (open-meteo.com)</a></span></span>
+            <span><strong>Chuva</strong> · {chuva.chuva}% de chance {chuva.data === hojeISO() ? "hoje" : "nos próximos dias"} em {atual?.destination}.{destinoNoBrasil ? " Em emergência, ligue 193 ou 199." : ""}<span className="block text-xs">Previsão do tempo, não é alerta oficial. Fonte: <a href="https://open-meteo.com" target="_blank" rel="noopener noreferrer" className="font-bold underline text-inherit">Open-Meteo (open-meteo.com)</a></span></span>
           </div>
         ) : (
           <p className={`${cartao} m-0 p-3.5 text-sm leading-snug text-sol-texto2`}>{atual ? `Sem previsão de chuva forte em ${atual.destination} nos próximos dias.` : "Os alertas aparecem quando você tem uma viagem marcada."}</p>
         )}
-        <p className="m-0 text-sm leading-snug text-sol-fundo">
-          Os alertas oficiais de tempo severo vêm do INMET e aparecem no Início, cada um com o link da fonte. Fonte:{" "}
-          <a href={FONTE_INMET.url} target="_blank" rel="noopener noreferrer" className="font-bold text-sol-mar underline">INMET ({FONTE_INMET.endereco})</a>
-        </p>
+        {destinoFora ? (
+          <p className="m-0 text-sm leading-snug text-sol-fundo">Os alertas oficiais de tempo severo que a Sol mostra são do INMET e valem só para o Brasil. Ainda não há alertas oficiais para este país.</p>
+        ) : (
+          <p className="m-0 text-sm leading-snug text-sol-fundo">
+            Os alertas oficiais de tempo severo vêm do INMET e aparecem no Início, cada um com o link da fonte. Fonte:{" "}
+            <a href={FONTE_INMET.url} target="_blank" rel="noopener noreferrer" className="font-bold text-sol-mar underline">INMET ({FONTE_INMET.endereco})</a>
+          </p>
+        )}
 
         <h2 className={`${h2Tela} mt-1.5`}>Telefones úteis</h2>
-        <div className="grid grid-cols-2 gap-2">
-          {TELEFONES.map(([n, nomeTel]) => (
-            <a key={n} href={`tel:${n}`} className={`${cartao} flex flex-col gap-0.5 px-3.5 py-3 text-sol-fundo no-underline`}>
-              <span className="font-display font-extrabold text-[22px] leading-none">{n}</span>
-              <span className="text-sm text-sol-texto2">{nomeTel}</span>
-            </a>
-          ))}
-        </div>
-        <p className="m-0 text-sm leading-snug text-sol-fundo">
-          Números nacionais de emergência. Fonte:{" "}
-          <a href={FONTE_TELEFONES.url} target="_blank" rel="noopener noreferrer" className="font-bold text-sol-mar underline">Anatel ({FONTE_TELEFONES.endereco})</a>
-        </p>
+        <EmergenciaOndeEstou pais={pais} tom="cartao" brasil={
+          <>
+            <div className="grid grid-cols-2 gap-2">
+              {TELEFONES_BRASIL.map(([n, nomeTel]) => (
+                <a key={n} href={`tel:${n}`} className={`${cartao} flex flex-col gap-0.5 px-3.5 py-3 text-sol-fundo no-underline`}>
+                  <span className="font-display font-extrabold text-[22px] leading-none">{n}</span>
+                  <span className="text-sm text-sol-texto2">{nomeTel}</span>
+                </a>
+              ))}
+            </div>
+            <p className="m-0 text-sm leading-snug text-sol-fundo">
+              Números nacionais de emergência. Fonte:{" "}
+              <a href={FONTE_TELEFONES.url} target="_blank" rel="noopener noreferrer" className="font-bold text-sol-mar underline">Anatel ({FONTE_TELEFONES.endereco})</a>
+            </p>
+          </>
+        } />
         <p className="m-0 text-[13px] leading-[1.45] text-sol-texto2">
           A Sol e a Guia são um apoio informativo. Não prestam atendimento de emergência, não enviam socorro e não substituem a orientação de autoridades.
         </p>
@@ -211,24 +225,100 @@ export default function AppSeguranca() {
   );
 }
 
+// Números de emergência do país onde a pessoa está (RA-SEG-05). No Brasil, o bloco de sempre (`brasil`); fora, os
+// números do país, com o nome dele, e o "Apoio a brasileiros". Sem saber o país, a pessoa escolhe: os números do
+// Brasil nunca aparecem por falta de opção. A troca de país acontece aqui mesmo, sem sair da tela (o SOS não se perde).
+function EmergenciaOndeEstou({ pais, tom, brasil }: { pais: PaisAtual; tom: "sos" | "cartao"; brasil: ReactNode }) {
+  const { atual } = useViagens();
+  const [escolhendo, setEscolhendo] = useState(false);
+  const [buscando, setBuscando] = useState(false);
+  const [semPosicao, setSemPosicao] = useState(false);
+  const usarPosicao = async () => {
+    setBuscando(true); setSemPosicao(false);
+    const ok = await pais.usarPosicao();
+    setBuscando(false);
+    if (!ok) setSemPosicao(true);
+  };
+
+  if (escolhendo) {
+    const atalhos = ["BR", ...paisesDaViagem(atual?.destination)].filter((c, i, l) => l.indexOf(c) === i);
+    return <EscolherPais rotulo="País onde você está" atalhos={atalhos} aoEscolher={(iso) => { pais.escolher(iso); setEscolhendo(false); }} aoFechar={() => setEscolhendo(false)} />;
+  }
+  if (!pais.iso) {
+    return (
+      <div className="flex flex-col gap-2.5 p-3.5 rounded-2xl bg-white border border-sol-linha">
+        <strong className="text-base leading-tight">Em que país você está?</strong>
+        <p className="m-0 text-sm leading-snug text-sol-texto2">
+          {pais.conferindo ? "Conferindo onde você está... Se preferir, escolha agora." : "A Sol não sabe onde você está agora. Escolha o país para ver os números de emergência de lá."}
+        </p>
+        <div className="grid grid-cols-2 gap-2">
+          <button type="button" onClick={() => pais.escolher("BR")} className={btnSecundario}>Estou no Brasil</button>
+          <button type="button" onClick={() => setEscolhendo(true)} className={btnPrimario}>Escolher o país</button>
+        </div>
+        <button type="button" onClick={usarPosicao} disabled={buscando} className="flex items-center justify-center gap-1.5 min-h-[44px] text-sm font-bold text-sol-mar">
+          <MapPin size={16} aria-hidden /> {buscando ? "Localizando..." : "Usar minha localização"}
+        </button>
+        {semPosicao && <span role="status" className="text-sm leading-snug text-sol-sos">Não deu para saber o país pela localização agora. Escolha o país.</span>}
+      </div>
+    );
+  }
+  const como = pais.origem === "posicao" ? "pela sua localização" : pais.origem === "viagem" ? "pelo destino da sua viagem de hoje" : "você escolheu";
+  return (
+    <>
+      {pais.iso === "BR" ? brasil : (
+        <>
+          <strong className="text-base leading-tight">Emergência · {nomeDoPais(pais.iso)}</strong>
+          <NumerosDoPais iso={pais.iso} tom={tom} />
+          <ApoioBrasileiros />
+        </>
+      )}
+      <p className="m-0 flex flex-wrap items-center gap-x-2 text-[13px] leading-snug text-sol-texto2">
+        <span>País: <strong className="text-sol-fundo">{nomeDoPais(pais.iso)}</strong> ({como}).</span>
+        <button type="button" onClick={() => setEscolhendo(true)} className="flex items-center min-h-[44px] font-bold text-sol-mar underline">Mudar país</button>
+      </p>
+    </>
+  );
+}
+
+// No Brasil o SOS continua igual: polícia e bombeiros, com a Anatel como fonte
+function BrasilNoSos() {
+  return (
+    <>
+      <div className="grid grid-cols-2 gap-2">
+        <a href="tel:190" className={ligarEmergencia}><Phone size={18} aria-hidden /> Polícia 190</a>
+        <a href="tel:193" className={ligarEmergencia}><Phone size={18} aria-hidden /> Bombeiros 193</a>
+      </div>
+      <p className="m-0 text-[13px] leading-snug text-sol-texto2">
+        Números nacionais de emergência. Fonte:{" "}
+        <a href={FONTE_TELEFONES.url} target="_blank" rel="noopener noreferrer" className="font-bold text-sol-mar underline">Anatel ({FONTE_TELEFONES.endereco})</a>. A Sol é um aplicativo privado, não é órgão do governo.
+      </p>
+    </>
+  );
+}
+
 // Aceite antes do primeiro uso do SOS (RA-SEG-02). Texto provisório do protótipo.
+// Os números de emergência do país aparecem aqui mesmo, antes do aceite, e dá para ligar (critério 1).
+// O texto não cita 190, 192 nem 193: fora do Brasil esses números não valem (critério 3).
 const VERSAO_SOS = "sos-rascunho-1";
 
-function AceiteSOS({ aceitar, cancelar }: { aceitar: () => void; cancelar: () => void }) {
+function AceiteSOS({ pais, aceitar, cancelar }: { pais: PaisAtual; aceitar: () => void; cancelar: () => void }) {
   return (
     <div className={fundoSos}>
       <div className="flex flex-col gap-4 px-6 pt-8">
         <span aria-hidden className="self-start w-16 h-16 rounded-full bg-sol-sos text-white flex items-center justify-center text-base font-extrabold">SOS</span>
         <h1 className="m-0 font-display font-extrabold text-2xl leading-[1.08]">Antes de usar o SOS</h1>
-        <p className="m-0 text-[15px] leading-normal">O SOS avisa seus contatos de emergência e mostra os telefones da polícia e dos bombeiros. A Sol não presta atendimento de emergência nem envia socorro.</p>
+        <p className="m-0 text-[15px] leading-normal">O SOS abre uma mensagem pronta, com a sua localização, para você enviar aos seus contatos de emergência, e mostra os números de emergência do país onde você está. A Sol não presta atendimento de emergência nem envia socorro.</p>
         <p className="m-0 p-3.5 rounded-[14px] bg-white border border-[#F1CFCA] text-sm leading-[1.45]">
-          Ao usar o SOS, você autoriza a Sol a preparar uma mensagem de socorro, com a sua localização atual, para os seus contatos de emergência. A Sol não é um serviço de emergência e não garante atendimento. Em risco imediato, ligue 190, 192 ou 193. Nesta versão, o SOS aciona apenas números do Brasil.
+          Ao usar o SOS, você autoriza a Sol a preparar uma mensagem de socorro, com a sua localização atual, para os seus contatos de emergência. A Sol não é um serviço de emergência e não garante atendimento. Em risco, ligue primeiro para o número de emergência do país onde você está.
         </p>
+        <div className="flex flex-col gap-2.5">
+          <EmergenciaOndeEstou pais={pais} tom="sos" brasil={<BrasilNoSos />} />
+        </div>
         <p className="m-0 text-xs text-sol-texto2">Regras completas nos <a href={paginaSol("termos")} target="_blank" rel="noopener noreferrer" className="inline-block py-3.5 font-bold text-sol-mar underline">Termos de Uso</a> (Segurança e SOS).</p>
         <div className="flex flex-col gap-2">
           <button type="button" onClick={aceitar} className="flex items-center justify-center min-h-[48px] px-4 rounded-[14px] bg-sol-sos text-white text-[15px] font-bold active:scale-[.98] transition-transform">Aceitar e ativar o SOS</button>
           <button type="button" onClick={cancelar} className="flex items-center justify-center min-h-[48px] px-4 text-[15px] font-bold text-sol-mar">Agora não</button>
-          <p className="m-0 text-[13px] text-sol-texto2 text-center">Sem o aceite, 190 e 193 continuam em Telefones úteis.</p>
+          <p className="m-0 text-[13px] text-sol-texto2 text-center">Sem o aceite, os números de emergência continuam disponíveis.</p>
         </div>
       </div>
     </div>
@@ -236,7 +326,7 @@ function AceiteSOS({ aceitar, cancelar }: { aceitar: () => void; cancelar: () =>
 }
 
 // SOS: segura 2 segundos, pega a localização e abre a mensagem pronta para cada contato
-function TelaSOS({ contatos, mensagem, fechar }: { contatos: Contato[]; mensagem: string; fechar: () => void }) {
+function TelaSOS({ pais, contatos, mensagem, fechar }: { pais: PaisAtual; contatos: Contato[]; mensagem: string; fechar: () => void }) {
   const [progresso, setProgresso] = useState(0);
   const [pronto, setPronto] = useState<string | null>(null); // mensagem final com o link
   const [buscando, setBuscando] = useState(false);
@@ -321,15 +411,8 @@ function TelaSOS({ contatos, mensagem, fechar }: { contatos: Contato[]; mensagem
 
 </div>
 <div className="sol-col">
-        {/* Polícia e bombeiros ficam logo abaixo do botão, antes da lista de contatos: aparecem sem rolar a tela */}
-        <div className="grid grid-cols-2 gap-2">
-          <a href="tel:190" className={ligarEmergencia}><Phone size={18} aria-hidden /> Polícia 190</a>
-          <a href="tel:193" className={ligarEmergencia}><Phone size={18} aria-hidden /> Bombeiros 193</a>
-        </div>
-        <p className="m-0 text-[13px] leading-snug text-sol-texto2">
-          Números nacionais de emergência. Fonte:{" "}
-          <a href={FONTE_TELEFONES.url} target="_blank" rel="noopener noreferrer" className="font-bold text-sol-mar underline">Anatel ({FONTE_TELEFONES.endereco})</a>. A Sol é um aplicativo privado, não é órgão do governo.
-        </p>
+        {/* Os números de emergência do país onde a pessoa está ficam logo abaixo do botão, antes da lista de contatos: aparecem sem rolar a tela */}
+        <EmergenciaOndeEstou pais={pais} tom="sos" brasil={<BrasilNoSos />} />
         {!pronto && (
           <>
             <h2 className={`${h2Tela} mt-1 text-sol-texto2`}>Seus contatos, nesta ordem</h2>
